@@ -10,6 +10,19 @@
   background: #f4f1ea;
 }
 
+.panel--operativo {
+  background: #f8fafc;
+
+  .panel__superior {
+    display: none;
+  }
+
+  .panel__cuerpo,
+  .panel__contenido {
+    background: #f8fafc;
+  }
+}
+
 // ---------- Barra lateral ----------
 .panel__lateral {
   position: sticky;
@@ -64,6 +77,32 @@
   gap: 4px;
   margin-top: 20px;
   overflow-y: auto;
+}
+
+.panel__item-icono {
+  position: relative;
+  display: inline-flex;
+}
+
+.panel__aviso {
+  position: absolute;
+  top: -5px;
+  right: -8px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #e11d48;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 16px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--lr-nav);
+}
+
+.panel--operativo .panel__aviso {
+  box-shadow: 0 0 0 2px #fff;
 }
 
 .panel__item {
@@ -147,6 +186,10 @@
     color: #fff;
     background: #ffffff0a;
   }
+}
+
+.panel__salir-corto {
+  display: none;
 }
 
 // ---------- Cuerpo ----------
@@ -308,7 +351,7 @@
     justify-content: space-around;
     gap: 0;
     margin: 0;
-    overflow-x: auto;
+    overflow: visible;
   }
 
   .panel__item {
@@ -320,7 +363,6 @@
 
     span {
       display: block;
-      overflow: hidden;
       max-width: 100%;
       text-overflow: ellipsis;
 
@@ -328,6 +370,20 @@
         content: none;
       }
     }
+
+    > span:not(.panel__item-icono) {
+      overflow: hidden;
+    }
+  }
+
+  .panel__item .panel__item-icono {
+    display: inline-flex;
+    overflow: visible;
+  }
+
+  .panel__item .panel__aviso {
+    display: block;
+    overflow: visible;
   }
 
   .panel__pie {
@@ -359,5 +415,54 @@
 
   .panel__contenido {
     padding-bottom: 86px;
+  }
+
+  .panel--operativo .panel__lateral {
+    height: 64px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    background: #fffffff5;
+    backdrop-filter: blur(16px);
+    border-top: 1px solid #e2e8f0;
+    color: #94a3b8;
+  }
+
+  .panel--operativo .panel__item {
+    color: #94a3b8;
+    font-weight: 600;
+  }
+
+  .panel--operativo .panel__item--activo {
+    color: #2563eb;
+    background: transparent;
+    outline: 0;
+    box-shadow: none;
+    font-weight: 800;
+  }
+
+  .panel--operativo .panel__estado {
+    display: none;
+  }
+
+  .panel--operativo .panel__pie {
+    padding: 0;
+    border: 0;
+  }
+
+  .panel--operativo .panel__salir {
+    flex-direction: column;
+    gap: 3px;
+    width: 64px;
+    padding: 6px 2px;
+    color: #94a3b8;
+  }
+
+  .panel--operativo .panel__salir-largo {
+    display: none;
+  }
+
+  .panel--operativo .panel__salir-corto {
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
   }
 }

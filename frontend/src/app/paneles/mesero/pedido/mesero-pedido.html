@@ -1,0 +1,276 @@
+@if (atencion(); as mesa) {
+  <div class="ms-pedido">
+    @if (aviso(); as texto) {
+      <p class="ms-aviso" role="status">{{ texto }}</p>
+    }
+
+    <header class="ms-pedido__tope">
+      <a class="ms-icono" [routerLink]="volver()" aria-label="Volver al salón">
+        <app-icono nombre="volver" [tamano]="20" />
+      </a>
+      <div class="ms-pedido__donde">
+        <h1>Tomar pedido</h1>
+      </div>
+      <span class="ms-icono ms-icono--hueco" aria-hidden="true"></span>
+    </header>
+
+    <div class="ms-personas" aria-label="Quién pide">
+      @for (n of comensales(); track n) {
+        <button type="button" class="ms-persona" [class.ms-persona--activa]="mesa.comensalActivo === n" (click)="elegirPersona(n)">
+          <app-icono nombre="usuario" [tamano]="12" />
+          {{ n }}
+        </button>
+      }
+      <button type="button" class="ms-persona ms-persona--mas" (click)="otraPersona()" aria-label="Otra persona">
+        <app-icono nombre="mas" [tamano]="14" />
+      </button>
+    </div>
+
+    <div class="ms-cats" role="tablist">
+      @for (cat of categorias; track cat.id) {
+        <button type="button" class="ms-cat" [class.ms-cat--activa]="categoria() === cat.id" (click)="elegirCategoria(cat.id)">{{ cat.etiqueta }}</button>
+      }
+    </div>
+
+    <label class="ms-busca">
+      <app-icono nombre="buscar" [tamano]="16" />
+      <input type="search" placeholder="Buscar productos…" [value]="busqueda()" (input)="buscar($event)" autocomplete="off" />
+    </label>
+
+    <div class="ms-lista">
+      <div class="ms-lista__titulo">
+        <div class="ms-lista__nombre">
+          <h2>{{ tituloLista() }}</h2>
+          @if (precioMenu(); as precio) {
+            <span class="ms-lista__precio">{{ precio }}</span>
+          }
+        </div>
+        @if (eligiendoEntrada()) {
+          <button type="button" class="ms-sin-entrada" (click)="elegirSinEntrada()">SIN ENTRADA</button>
+        } @else if (entrada()) {
+          <button type="button" class="ms-sin-entrada" (click)="cancelarEntrada()">Cambiar entrada</button>
+        }
+      </div>
+
+      @if (catalogoVacio()) {
+        <p class="ms-vacio">No hay de eso en la carta. Prueba otra palabra.</p>
+      }
+
+      <div class="ms-carta">
+        @for (plato of platos(); track plato.id) {
+          <article class="ms-plato" [class.ms-plato--agotado]="plato.agotado">
+            <div class="ms-plato__foto" aria-hidden="true">
+              @if (plato.imagen) {
+                <img [src]="plato.imagen" [alt]="plato.nombre" />
+              } @else {
+                <app-icono nombre="carta" [tamano]="28" />
+              }
+            </div>
+            <h3>{{ plato.nombre }}</h3>
+            @if (plato.agotado) {
+              <small>Agotado</small>
+            } @else if (eligiendoEntrada()) {
+              <small>Luego eliges el segundo</small>
+            }
+            <div class="ms-plato__pie">
+              @if (precioVisible(plato); as precio) {
+                <span>{{ precio }}</span>
+              } @else if (precioMenu()) {
+                <span class="ms-plato__incluido">Incluido</span>
+              } @else {
+                <span></span>
+              }
+              <button type="button" class="ms-plato__mas" [disabled]="plato.agotado" (click)="tocar(plato)" [attr.aria-label]="'Añadir ' + plato.nombre">
+                <app-icono nombre="mas" [tamano]="14" />
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    </div>
+
+    <footer class="ms-barra">
+      <button type="button" class="ms-barra__cuenta" (click)="abrirTicket()">
+        <span class="ms-barra__bolsa">
+          <app-icono nombre="lista" [tamano]="16" />
+          @if (activas().length > 0) {
+            <span class="ms-punto">{{ activas().length }}</span>
+          }
+        </span>
+        <span class="ms-barra__resumen">
+          <small>{{ activas().length === 1 ? '1 ítem' : activas().length + ' ítems' }}</small>
+          <strong>{{ formatoSoles(total()) }}</strong>
+        </span>
+      </button>
+      <button type="button" class="ms-barra__enviar" [disabled]="porEnviar() === 0" (click)="enviar()">
+        Enviar cocina
+      </button>
+    </footer>
+  </div>
+
+  @if (hoja() === 'ticket' || hoja() === 'cuenta' || hoja() === 'nota' || hoja() === 'cliente') {
+    <div class="ms-hoja" role="presentation">
+      <button type="button" class="ms-hoja__fondo" aria-label="Cerrar" (click)="cerrarHoja()"></button>
+      <div
+        class="ms-hoja__panel"
+        [class.ms-hoja__panel--ticket]="hoja() === 'ticket' || hoja() === 'cuenta' || hoja() === 'nota' || hoja() === 'cliente'"
+        [class.ms-hoja__panel--cuenta]="hoja() === 'cuenta'"
+        [class.ms-hoja__panel--nota]="hoja() === 'nota' || hoja() === 'cliente'"
+        role="dialog"
+        aria-modal="true"
+      >
+        @if (hoja() === 'cliente') {
+          <div class="ms-hoja__asa" aria-hidden="true"></div>
+          <header class="ms-hoja__cab">
+            <div>
+              <small>Para llevar</small>
+              <h2>Nombre del cliente</h2>
+            </div>
+            <button type="button" class="ms-icono ms-icono--cerrar" (click)="cerrarHoja()" aria-label="Cerrar">
+              <app-icono nombre="cerrar" [tamano]="16" />
+            </button>
+          </header>
+          <label class="ms-nota">
+            <input type="text" [ngModel]="nombreCliente()" (ngModelChange)="nombreCliente.set($event)" placeholder="Ej. Juan Pérez" autocomplete="name" />
+          </label>
+          <div class="ms-hoja__pie ms-hoja__pie--col">
+            <button type="button" class="ms-barra__enviar" [disabled]="!nombreCliente().trim()" (click)="guardarClienteYEnviar()">Enviar cocina</button>
+          </div>
+        } @else if (hoja() === 'nota') {
+          <div class="ms-hoja__asa" aria-hidden="true"></div>
+          <header class="ms-hoja__cab">
+            <div>
+              <small>Nota</small>
+              <h2>{{ lineaNota()?.nombre }}</h2>
+            </div>
+            <button type="button" class="ms-icono ms-icono--cerrar" (click)="cerrarHoja()" aria-label="Cerrar">
+              <app-icono nombre="cerrar" [tamano]="16" />
+            </button>
+          </header>
+          <label class="ms-nota">
+            <textarea rows="4" [ngModel]="nota()" (ngModelChange)="nota.set($event)" placeholder="Sin ají, sin cebolla, poco picante…"></textarea>
+          </label>
+          <div class="ms-hoja__pie ms-hoja__pie--col">
+            <button type="button" class="ms-barra__enviar" (click)="guardarNota()">Guardar nota</button>
+          </div>
+        } @else if (hoja() === 'cuenta') {
+          <div class="ms-hoja__asa" aria-hidden="true"></div>
+          <header class="ms-hoja__cab">
+            <div>
+              <small>Total de la mesa</small>
+              <h2>{{ formatoSoles(total()) }}</h2>
+            </div>
+            <button type="button" class="ms-icono ms-icono--cerrar" (click)="cerrarHoja()" aria-label="Cerrar">
+              <app-icono nombre="cerrar" [tamano]="16" />
+            </button>
+          </header>
+          <div class="ms-cuenta">
+            @if (grupos().length === 0) {
+              <p class="ms-cuenta__vacio">Todavía no hay consumo.</p>
+            } @else {
+              <div class="ms-grupos">
+                @for (g of grupos(); track g.numero) {
+                  <article class="ms-grupo">
+                    <header>
+                      <strong>Persona {{ g.numero }}</strong>
+                      <b>{{ formatoSoles(g.total) }}</b>
+                    </header>
+                    <ul>
+                      @for (l of g.lineas; track l.id) {
+                        <li>
+                          <span>{{ l.cantidad }} × {{ l.nombre }}@if (l.detalle) { <small>{{ l.detalle }}</small> }</span>
+                          <em>{{ formatoSoles(l.precio * l.cantidad) }}</em>
+                        </li>
+                      }
+                    </ul>
+                  </article>
+                }
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="ms-hoja__asa" aria-hidden="true"></div>
+          <header class="ms-hoja__cab">
+            <div>
+              <small>{{ activas().length === 1 ? '1 ítem' : activas().length + ' ítems' }}</small>
+              <h2>{{ formatoSoles(total()) }}</h2>
+            </div>
+            <button type="button" class="ms-icono ms-icono--cerrar" (click)="cerrarHoja()" aria-label="Cerrar">
+              <app-icono nombre="cerrar" [tamano]="16" />
+            </button>
+          </header>
+          <div class="ms-ticket">
+            @if (activas().length === 0) {
+              <div class="ms-ticket-vacio">
+                <app-icono nombre="lista" [tamano]="28" />
+                <p>Todavía no hay nada. Toca un plato.</p>
+              </div>
+            } @else {
+              <ul>
+                @for (linea of activas(); track linea.id) {
+                  <li class="ms-item" [class.ms-item--listo]="linea.estado === 'PREPARADO'" [class.ms-item--cocina]="linea.estado === 'EN_COCINA'">
+                    <div class="ms-item__fila">
+                      <button type="button" class="ms-item__quien" (click)="cicloPersona(linea, mesa)" [attr.aria-label]="'Persona ' + linea.comensal + '. Cambiar de persona'">
+                        {{ linea.comensal }}
+                      </button>
+                      <div class="ms-item__cuerpo">
+                        <div class="ms-item__tope">
+                          <strong>{{ linea.nombre }}</strong>
+                          <span class="ms-item__cant">× {{ linea.cantidad }}</span>
+                        </div>
+                        @if (linea.detalle) {
+                          <small class="ms-item__cat">{{ linea.detalle }}</small>
+                        }
+                        @if (linea.observacion) {
+                          <small class="ms-item__nota">Nota: {{ linea.observacion }}</small>
+                        }
+                      </div>
+                    </div>
+                    <div class="ms-item__acciones">
+                      <span class="ms-item__estado"><i></i>{{ etiquetaLinea(linea.estado) }}</span>
+                      <span class="ms-item__atajos">
+                        @if (linea.estado === 'BORRADOR' || linea.estado === 'EN_COCINA') {
+                          <button type="button" class="ms-item__boton" (click)="abrirNota(linea)">Nota</button>
+                        }
+                        @if (linea.estado !== 'ANULADO') {
+                          <button type="button" class="ms-item__boton ms-item__boton--peligro" (click)="pedirAnular(linea)">{{ linea.estado === 'BORRADOR' ? 'Quitar' : 'Anular' }}</button>
+                        }
+                      </span>
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+            <button type="button" class="ms-ticket__mas" (click)="cerrarHoja()">
+              <app-icono nombre="mas" [tamano]="14" />
+              Agregar más platos
+            </button>
+          </div>
+          <div class="ms-hoja__pie ms-hoja__pie--col">
+            <button type="button" class="ms-barra__enviar" [disabled]="porEnviar() === 0" (click)="enviar()">
+              Enviar cocina
+            </button>
+            <button type="button" class="ms-barra__cuenta" (click)="abrirCuenta()">Detallar cuenta</button>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  @if (confirmarAnular(); as plato) {
+    <div class="ms-hoja" role="presentation">
+      <button type="button" class="ms-hoja__fondo" aria-label="Cerrar" (click)="confirmarAnular.set(null)"></button>
+      <div class="ms-confirma" role="dialog" aria-modal="true" aria-labelledby="ms-confirma-titulo">
+        <div class="ms-hoja__asa" aria-hidden="true"></div>
+        <div class="ms-confirma__cuerpo">
+          <h2 id="ms-confirma-titulo">¿Anular {{ plato.nombre }}?</h2>
+          <p>Ya estaba listo. ¿Lo anulas de todas formas?</p>
+        </div>
+        <div class="ms-confirma__acciones">
+          <button type="button" class="ms-barra__cuenta" (click)="confirmarAnular.set(null)">No</button>
+          <button type="button" class="ms-confirma__si" (click)="confirmarAnulacion()">Sí</button>
+        </div>
+      </div>
+    </div>
+  }
+}

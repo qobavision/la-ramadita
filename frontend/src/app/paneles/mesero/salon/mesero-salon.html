@@ -1,0 +1,69 @@
+<div class="ms-salon">
+  @if (aviso(); as texto) {
+    <p class="ms-aviso" role="status">{{ texto }}</p>
+  }
+
+  <header class="ms-salon__tope">
+    <h1>Mesas</h1>
+    <div class="ms-avatar" [attr.title]="nombre()">
+      <span aria-hidden="true">{{ iniciales() }}</span>
+      <i></i>
+    </div>
+  </header>
+  <p class="ms-salon__local">
+    <span class="ms-punto-vivo" [class.ms-punto-vivo--off]="!turnoAbierto()" aria-hidden="true"></span>
+    La Ramadita · {{ unidad() }}
+  </p>
+
+  <section class="ms-kpi" aria-label="Resumen del salón">
+    <article class="ms-kpi__card ms-kpi__card--verde">
+      <span class="ms-kpi__icono"><app-icono nombre="mesas" [tamano]="16" /></span>
+      <div>
+        <strong>{{ activas() }}</strong>
+        <small>Activas</small>
+      </div>
+    </article>
+    <article class="ms-kpi__card ms-kpi__card--ambar">
+      <span class="ms-kpi__icono"><app-icono nombre="reloj" [tamano]="16" /></span>
+      <div>
+        <strong>{{ pendientes() }}</strong>
+        <small>Pendientes</small>
+      </div>
+    </article>
+    <article class="ms-kpi__card ms-kpi__card--morado">
+      <span class="ms-kpi__icono"><app-icono nombre="pago" [tamano]="16" /></span>
+      <div>
+        <strong>{{ porCobrar() }}</strong>
+        <small>Por cobrar</small>
+      </div>
+    </article>
+  </section>
+
+  <div class="ms-pisos" role="tablist" aria-label="Piso">
+    <button type="button" role="tab" [class.ms-pisos__boton--activo]="piso() === 1" [attr.aria-selected]="piso() === 1" (click)="elegirPiso(1)">
+      Piso 1 <span>{{ mesasPiso1() }}</span>
+    </button>
+    <button type="button" role="tab" [class.ms-pisos__boton--activo]="piso() === 2" [attr.aria-selected]="piso() === 2" (click)="elegirPiso(2)">
+      Piso 2 <span>{{ mesasPiso2() }}</span>
+    </button>
+  </div>
+
+  <div class="ms-rejilla" role="list">
+    @for (mesa of mesas(); track mesa.id) {
+      <button type="button" role="listitem" class="ms-mesa" [class]="'ms-mesa ms-mesa--' + vista(mesa)" (click)="abrir(mesa)">
+        <span class="ms-mesa__icono"><app-icono nombre="mesas" [tamano]="16" /></span>
+        <span class="ms-mesa__num">Mesa {{ mesa.numero.toString().padStart(2, '0') }}</span>
+        @if (vista(mesa) === 'libre') {
+          <span class="ms-mesa__estado">Libre</span>
+        } @else {
+          <span class="ms-mesa__meta">{{ personas(mesa) }} pers. · {{ minutos(mesa) }} min</span>
+          <span class="ms-mesa__estado">{{ etiquetaVista(vista(mesa)) }}</span>
+          @if (total(mesa) > 0) {
+            <span class="ms-mesa__total">{{ formatoSoles(total(mesa)) }}</span>
+          }
+        }
+      </button>
+    }
+  </div>
+
+</div>

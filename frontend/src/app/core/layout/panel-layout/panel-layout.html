@@ -1,4 +1,4 @@
-<div class="panel">
+<div class="panel" [class.panel--operativo]="config.compacto">
   <aside class="panel__lateral">
     <a class="panel__marca" routerLink="./" aria-label="Inicio del panel">
       <span class="panel__logo"><app-icono nombre="llama" [tamano]="18" /> LR</span>
@@ -18,7 +18,12 @@
           [attr.title]="item.etiqueta"
           [class.panel__item--pendiente]="item.disponible === false"
         >
-          <app-icono [nombre]="item.icono" />
+          <span class="panel__item-icono">
+            <app-icono [nombre]="item.icono" />
+            @if (avisoDe(item) > 0) {
+              <span class="panel__aviso">{{ avisoDe(item) }}</span>
+            }
+          </span>
           <span>{{ item.etiqueta }}</span>
         </a>
       }
@@ -31,12 +36,16 @@
       </small>
       <button type="button" class="panel__salir" (click)="cerrarSesion()" title="Cerrar sesión">
         <app-icono nombre="salir" [tamano]="18" />
-        <span>Cerrar sesión</span>
+        <span class="panel__salir-largo">Cerrar sesión</span>
+        <span class="panel__salir-corto">Salir</span>
       </button>
     </div>
   </aside>
 
   <div class="panel__cuerpo">
+    @if (config.compacto) {
+      <app-mesero-globo />
+    }
     <header class="panel__superior">
       <div class="panel__contexto">
         <span class="eyebrow">{{ config.eyebrow }}</span>

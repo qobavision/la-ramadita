@@ -17,4 +17,6 @@ export interface ConfiguracionPanel {
   /** Rótulo corto sobre el nombre, p. ej. "Panel de control". */
   eyebrow: string;
   menu: ItemMenu[];
+  /** En móvil oculta la cabecera del layout: el mesero usa su propia barra. */
+  compacto?: boolean;
 }

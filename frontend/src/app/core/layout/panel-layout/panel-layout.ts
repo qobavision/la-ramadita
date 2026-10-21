@@ -5,8 +5,10 @@ import { interval } from 'rxjs';
 import { Rol, ROL_ETIQUETA } from '../../../auth/auth.models';
 import { AuthService } from '../../../auth/auth.service';
 import { puedeEntrarAlPanel, rutaPanelDe } from '../../../auth/paneles';
+import { MeseroGlobo } from '../../../paneles/mesero/alertas/mesero-globo';
+import { MeseroAlertas } from '../../../paneles/mesero/datos/mesero.alertas';
 import { Icono } from '../../../shared/ui/icono/icono';
-import { ConfiguracionPanel } from './panel.config';
+import { ConfiguracionPanel, ItemMenu } from './panel.config';
 
 /**
  * Armazón común de todos los paneles por rol: barra lateral con el menú
@@ -24,13 +26,14 @@ import { ConfiguracionPanel } from './panel.config';
 @Component({
   selector: 'app-panel-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icono],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icono, MeseroGlobo],
   templateUrl: './panel-layout.html',
   styleUrl: './panel-layout.scss',
 })
 export class PanelLayout {
   private readonly auth = inject(AuthService);
   private readonly ruta = inject(ActivatedRoute);
+  private readonly alertasMesero = inject(MeseroAlertas);
 
   protected readonly config: ConfiguracionPanel = this.ruta.snapshot.data['panel'] ?? {
     nombre: 'Panel',
@@ -99,6 +102,10 @@ export class PanelLayout {
           .slice(0, 2)
       : '';
   });
+
+  protected avisoDe(item: ItemMenu): number {
+    return item.ruta === 'alertas' ? this.alertasMesero.sinLeer() : 0;
+  }
 
   protected cerrarSesion(): void {
     this.auth.logout();

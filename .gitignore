@@ -67,6 +67,11 @@ Thumbs.db
 desktop.ini
 
 
+# Fotos de carta subidas en local. Se generan al guardar recetas.
+backend/datos/carta/**
+!backend/datos/carta/.gitkeep
+
+
 # --------------------
 # ARCHIVOS TEMPORALES
 # --------------------
