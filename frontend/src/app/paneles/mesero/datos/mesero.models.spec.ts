@@ -1,10 +1,10 @@
 import {
   coincidePlato,
-  claveMesa,
   estadoListaPedido,
   etiquetaListaPedido,
   haceMinutos,
   minutosPedido,
+  numeroMesa,
   pendientesDeEnvio,
   resumenPorComensal,
   resumenProductos,
@@ -14,9 +14,10 @@ import {
 } from './mesero.models';
 
 describe('mesero.models', () => {
-  it('identifica la mesa por piso y número, sin mezclar pisos', () => {
-    expect(claveMesa(1, 5)).toBe('1-5');
-    expect(claveMesa(2, 5)).not.toBe(claveMesa(1, 5));
+  it('muestra el número de mesa con ceros y conserva la zona aparte', () => {
+    expect(numeroMesa(5)).toBe('05');
+    expect(numeroMesa('5')).toBe('05');
+    expect(numeroMesa('12')).toBe('12');
   });
 
   it('encuentra platos aunque falten tildes', () => {
@@ -40,35 +41,24 @@ describe('mesero.models', () => {
     expect(grupos[1].total).toBe(22);
   });
 
-  it('pinta la mesa según lo que falta entregar, no según un estado Tomando pedido', () => {
+  it('pinta la mesa con el estado real, sin inventar un pago', () => {
     expect(vistaDeMesa({ estado: 'LIBRE' }, [])).toBe('libre');
     expect(vistaDeMesa({ estado: 'OCUPADA' }, [])).toBe('ocupada');
     expect(vistaDeMesa({ estado: 'OCUPADA' }, [linea(1, 13, 'BORRADOR')])).toBe('ocupada');
     expect(vistaDeMesa({ estado: 'OCUPADA' }, [linea(1, 13, 'EN_COCINA')])).toBe('esperando');
-    expect(vistaDeMesa({ estado: 'CUENTA' }, [linea(1, 16, 'EN_COCINA')])).toBe('esperando');
-    expect(vistaDeMesa({ estado: 'OCUPADA' }, [linea(1, 13, 'EN_COCINA'), linea(1, 22, 'PREPARADO')])).toBe(
-      'esperando',
-    );
-    expect(vistaDeMesa({ estado: 'OCUPADA' }, [linea(1, 13, 'BORRADOR'), linea(1, 22, 'PREPARADO')])).toBe(
-      'esperando',
-    );
-    expect(vistaDeMesa({ estado: 'OCUPADA' }, [linea(1, 13, 'PREPARADO')])).toBe('cuenta');
-    expect(vistaDeMesa({ estado: 'CUENTA' }, [linea(1, 16, 'PREPARADO')])).toBe('cuenta');
+    expect(vistaDeMesa({ estado: 'CUENTA' }, [linea(1, 16, 'EN_COCINA')])).toBe('cuenta');
+    expect(vistaDeMesa({ estado: 'OCUPADA' }, [linea(1, 13, 'PREPARADO')])).toBe('ocupada');
   });
 
-  it('junta cocina y pago en un solo chip, sin ocultar ninguno', () => {
-    expect(estadoListaPedido([linea(1, 13, 'EN_COCINA')], false)).toBe('cocina-sin-pagar');
-    expect(estadoListaPedido([linea(1, 13, 'PREPARADO')], false)).toBe('listo-sin-pagar');
-    expect(estadoListaPedido([linea(1, 13, 'EN_COCINA')], true)).toBe('cocina-pagado');
-    expect(estadoListaPedido([linea(1, 13, 'PREPARADO')], true)).toBe('listo-pagado');
-    expect(etiquetaListaPedido('cocina-sin-pagar')).toBe('En cocina · sin pagar');
-    expect(etiquetaListaPedido('listo-sin-pagar')).toBe('Listo · sin pagar');
-    expect(etiquetaListaPedido('cocina-pagado')).toBe('En cocina · pagado');
-    expect(etiquetaListaPedido('listo-pagado')).toBe('Listo · pagado');
-    expect(tonoListaPedido('cocina-sin-pagar')).toBe('cocina');
-    expect(tonoListaPedido('cocina-pagado')).toBe('cocina');
-    expect(tonoListaPedido('listo-sin-pagar')).toBe('cobrar');
-    expect(tonoListaPedido('listo-pagado')).toBe('pagado');
+  it('muestra solo estados de cocina que existen, sin pagado inventado', () => {
+    expect(estadoListaPedido([linea(1, 13, 'BORRADOR')])).toBe('sin-enviar');
+    expect(estadoListaPedido([linea(1, 13, 'EN_COCINA')])).toBe('cocina');
+    expect(estadoListaPedido([linea(1, 13, 'PREPARADO')])).toBe('listo');
+    expect(etiquetaListaPedido('sin-enviar')).toBe('Sin enviar');
+    expect(etiquetaListaPedido('cocina')).toBe('En cocina');
+    expect(etiquetaListaPedido('listo')).toBe('Listo');
+    expect(tonoListaPedido('cocina')).toBe('cocina');
+    expect(tonoListaPedido('listo')).toBe('listo');
     expect(resumenProductos([{ ...linea(1, 13, 'EN_COCINA'), nombre: 'Ceviche', cantidad: 2 }])).toBe('2× Ceviche');
   });
 
@@ -86,7 +76,10 @@ describe('mesero.models', () => {
 function linea(comensal: number, precio: number, estado: 'BORRADOR' | 'EN_COCINA' | 'ANULADO' | 'PREPARADO') {
   return {
     id: `${comensal}-${precio}-${estado}`,
-    atencionId: 'a',
+    atencionId: 15,
+    pedidoId: estado === 'BORRADOR' ? null : 1,
+    productoId: 11,
+    entradaProductoId: null,
     comensal,
     nombre: 'Plato',
     detalle: '',

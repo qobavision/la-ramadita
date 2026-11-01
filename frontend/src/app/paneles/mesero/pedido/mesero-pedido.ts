@@ -2,16 +2,17 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { switchMap } from 'rxjs';
 import { Icono } from '../../../shared/ui/icono/icono';
 import {
-  CATEGORIAS,
-  ENTRADAS_CRIOLLO,
   ETIQUETA_CATEGORIA,
-  PRECIO_EJECUTIVO,
   SIN_ENTRADA_CRIOLLO,
+  categoriasDe,
+  entradasCriollo,
   esSinEntrada,
   platosDe,
-  precioCriollo,
+  precioMenuCriollo,
+  precioMenuEjecutivo,
 } from '../datos/mesero.carta';
 import {
   AtencionSalon,
@@ -38,12 +39,11 @@ export class MeseroPedido {
   private readonly salon = inject(MeseroSalon);
   private readonly ruta = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  protected readonly categorias = CATEGORIAS;
   protected readonly formatoSoles = formatoSoles;
   protected readonly etiquetaLinea = etiquetaEstadoLinea;
   protected readonly aviso = this.salon.aviso;
 
-  protected readonly atencionId = signal<string | null>(null);
+  protected readonly atencionId = signal<number | null>(null);
   protected readonly categoria = signal<CategoriaMesero>('criollo');
   protected readonly busqueda = signal('');
   protected readonly entrada = signal<PlatoCarta | null>(null);
@@ -54,45 +54,43 @@ export class MeseroPedido {
   protected readonly nombreCliente = signal('');
 
   constructor() {
-    this.ruta.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
-      const llevarId = params.get('id');
-      if (llevarId) {
-        const atencion = this.salon.atencionDe(llevarId);
-        if (!atencion) {
-          void this.router.navigateByUrl('/mesero/llevar');
-          return;
-        }
-        this.atencionId.set(atencion.id);
-        this.categoria.set('criollo');
-        this.entrada.set(null);
-        this.hoja.set(null);
-        return;
-      }
-      const piso = Number(params.get('piso')) === 2 ? 2 : 1;
-      const numero = Number(params.get('numero'));
-      if (!Number.isInteger(numero) || numero < 1) {
-        void this.router.navigateByUrl('/mesero');
-        return;
-      }
-      const atencion = this.salon.abrirMesa(piso, numero);
-      this.atencionId.set(atencion.id);
-      this.categoria.set('criollo');
-      this.entrada.set(null);
-      this.hoja.set(null);
-    });
+    this.ruta.paramMap
+      .pipe(
+        takeUntilDestroyed(),
+        switchMap((params) => {
+          const llevarId = params.get('id');
+          if (llevarId) {
+            return this.salon.abrirAtencion(Number(llevarId));
+          }
+          const mesaId = Number(params.get('mesaId'));
+          return this.salon.abrirMesa(mesaId);
+        }),
+      )
+      .subscribe({
+        next: (atencion) => {
+          this.atencionId.set(atencion.id);
+          this.categoria.set(this.categorias()[0]?.id ?? 'criollo');
+          this.entrada.set(null);
+          this.hoja.set(null);
+        },
+        error: () => {
+          void this.router.navigateByUrl('/mesero');
+        },
+      });
   }
 
+  protected readonly categorias = computed(() => categoriasDe(this.salon.carta()));
   protected readonly atencion = computed(() => this.salon.atencionDe(this.atencionId()));
   protected readonly lineas = computed(() => {
     const id = this.atencionId();
-    return id ? this.salon.lineasDe(id) : [];
+    return id != null ? this.salon.lineasDe(id) : [];
   });
   protected readonly activas = computed(() => this.lineas().filter((l) => l.estado !== 'ANULADO'));
   protected readonly total = computed(() => totalDe(this.lineas()));
   protected readonly porEnviar = computed(() => pendientesDeEnvio(this.lineas()));
   protected readonly grupos = computed(() => {
     const id = this.atencionId();
-    return id ? this.salon.resumenDe(id) : [];
+    return id != null ? this.salon.resumenDe(id) : [];
   });
   protected readonly comensales = computed(() => {
     const n = this.atencion()?.comensales ?? 1;
@@ -101,10 +99,11 @@ export class MeseroPedido {
 
   protected readonly platos = computed(() => {
     const q = this.busqueda();
+    const carta = this.salon.carta();
     if (this.categoria() === 'criollo' && !this.entrada()) {
-      return ENTRADAS_CRIOLLO.filter((p) => coincidePlato(p, q));
+      return entradasCriollo(carta).filter((p) => coincidePlato(p, q));
     }
-    return platosDe(this.categoria()).filter((p) => coincidePlato(p, q));
+    return platosDe(carta, this.categoria()).filter((p) => coincidePlato(p, q));
   });
 
   protected readonly eligiendoEntrada = computed(
@@ -175,14 +174,14 @@ export class MeseroPedido {
 
   protected elegirPersona(n: number): void {
     const id = this.atencionId();
-    if (id) {
+    if (id != null) {
       this.salon.elegirComensal(id, n);
     }
   }
 
   protected otraPersona(): void {
     const id = this.atencionId();
-    if (id) {
+    if (id != null) {
       this.salon.agregarComensal(id);
     }
   }
@@ -202,22 +201,27 @@ export class MeseroPedido {
 
   protected guardarClienteYEnviar(): void {
     const id = this.atencionId();
-    if (!id || !this.salon.nombrarLlevar(id, this.nombreCliente())) {
+    if (id == null) {
       return;
     }
-    this.confirmarEnvio();
+    this.salon.nombrarLlevar(id, this.nombreCliente()).subscribe((ok) => {
+      if (ok) {
+        this.confirmarEnvio();
+      }
+    });
   }
 
   private confirmarEnvio(): void {
     const id = this.atencionId();
-    if (!id) {
+    if (id == null) {
       return;
     }
-    const enviados = this.salon.enviarACocina(id);
-    this.hoja.set(null);
-    if (enviados > 0) {
-      void this.router.navigateByUrl(this.volver());
-    }
+    this.salon.enviarACocina(id).subscribe((enviados) => {
+      this.hoja.set(null);
+      if (enviados > 0) {
+        void this.router.navigateByUrl(this.volver());
+      }
+    });
   }
 
   protected abrirTicket(): void {
@@ -244,6 +248,9 @@ export class MeseroPedido {
   }
 
   protected abrirNota(linea: LineaPedido): void {
+    if (linea.estado !== 'BORRADOR') {
+      return;
+    }
     this.lineaNota.set(linea);
     this.nota.set(linea.observacion);
     this.hoja.set('nota');
@@ -259,6 +266,9 @@ export class MeseroPedido {
   }
 
   protected cicloPersona(linea: LineaPedido, atencion: AtencionSalon): void {
+    if (linea.estado !== 'BORRADOR') {
+      return;
+    }
     const siguiente = linea.comensal >= atencion.comensales ? 1 : linea.comensal + 1;
     this.salon.asignarComensal(linea.id, siguiente);
   }
@@ -280,12 +290,15 @@ export class MeseroPedido {
   }
 
   protected readonly precioMenu = computed(() => {
+    const carta = this.salon.carta();
     if (this.categoria() === 'criollo') {
       const conEntrada = !this.entrada() || !esSinEntrada(this.entrada()!);
-      return `Menú ${formatoSoles(precioCriollo(conEntrada))}`;
+      const precio = precioMenuCriollo(carta);
+      return precio > 0 ? `Menú ${formatoSoles(precio)}` : null;
     }
     if (this.categoria() === 'ejecutivo') {
-      return `Menú ${formatoSoles(PRECIO_EJECUTIVO)}`;
+      const precio = precioMenuEjecutivo(carta);
+      return precio > 0 ? `Menú ${formatoSoles(precio)}` : null;
     }
     return null;
   });

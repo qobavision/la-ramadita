@@ -39,20 +39,20 @@
     </article>
   </section>
 
-  <div class="ms-pisos" role="tablist" aria-label="Piso">
-    <button type="button" role="tab" [class.ms-pisos__boton--activo]="piso() === 1" [attr.aria-selected]="piso() === 1" (click)="elegirPiso(1)">
-      Piso 1 <span>{{ mesasPiso1() }}</span>
-    </button>
-    <button type="button" role="tab" [class.ms-pisos__boton--activo]="piso() === 2" [attr.aria-selected]="piso() === 2" (click)="elegirPiso(2)">
-      Piso 2 <span>{{ mesasPiso2() }}</span>
-    </button>
+  <div class="ms-pisos" role="tablist" aria-label="Zona">
+    @for (zona of zonas(); track zona.id) {
+      <button type="button" role="tab" [class.ms-pisos__boton--activo]="zonaId() === zona.id" [attr.aria-selected]="zonaId() === zona.id" (click)="elegirZona(zona.id)">
+        {{ zona.nombre }} <span>{{ zona.cantidad }}</span>
+      </button>
+    }
   </div>
 
   <div class="ms-rejilla" role="list">
     @for (mesa of mesas(); track mesa.id) {
       <button type="button" role="listitem" class="ms-mesa" [class]="'ms-mesa ms-mesa--' + vista(mesa)" (click)="abrir(mesa)">
         <span class="ms-mesa__icono"><app-icono nombre="mesas" [tamano]="16" /></span>
-        <span class="ms-mesa__num">Mesa {{ mesa.numero.toString().padStart(2, '0') }}</span>
+        <span class="ms-mesa__num">Mesa {{ numeroMesa(mesa.numero) }}</span>
+        <span class="ms-mesa__zona">{{ mesa.zona }}</span>
         @if (vista(mesa) === 'libre') {
           <span class="ms-mesa__estado">Libre</span>
         } @else {

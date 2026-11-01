@@ -21,8 +21,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1")
-@PreAuthorize("hasAnyRole('ADMINISTRADOR','SUPERVISOR')")
 public class ZonaController {
+
+	private static final String ADMIN_SUPER = "hasAnyRole('ADMINISTRADOR','SUPERVISOR')";
+	private static final String OPERATIVO = "hasAnyRole('ADMINISTRADOR','SUPERVISOR','MESERO')";
 
 	private final ZonaService service;
 
@@ -31,33 +33,39 @@ public class ZonaController {
 	}
 
 	@GetMapping("/zonas")
+	@PreAuthorize(OPERATIVO)
 	public List<ZonaResponse> listar() {
 		return service.listar();
 	}
 
 	@PostMapping("/zonas")
+	@PreAuthorize(ADMIN_SUPER)
 	public ResponseEntity<ZonaResponse> crear(@Valid @RequestBody ZonaRequest request) {
 		ZonaResponse creada = service.crear(request);
 		return ResponseEntity.created(URI.create("/api/v1/zonas/" + creada.id())).body(creada);
 	}
 
 	@PutMapping("/zonas/{id}")
+	@PreAuthorize(ADMIN_SUPER)
 	public ZonaResponse actualizar(@PathVariable Integer id, @Valid @RequestBody ZonaRequest request) {
 		return service.actualizar(id, request);
 	}
 
 	@PatchMapping("/zonas/{id}/activo")
+	@PreAuthorize(ADMIN_SUPER)
 	public ZonaResponse activo(@PathVariable Integer id) {
 		return service.cambiarActivo(id);
 	}
 
 	@DeleteMapping("/zonas/{id}")
+	@PreAuthorize(ADMIN_SUPER)
 	public ResponseEntity<Void> eliminar(@PathVariable Integer id) {
 		service.eliminar(id);
 		return ResponseEntity.noContent().build();
 	}
 
 	@GetMapping("/mesas")
+	@PreAuthorize(OPERATIVO)
 	public List<MesaResponse> mesas() {
 		return service.listarMesas();
 	}

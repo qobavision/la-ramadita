@@ -106,7 +106,9 @@ function mapearMesa(api: MesaApi): MesaDemo {
     zonaId: api.zonaId,
     zona: api.zona,
     activa: api.activa,
-    estadoOp: api.estado === 'DISPONIBLE' ? 'Libre' : 'Ocupada',
+    estadoOp:
+      api.estado === 'DISPONIBLE' ? 'Libre' : api.estado === 'PENDIENTE_PAGO' ? 'Por cobrar' : 'Ocupada',
+    numero: api.numero,
     atencion: null,
     mesero: null,
     tiempo: null,

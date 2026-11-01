@@ -56,6 +56,16 @@ public class Mesa {
 		return activo && estado == EstadoMesa.DISPONIBLE;
 	}
 
+	public void ocupar() {
+		if (!activo) {
+			throw new IllegalStateException("La mesa no está activa");
+		}
+		if (estado != EstadoMesa.DISPONIBLE) {
+			throw new IllegalStateException("La mesa no está disponible");
+		}
+		this.estado = EstadoMesa.OCUPADA;
+	}
+
 	public Integer getId() {
 		return id;
 	}

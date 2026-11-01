@@ -55,7 +55,7 @@
               <b>{{ formatoSoles(fila.total) }}</b>
             </div>
             <div class="ms-ficha__estados">
-              <span class="ms-chip" [class.ms-chip--cocina]="fila.tono === 'cocina'" [class.ms-chip--cobrar]="fila.tono === 'cobrar'" [class.ms-chip--pagado]="fila.tono === 'pagado'">
+              <span class="ms-chip" [class.ms-chip--cocina]="fila.tono === 'cocina'" [class.ms-chip--cobrar]="fila.tono === 'listo'">
                 {{ etiquetaEstado(fila.estado) }}
               </span>
             </div>

@@ -1,6 +1,6 @@
 import { EstadoMesaOp, MesaDemo, formatoSoles } from '../datos/supervision.models';
 
-export type FiltroMesasInicio = 'Ocupada' | 'Libre' | 'Todas';
+export type FiltroMesasInicio = 'Ocupada' | 'Libre' | 'Por cobrar' | 'Todas';
 export type EstadoCocinaInicio = 'En preparación' | 'Preparado';
 
 export interface CajaMonitoreo {

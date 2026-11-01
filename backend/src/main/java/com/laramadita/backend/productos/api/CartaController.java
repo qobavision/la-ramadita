@@ -22,8 +22,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/cartas")
-@PreAuthorize("hasAnyRole('ADMINISTRADOR','SUPERVISOR')")
 public class CartaController {
+
+	private static final String ADMIN_SUPER = "hasAnyRole('ADMINISTRADOR','SUPERVISOR')";
+	private static final String OPERATIVO = "hasAnyRole('ADMINISTRADOR','SUPERVISOR','MESERO')";
 
 	private final CartaService service;
 
@@ -32,42 +34,50 @@ public class CartaController {
 	}
 
 	@GetMapping
+	@PreAuthorize(ADMIN_SUPER)
 	public List<CartaResponse> listar(@RequestParam String ambito) {
 		return service.listar(ambito);
 	}
 
 	@GetMapping("/vigente")
+	@PreAuthorize(OPERATIVO)
 	public CartaResponse vigente(@RequestParam String ambito) {
 		return service.vigente(ambito);
 	}
 
 	@GetMapping("/{id}")
+	@PreAuthorize(ADMIN_SUPER)
 	public CartaResponse obtener(@PathVariable Integer id) {
 		return service.obtener(id);
 	}
 
 	@PostMapping
+	@PreAuthorize(ADMIN_SUPER)
 	public ResponseEntity<CartaResponse> crear(@Valid @RequestBody CartaRequest request) {
 		CartaResponse creada = service.crear(request);
 		return ResponseEntity.created(URI.create("/api/v1/cartas/" + creada.id())).body(creada);
 	}
 
 	@PutMapping("/{id}")
+	@PreAuthorize(ADMIN_SUPER)
 	public CartaResponse actualizar(@PathVariable Integer id, @Valid @RequestBody CartaRequest request) {
 		return service.actualizar(id, request);
 	}
 
 	@PatchMapping("/{id}/vigente")
+	@PreAuthorize(ADMIN_SUPER)
 	public CartaResponse marcarVigente(@PathVariable Integer id) {
 		return service.marcarVigente(id);
 	}
 
 	@DeleteMapping("/{id}/detalles/{detalleId}")
+	@PreAuthorize(ADMIN_SUPER)
 	public CartaResponse quitarDetalle(@PathVariable Integer id, @PathVariable Integer detalleId) {
 		return service.quitarDetalle(id, detalleId);
 	}
 
 	@PatchMapping("/{id}/detalles/{detalleId}/estado")
+	@PreAuthorize(ADMIN_SUPER)
 	public CartaResponse estadoDetalle(
 			@PathVariable Integer id,
 			@PathVariable Integer detalleId,

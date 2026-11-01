@@ -24,6 +24,24 @@ describe('inicio.monitoreo', () => {
     expect(filtrarMesasMonitoreo(mesas, 'Todas')).toHaveLength(2);
   });
 
+  it('refleja Por cobrar cuando la mesa está pendiente de pago', () => {
+    const visibles = mesasMonitoreoDe([
+      {
+        id: 3,
+        nombre: 'Mesa 3',
+        zonaId: 4,
+        zona: 'Terraza',
+        activa: true,
+        estadoOp: 'Por cobrar',
+        atencion: null,
+        mesero: null,
+        tiempo: null,
+      },
+    ]);
+    expect(visibles[0].estado).toBe('Por cobrar');
+    expect(filtrarMesasMonitoreo(visibles, 'Por cobrar')).toHaveLength(1);
+  });
+
   it('muestra mesas activas del salón sin mesero ni pedido', () => {
     const visibles = mesasMonitoreoDe([
       {

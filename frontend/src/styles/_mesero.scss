@@ -416,6 +416,15 @@
   white-space: nowrap;
 }
 
+.ms-mesa__zona {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 10px;
+  color: #64748b;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .ms-mesa__meta {
   font-size: 10px;
   color: #64748b;

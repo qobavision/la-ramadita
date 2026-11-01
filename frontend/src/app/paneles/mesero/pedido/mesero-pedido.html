@@ -27,7 +27,7 @@
     </div>
 
     <div class="ms-cats" role="tablist">
-      @for (cat of categorias; track cat.id) {
+      @for (cat of categorias(); track cat.id) {
         <button type="button" class="ms-cat" [class.ms-cat--activa]="categoria() === cat.id" (click)="elegirCategoria(cat.id)">{{ cat.etiqueta }}</button>
       }
     </div>
@@ -229,7 +229,7 @@
                     <div class="ms-item__acciones">
                       <span class="ms-item__estado"><i></i>{{ etiquetaLinea(linea.estado) }}</span>
                       <span class="ms-item__atajos">
-                        @if (linea.estado === 'BORRADOR' || linea.estado === 'EN_COCINA') {
+                        @if (linea.estado === 'BORRADOR') {
                           <button type="button" class="ms-item__boton" (click)="abrirNota(linea)">Nota</button>
                         }
                         @if (linea.estado !== 'ANULADO') {

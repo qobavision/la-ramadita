@@ -13,6 +13,11 @@ export class CartasService {
 
   readonly lista = signal<CartaDia[]>([]);
 
+  vigente(unidad: UnidadNegocio): Observable<CartaDia> {
+    const params = new HttpParams().set('ambito', ambitoApi(unidad));
+    return this.http.get<CartaApi>(`${this.base}/vigente`, { params }).pipe(map((c) => mapearCarta(c, unidad)));
+  }
+
   cargar(unidad: UnidadNegocio): Observable<CartaDia[]> {
     const params = new HttpParams().set('ambito', ambitoApi(unidad));
     return this.http.get<CartaApi[]>(this.base, { params }).pipe(

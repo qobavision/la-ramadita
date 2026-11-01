@@ -10,13 +10,14 @@ import {
   formatoSoles,
   minutosPedido,
   normalizarBusqueda,
+  numeroMesa,
   resumenProductos,
   tonoListaPedido,
   totalDe,
 } from '../datos/mesero.models';
+import { MeseroSalon } from '../datos/mesero.salon';
 
 type FiltroPedidos = 'todos' | 'mesas' | 'llevar';
-import { MeseroSalon } from '../datos/mesero.salon';
 
 @Component({
   selector: 'app-mesero-pedidos',
@@ -42,19 +43,18 @@ export class MeseroPedidos {
     const ahora = this.ahora();
     return this.salon
       .atenciones()
-      .filter((atencion) => this.salon.lineasDe(atencion.id).some((l) => l.estado !== 'ANULADO'))
       .slice()
       .sort((a, b) => b.abiertaEn - a.abiertaEn)
       .map((atencion) => {
         const lineas = this.salon.lineasDe(atencion.id);
         const mesa = this.salon.mesas().find((m) => m.id === atencion.mesaId);
-        const estado = estadoListaPedido(lineas, atencion.pagado);
+        const estado = estadoListaPedido(lineas);
         return {
           atencion,
           titulo: tituloDe(atencion, mesa),
-          codigo: `#${String(atencion.codigo).padStart(2, '0')}`,
+          codigo: atencion.codigo,
           tiempo: minutosPedido(atencion.abiertaEn, ahora),
-          resumen: resumenProductos(lineas),
+          resumen: resumenProductos(lineas) || 'Sin productos',
           total: totalDe(lineas),
           estado,
           tono: tonoListaPedido(estado),
@@ -77,14 +77,14 @@ export class MeseroPedidos {
       if (!q) {
         return true;
       }
-      return [fila.titulo, fila.codigo, fila.atencion.cliente, fila.resumen, String(fila.atencion.codigo)].some((texto) =>
+      return [fila.titulo, fila.codigo, fila.atencion.cliente, fila.resumen].some((texto) =>
         normalizarBusqueda(texto).includes(q),
       );
     });
   });
 
   constructor() {
-    this.turnos.cargarTurno().subscribe({ error: () => undefined });
+    this.salon.cargar().subscribe({ error: () => this.salon.avisar('No se pudieron cargar los pedidos') });
     const tick = window.setInterval(() => this.ahora.set(Date.now()), 30_000);
     inject(DestroyRef).onDestroy(() => window.clearInterval(tick));
   }
@@ -98,8 +98,10 @@ export class MeseroPedidos {
   }
 
   protected abrirNuevo(): void {
-    const atencion = this.salon.nuevoLlevar();
-    void this.router.navigateByUrl(`/mesero/llevar/${atencion.id}`);
+    this.salon.nuevoLlevar().subscribe({
+      next: (atencion) => void this.router.navigateByUrl(`/mesero/llevar/${atencion.id}`),
+      error: () => this.salon.avisar('No se pudo crear el pedido para llevar'),
+    });
   }
 
   protected abrir(atencion: AtencionSalon): void {
@@ -107,8 +109,9 @@ export class MeseroPedidos {
       void this.router.navigateByUrl(`/mesero/llevar/${atencion.id}`);
       return;
     }
-    const [piso, numero] = atencion.mesaId.split('-');
-    void this.router.navigateByUrl(`/mesero/mesa/${piso}/${numero}`);
+    if (atencion.mesaId != null) {
+      void this.router.navigateByUrl(`/mesero/mesa/${atencion.mesaId}`);
+    }
   }
 }
 
@@ -119,5 +122,5 @@ function tituloDe(atencion: AtencionSalon, mesa: MesaSalon | undefined): string 
   if (!mesa) {
     return atencion.etiqueta;
   }
-  return `Mesa ${mesa.numero} · Piso ${mesa.piso}`;
+  return `Mesa ${numeroMesa(mesa.numero)} · ${mesa.zona}`;
 }

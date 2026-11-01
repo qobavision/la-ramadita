@@ -11,5 +11,5 @@ export const MESERO_ROUTES: Routes = rutasPanel(PANEL_MESERO, ['MESERO'], [
   { path: 'llevar', component: MeseroPedidos, title: 'Pedidos · La Ramadita' },
   { path: 'llevar/:id', component: MeseroPedido, title: 'Pedido · La Ramadita' },
   { path: 'alertas', component: MeseroAlertasPagina, title: 'Alertas · La Ramadita' },
-  { path: 'mesa/:piso/:numero', component: MeseroPedido, title: 'Pedido · La Ramadita' },
+  { path: 'mesa/:mesaId', component: MeseroPedido, title: 'Pedido · La Ramadita' },
 ]);

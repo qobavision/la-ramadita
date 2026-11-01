@@ -67,6 +67,7 @@ export class SupervisionInicio {
     { valor: 'Todas', etiqueta: 'Todas' },
     { valor: 'Libre', etiqueta: 'Libres' },
     { valor: 'Ocupada', etiqueta: 'Ocupadas' },
+    { valor: 'Por cobrar', etiqueta: 'Por cobrar' },
   ];
 
   protected readonly indicadores = computed<readonly IndicadorInicio[]>(() => {

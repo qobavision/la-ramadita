@@ -4,7 +4,7 @@ export type UnidadNegocio = 'Restaurante' | 'Pollería';
 export type EstadoTurno = 'ACTIVO' | 'EN CIERRE' | 'CERRADO';
 export type EstadoCaja = 'Abierta' | 'Pendiente de cierre' | 'Cerrada';
 export type RolTemporal = 'SUPERVISOR' | 'MESERO' | 'COCINA' | 'CAJA';
-export type EstadoMesaOp = 'Libre' | 'Ocupada';
+export type EstadoMesaOp = 'Libre' | 'Ocupada' | 'Por cobrar';
 export type EstadoPedido = 'En curso' | 'Pendiente cocina' | 'Preparado' | 'Modificado' | 'Cancelado';
 export type EstadoCompra = 'Pendiente' | 'Parcial' | 'Recibida';
 export type EstadoItemCompra = 'Pendiente' | 'Parcial' | 'Recibido';
@@ -83,6 +83,7 @@ export interface MesaDemo {
   nombre: string;
   zonaId: number;
   zona: string;
+  numero?: string;
   activa: boolean;
   estadoOp: EstadoMesaOp;
   atencion: string | null;
@@ -410,7 +411,7 @@ export function coincidePersonalTurno(
     !texto ||
     persona.empleado.toLowerCase().includes(texto) ||
     persona.username.toLowerCase().includes(texto);
-  const rol = persona.funcionActual.toUpperCase();
+  const rol = funcionOperativaDe(persona);
   return coincideTexto && (!funcion || rol === funcion);
 }
 
