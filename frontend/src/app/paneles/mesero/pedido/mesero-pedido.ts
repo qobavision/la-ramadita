@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { switchMap } from 'rxjs';
+import { Observable, ReplaySubject, of, switchMap, take } from 'rxjs';
 import { Icono } from '../../../shared/ui/icono/icono';
 import {
   ETIQUETA_CATEGORIA,
@@ -39,6 +39,7 @@ export class MeseroPedido {
   private readonly salon = inject(MeseroSalon);
   private readonly ruta = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly apertura = new ReplaySubject<AtencionSalon | null>(1);
   protected readonly formatoSoles = formatoSoles;
   protected readonly etiquetaLinea = etiquetaEstadoLinea;
   protected readonly aviso = this.salon.aviso;
@@ -71,11 +72,13 @@ export class MeseroPedido {
       .subscribe({
         next: (atencion) => {
           this.atencionId.set(atencion.id);
+          this.apertura.next(atencion);
           this.categoria.set(this.categorias()[0]?.id ?? 'criollo');
           this.entrada.set(null);
           this.hoja.set(null);
         },
         error: () => {
+          this.apertura.next(null);
           void this.router.navigateByUrl('/mesero');
         },
       });
@@ -130,6 +133,16 @@ export class MeseroPedido {
 
   protected volver(): string {
     return this.atencion()?.paraLlevar ? '/mesero/llevar' : '/mesero';
+  }
+
+  /** El guard espera incluso si se vuelve antes de que termine de abrirse la mesa. */
+  salirDeMesa(): Observable<boolean> {
+    return this.apertura.pipe(
+      take(1),
+      switchMap((atencion) =>
+        atencion && !atencion.paraLlevar ? this.salon.salirDeMesa(atencion.id) : of(true),
+      ),
+    );
   }
 
   protected elegirCategoria(id: CategoriaMesero): void {

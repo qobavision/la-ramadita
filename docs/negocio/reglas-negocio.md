@@ -56,7 +56,9 @@ La mesa debe estar Disponible antes de iniciar una atención nueva.
 
 
 
-Una mesa vuelve a estado Disponible únicamente después de que la cuenta correspondiente haya sido pagada completamente.
+Una mesa con algún envío a cocina vuelve a estado Disponible únicamente después de que la cuenta correspondiente haya sido pagada completamente.
+
+Excepción sin consumo: al salir de la pantalla de pedido, la mesa se libera automáticamente si no quedan productos en la atención y nunca hubo envíos a cocina. Esto incluye quitar todos los productos de un borrador antes de salir. Si quedan productos en borrador, se conservan la atención y la mesa ocupada. Recargar, cerrar el navegador o perder conexión no libera la mesa. No hay botón de liberación en esta etapa.
 
 
 

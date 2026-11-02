@@ -115,6 +115,15 @@ public class Atencion {
 		return fechaFin == null && estado.abierta();
 	}
 
+	public void cerrarSinConsumo() {
+		if (tipo != TipoAtencion.MESA || mesa == null || estado != EstadoAtencion.ABIERTA) {
+			throw new ReglaNegocioException("Solo se puede liberar una atención de mesa abierta sin consumo");
+		}
+		this.estado = EstadoAtencion.CERRADA;
+		this.fechaFin = LocalDateTime.now(ZoneOffset.UTC);
+		mesa.liberar();
+	}
+
 	public String codigoVisual() {
 		return id == null ? null : "#" + String.format("%03d", id);
 	}

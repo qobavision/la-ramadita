@@ -66,6 +66,10 @@ public class Mesa {
 		this.estado = EstadoMesa.OCUPADA;
 	}
 
+	public void liberar() {
+		this.estado = EstadoMesa.DISPONIBLE;
+	}
+
 	public Integer getId() {
 		return id;
 	}

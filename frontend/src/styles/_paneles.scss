@@ -1,6 +1,46 @@
 // Piezas visuales compartidas por todos los paneles (admin, supervisión,
 // mesero, cocina y caja). Se definen globalmente para no repetirlas en cada
 // componente y para respetar el presupuesto de estilos por componente.
+//
+// Dentro de `.panel` rige el sistema visual del mesero (slate + azul).
+// El login y las pantallas públicas siguen la paleta naranja de `:root`.
+
+.panel {
+  --lr-tinta: #0f172a;
+  --lr-gris: #64748b;
+  --lr-papel: #ffffff;
+  --lr-fondo: #f8fafc;
+  --lr-linea: #e2e8f0;
+  --lr-naranja: #2563eb;
+  --lr-verde: #10b981;
+  --lr-rojo: #ef4444;
+  --lr-sombra: 0 2px 8px -2px #0f172a0d;
+  --bs-primary: #2563eb;
+  --bs-primary-rgb: 37, 99, 235;
+  --bs-body-color: #0f172a;
+  --bs-body-bg: #f8fafc;
+  --bs-border-color: #e2e8f0;
+  --bs-link-color: #2563eb;
+  --bs-link-hover-color: #1d4ed8;
+
+  .btn-primary {
+    --bs-btn-bg: #2563eb;
+    --bs-btn-border-color: #2563eb;
+    --bs-btn-hover-bg: #1d4ed8;
+    --bs-btn-hover-border-color: #1d4ed8;
+    --bs-btn-active-bg: #1e40af;
+    --bs-btn-active-border-color: #1e40af;
+    --bs-btn-disabled-bg: #93c5fd;
+    --bs-btn-disabled-border-color: #93c5fd;
+    --bs-btn-focus-shadow-rgb: 37, 99, 235;
+  }
+
+  .form-control:focus,
+  .form-select:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.18);
+  }
+}
 
 // Tarjeta blanca estándar
 .lr-tarjeta {
@@ -82,7 +122,7 @@
     width: 34px;
     height: 34px;
     border-radius: 10px;
-    background: #f4efe8;
+    background: #eff6ff;
     color: var(--lr-naranja);
   }
 

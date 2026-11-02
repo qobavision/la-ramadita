@@ -130,6 +130,25 @@ public class PedidoService {
 		return responder(atencion);
 	}
 
+	/** Salida normal: solo cierra si nunca hubo envíos y no queda ningún producto. */
+	public AtencionResponse salirDeMesa(Integer id, String username) {
+		Atencion atencion = atenciones.findLockedById(id)
+				.orElseThrow(() -> new RecursoNoEncontradoException("No se encontró la atención"));
+		exigirAcceso(atencion, exigirUsuario(username));
+		// Una salida repetida no debe liberar una mesa que ya tenga otra atención.
+		if (!atencion.estaAbierta() || atencion.getEstado() != EstadoAtencion.ABIERTA
+				|| atencion.getTipo() != TipoAtencion.MESA) {
+			return responder(atencion);
+		}
+		List<Pedido> existentes = pedidos.findByAtencion_IdOrderByFechaCreacionAsc(id);
+		boolean sinConsumo = existentes.stream().allMatch(p -> p.getEstado() == EstadoPedido.BORRADOR
+				&& p.getFechaEnvio() == null && p.getDetalles().isEmpty());
+		if (sinConsumo) {
+			atencion.cerrarSinConsumo();
+		}
+		return responder(atencion);
+	}
+
 	public PedidoResponse crearPedido(Integer atencionId, PedidoRequest request, String username) {
 		Usuario usuario = exigirUsuario(username);
 		Atencion atencion = bloquearAtencion(atencionId, usuario);

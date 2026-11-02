@@ -20,6 +20,8 @@ export interface Usuario {
   username: string;
   nombre: string;
   apellido: string | null;
+  /** Correo personal del empleado vinculado, si existe. */
+  empleado?: { correoPersonal?: string | null } | null;
   /** Constante interna, p. ej. `ADMINISTRADOR`. Usar siempre esta en la lógica. */
   rol: Rol;
   /** Valor tal como está en base de datos. Solo para mostrar. */

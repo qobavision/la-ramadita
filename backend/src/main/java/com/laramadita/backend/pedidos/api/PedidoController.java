@@ -54,6 +54,11 @@ public class PedidoController {
 		return service.actualizarAtencion(id, request, auth.getName());
 	}
 
+	@PostMapping("/atenciones/{id}/salida")
+	public AtencionResponse salirDeMesa(@PathVariable Integer id, Authentication auth) {
+		return service.salirDeMesa(id, auth.getName());
+	}
+
 	@PostMapping("/atenciones/{id}/pedidos")
 	public PedidoResponse crearPedido(
 			@PathVariable Integer id,

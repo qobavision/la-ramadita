@@ -103,6 +103,23 @@ export class PanelLayout {
       : '';
   });
 
+  /** Nombre del panel actual, p. ej. Panel Mesero. */
+  protected readonly tituloPanel = computed(() => {
+    const rol = this.rolesPanel[0];
+    return rol ? `Panel ${ROL_ETIQUETA[rol] ?? rol}` : `Panel ${this.config.nombre}`;
+  });
+
+  /** Día operativo en Lima, p. ej. Lunes 2 de noviembre. */
+  protected readonly fechaHoy = computed(() => {
+    const texto = new Intl.DateTimeFormat('es-PE', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      timeZone: 'America/Lima',
+    }).format(new Date());
+    return texto.charAt(0).toUpperCase() + texto.slice(1).replace(',', '');
+  });
+
   protected avisoDe(item: ItemMenu): number {
     return item.ruta === 'alertas' ? this.alertasMesero.sinLeer() : 0;
   }

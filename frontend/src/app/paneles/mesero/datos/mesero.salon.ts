@@ -55,6 +55,7 @@ export class MeseroSalon {
   private pendientes = 0;
   readonly guardando = signal(false);
   readonly enviando = signal(false);
+  private readonly salidas = new Map<number, Observable<boolean>>();
 
   constructor() {
     this.cola.pipe(concatMap((operacion) => operacion())).subscribe();
@@ -254,7 +255,12 @@ export class MeseroSalon {
 
   cambiarCantidad(lineaId: string, delta: number): void {
     const linea = this.linea(lineaId);
-    if (!linea || linea.estado !== 'BORRADOR' || this.enviando()) {
+    if (
+      !linea ||
+      linea.estado !== 'BORRADOR' ||
+      this.enviando() ||
+      this.salidas.has(linea.atencionId)
+    ) {
       return;
     }
     const cantidad = linea.cantidad + delta;
@@ -269,7 +275,12 @@ export class MeseroSalon {
 
   guardarNota(lineaId: string, observacion: string): void {
     const linea = this.linea(lineaId);
-    if (!linea || linea.estado !== 'BORRADOR' || this.enviando()) {
+    if (
+      !linea ||
+      linea.estado !== 'BORRADOR' ||
+      this.enviando() ||
+      this.salidas.has(linea.atencionId)
+    ) {
       return;
     }
     this.patchLinea(lineaId, { observacion: observacion.trim() });
@@ -278,7 +289,12 @@ export class MeseroSalon {
 
   asignarComensal(lineaId: string, comensal: number): void {
     const linea = this.linea(lineaId);
-    if (!linea || linea.estado !== 'BORRADOR' || this.enviando()) {
+    if (
+      !linea ||
+      linea.estado !== 'BORRADOR' ||
+      this.enviando() ||
+      this.salidas.has(linea.atencionId)
+    ) {
       return;
     }
     this.patchLinea(lineaId, { comensal });
@@ -291,7 +307,7 @@ export class MeseroSalon {
   }
 
   enviarACocina(atencionId: number): Observable<number> {
-    if (this.enviando()) return of(0);
+    if (this.enviando() || this.salidas.has(atencionId)) return of(0);
     const pendientes = this.lineasDe(atencionId).filter((l) => l.estado === 'BORRADOR');
     if (pendientes.length === 0) {
       this.avisar('No hay nada nuevo para cocina');
@@ -328,6 +344,51 @@ export class MeseroSalon {
       ),
     );
     return resultado.asObservable();
+  }
+
+  salirDeMesa(atencionId: number): Observable<boolean> {
+    const pendiente = this.salidas.get(atencionId);
+    if (pendiente) return pendiente;
+    const atencion = this.atencionDe(atencionId);
+    // Con productos locales se conserva la atención aunque aún se estén guardando.
+    if (!atencion || atencion.paraLlevar || this.lineasDe(atencionId).length > 0) {
+      return of(true);
+    }
+
+    const resultado = new ReplaySubject<boolean>(1);
+    const salida = resultado.asObservable();
+    this.salidas.set(atencionId, salida);
+    this.encolar(atencionId, () =>
+      this.atencionesApi.salirDeMesa(atencionId).pipe(
+        tap((api) => {
+          if (api.estado === 'CERRADA') {
+            this.atenciones.update((lista) => lista.filter((a) => a.id !== atencionId));
+            this.lineas.update((lista) => lista.filter((l) => l.atencionId !== atencionId));
+            this.borradores.delete(atencionId);
+            this.mesas.update((lista) =>
+              lista.map((m) =>
+                m.atencionId === atencionId ? { ...m, estado: 'LIBRE', atencionId: null } : m,
+              ),
+            );
+          } else {
+            this.mergeAtencion(api, true, false);
+          }
+        }),
+        map(() => true),
+        catchError((error) => {
+          this.avisar(
+            mensajeDeError(error, 'No se pudo comprobar la salida de la mesa. Reintenta'),
+          );
+          return of(false);
+        }),
+        tap((permitir) => resultado.next(permitir)),
+        finalize(() => {
+          this.salidas.delete(atencionId);
+          resultado.complete();
+        }),
+      ),
+    );
+    return salida;
   }
 
   anular(lineaId: string): string | null {
@@ -375,7 +436,7 @@ export class MeseroSalon {
     },
   ): void {
     const atencion = this.atencionDe(atencionId);
-    if (!atencion || this.enviando()) {
+    if (!atencion || this.enviando() || this.salidas.has(atencionId)) {
       return;
     }
     const linea: LineaPedido = {
@@ -527,7 +588,11 @@ export class MeseroSalon {
     );
   }
 
-  private mergeAtencion(api: AtencionApi, incluirPedidos = true): void {
+  private mergeAtencion(
+    api: AtencionApi,
+    incluirPedidos = true,
+    conservarBorrador = this.tieneCambiosPendientes(api.atencionId),
+  ): void {
     const actual = this.atencionDe(api.atencionId);
     const mapeada = mapearAtencion(api, actual?.comensalActivo);
     this.atenciones.update((lista) => {
@@ -535,10 +600,10 @@ export class MeseroSalon {
       return [mapeada, ...resto];
     });
     if (!incluirPedidos) return;
-    if (!this.tieneCambiosPendientes(api.atencionId)) this.registrarBorrador(api);
+    if (!conservarBorrador) this.registrarBorrador(api);
     this.lineas.update((lista) => [
       ...lista.filter((l) => l.atencionId !== mapeada.id),
-      ...(this.tieneCambiosPendientes(api.atencionId)
+      ...(conservarBorrador
         ? [
             ...lineasEnviadasDe(api).filter((l) => l.estado !== 'BORRADOR'),
             ...lista.filter((l) => l.atencionId === mapeada.id && l.estado === 'BORRADOR'),

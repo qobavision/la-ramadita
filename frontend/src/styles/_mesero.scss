@@ -53,6 +53,64 @@
   }
 }
 
+.ms-salon__titulo {
+  min-width: 0;
+
+  time {
+    display: block;
+    margin-top: 2px;
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 600;
+  }
+}
+
+.ms-quien {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ms-quien__texto {
+  min-width: 0;
+  max-width: min(42vw, 220px);
+
+  b,
+  small {
+    display: block;
+    overflow: hidden;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  b {
+    font-size: 13px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+
+  small {
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 600;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .ms-salon__titulo time,
+  .ms-quien__texto {
+    display: none;
+  }
+}
+
+@media (min-width: 1200px) {
+  .ms-salon__titulo time {
+    display: none;
+  }
+}
+
 .ms-salon__local {
   display: flex;
   align-items: center;
@@ -1831,12 +1889,6 @@ app-mesero-globo {
   .ms-hoja__pie--col,
   .ms-confirma__acciones {
     padding-bottom: 16px;
-  }
-
-  .panel--operativo .panel__item--activo {
-    color: #fff;
-    background: var(--ms-brand);
-    box-shadow: none;
   }
 }
 

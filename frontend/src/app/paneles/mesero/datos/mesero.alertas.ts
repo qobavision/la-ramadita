@@ -20,35 +20,8 @@ export interface AlertaMesero {
  */
 @Injectable({ providedIn: 'root' })
 export class MeseroAlertas {
-  readonly lista = signal<AlertaMesero[]>([
-    {
-      id: 'a1',
-      tipo: 'cocina',
-      titulo: 'Ceviche preparado',
-      detalle: 'Mesa 2 · Piso 1',
-      leida: false,
-      creadaEn: Date.now() - 3 * 60_000,
-      piso: 1,
-      mesa: 2,
-    },
-    {
-      id: 'a2',
-      tipo: 'turno',
-      titulo: 'El turno cierra pronto',
-      detalle: 'Restaurante termina a las 16:00',
-      leida: false,
-      creadaEn: Date.now() - 8 * 60_000,
-    },
-    {
-      id: 'a3',
-      tipo: 'cocina',
-      titulo: 'Lomo saltado preparado',
-      detalle: 'Para llevar · Juan Pérez',
-      leida: false,
-      creadaEn: Date.now() - 2 * 60_000,
-      cliente: 'Juan Pérez',
-    },
-  ]);
+  /** Vacío hasta que cocina (M08) publique avisos reales. */
+  readonly lista = signal<AlertaMesero[]>([]);
 
   private readonly globoOculto = signal<ReadonlySet<string>>(new Set());
 

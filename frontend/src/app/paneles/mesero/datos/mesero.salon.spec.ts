@@ -236,6 +236,76 @@ describe('MeseroSalon', () => {
     crear.flush({ ...atencionApi(), tipo: 'PARA_LLEVAR', mesa: null });
   });
 
+  it('al salir sin productos libera la mesa según la confirmación del servidor', () => {
+    cargar([atencionApi()]);
+    salon.salirDeMesa(15).subscribe((permitir) => expect(permitir).toBe(true));
+    // No se muestra libre antes de confirmar en SQL.
+    expect(salon.mesas()[0].estado).toBe('OCUPADA');
+    http.expectOne(`${base}/atenciones/15/salida`).flush({ ...atencionApi(), estado: 'CERRADA' });
+    expect(salon.mesas()[0]).toMatchObject({ estado: 'LIBRE', atencionId: null });
+    expect(salon.atencionDe(15)).toBeUndefined();
+  });
+
+  it('quitar todo y salir espera el último guardado antes de liberar', () => {
+    cargar([atencionApi([pedidoApi()])]);
+    salon.anular(salon.lineasDe(15)[0].id);
+    const quitar = http.expectOne(`${base}/pedidos/1`);
+    salon.salirDeMesa(15).subscribe((permitir) => expect(permitir).toBe(true));
+    http.expectNone(`${base}/atenciones/15/salida`);
+    quitar.flush({ ...pedidoApi(), detalles: [] });
+    http.expectOne(`${base}/atenciones/15/salida`).flush({ ...atencionApi(), estado: 'CERRADA' });
+    expect(salon.mesas()[0].estado).toBe('LIBRE');
+  });
+
+  it('salir con productos en borrador no solicita liberar', () => {
+    cargar([atencionApi([pedidoApi()])]);
+    salon.salirDeMesa(15).subscribe((permitir) => expect(permitir).toBe(true));
+    http.expectNone(`${base}/atenciones/15/salida`);
+    expect(salon.lineasDe(15)[0].estado).toBe('BORRADOR');
+    expect(salon.mesas()[0].estado).toBe('OCUPADA');
+  });
+
+  it('salir conserva ocupada una mesa que tuvo envíos incluso con todas sus líneas canceladas', () => {
+    const cancelado = {
+      ...pedidoApi(1, 'ENVIADO_COCINA'),
+      detalles: [{ ...pedidoApi().detalles[0], estadoItem: 'CANCELADO' }],
+    };
+    cargar([atencionApi([cancelado])]);
+    salon.salirDeMesa(15).subscribe((permitir) => expect(permitir).toBe(true));
+    http.expectNone(`${base}/atenciones/15/salida`);
+    expect(salon.totalDe(15)).toBe(0);
+    expect(salon.mesas()[0].estado).toBe('OCUPADA');
+  });
+
+  it('no libera si otro dispositivo agregó productos antes de comprobar la salida', () => {
+    cargar([atencionApi()]);
+    salon.salirDeMesa(15).subscribe((permitir) => expect(permitir).toBe(true));
+    http.expectOne(`${base}/atenciones/15/salida`).flush(atencionApi([pedidoApi()]));
+    expect(salon.mesas()[0].estado).toBe('OCUPADA');
+    expect(salon.lineasDe(15)).toHaveLength(1);
+  });
+
+  it('si falla la salida mantiene la mesa ocupada y permite reintentar', () => {
+    cargar([atencionApi()]);
+    salon.salirDeMesa(15).subscribe((permitir) => expect(permitir).toBe(false));
+    http
+      .expectOne(`${base}/atenciones/15/salida`)
+      .flush({}, { status: 503, statusText: 'Unavailable' });
+    expect(salon.mesas()[0].estado).toBe('OCUPADA');
+    salon.salirDeMesa(15).subscribe((permitir) => expect(permitir).toBe(true));
+    http.expectOne(`${base}/atenciones/15/salida`).flush({ ...atencionApi(), estado: 'CERRADA' });
+  });
+
+  it('no permite agregar productos mientras se confirma la salida vacía ni duplica la petición', () => {
+    cargar([atencionApi()]);
+    salon.salirDeMesa(15).subscribe();
+    salon.salirDeMesa(15).subscribe();
+    salon.agregarPlato(15, lomo, 'Ejecutivo');
+    expect(salon.lineasDe(15)).toHaveLength(0);
+    http.expectNone(`${base}/atenciones/15/pedidos`);
+    http.expectOne(`${base}/atenciones/15/salida`).flush({ ...atencionApi(), estado: 'CERRADA' });
+  });
+
   function cargar(
     atenciones: AtencionApi[],
     estado = atenciones.length ? 'OCUPADA' : 'DISPONIBLE',

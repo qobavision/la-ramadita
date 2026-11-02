@@ -93,6 +93,10 @@ export class AtencionesService {
     return this.http.post<PedidoApi>(`${this.base}/${atencionId}/pedidos`, request);
   }
 
+  salirDeMesa(id: number): Observable<AtencionApi> {
+    return this.http.post<AtencionApi>(`${this.base}/${id}/salida`, {});
+  }
+
   actualizarBorrador(pedidoId: number, request: PedidoRequest): Observable<PedidoApi> {
     return this.http.put<PedidoApi>(`${environment.apiUrl}/pedidos/${pedidoId}`, request);
   }

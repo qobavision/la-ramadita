@@ -88,6 +88,14 @@ describe('AtencionesService', () => {
     peticion.flush({ id: 8, estado: 'BORRADOR', detalles: [] });
   });
 
+  it('comprueba la salida de una atención sin enviar borrados de productos', () => {
+    service.salirDeMesa(15).subscribe();
+    const peticion = http.expectOne(`${base}/15/salida`);
+    expect(peticion.request.method).toBe('POST');
+    expect(peticion.request.body).toEqual({});
+    peticion.flush({ ...atencionApi(), estado: 'CERRADA' });
+  });
+
   it('envía el borrador por su ID', () => {
     service.enviar(8).subscribe();
     const peticion = http.expectOne(`${environment.apiUrl}/pedidos/8/envio`);

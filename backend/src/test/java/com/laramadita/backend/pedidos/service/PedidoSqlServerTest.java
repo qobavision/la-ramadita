@@ -22,6 +22,9 @@ import com.laramadita.backend.turnos.repository.TurnoRepository;
 import com.laramadita.backend.usuarios.model.Rol;
 import com.laramadita.backend.usuarios.model.RolNombre;
 import com.laramadita.backend.usuarios.model.Usuario;
+import com.laramadita.backend.zonas.model.Mesa;
+import com.laramadita.backend.zonas.model.Zona;
+import com.laramadita.backend.zonas.model.EstadoMesa;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.util.List;
@@ -250,6 +253,99 @@ class PedidoSqlServerTest {
 		assertThat(service.listarAbiertas(mesero.getUsername())).extracting(AtencionResponse::atencionId).containsExactly(atencionId);
 		assertThatThrownBy(() -> service.obtener(vieja.getId(), mesero.getUsername())).isInstanceOf(OperacionNoAutorizadaException.class);
 		assertThat(service.obtener(vieja.getId(), admin.getUsername()).atencionId()).isEqualTo(vieja.getId());
+	}
+
+	@Test
+	void salidaSinPedidosLiberaMesaYCierraAtencionConFechaSinBorrarla() {
+		AtencionResponse mesa = nuevaAtencionMesa();
+		AtencionResponse salida = service.salirDeMesa(mesa.atencionId(), mesero.getUsername());
+		recargar();
+		assertThat(salida.estado()).isEqualTo("CERRADA");
+		assertThat(em.find(Atencion.class, mesa.atencionId()).getFechaFin()).isNotNull();
+		assertThat(em.find(Mesa.class, mesa.mesa().id()).getEstado()).isEqualTo(EstadoMesa.DISPONIBLE);
+		assertThat(service.listarAbiertas(mesero.getUsername())).extracting(AtencionResponse::atencionId)
+				.doesNotContain(mesa.atencionId());
+	}
+
+	@Test
+	void salirConBorradorConservaMesaOcupadaYProductos() {
+		AtencionResponse mesa = nuevaAtencionMesa();
+		PedidoResponse borrador = service.crearPedido(mesa.atencionId(), request(lomo, 1, "Sin sal"), mesero.getUsername());
+		service.salirDeMesa(mesa.atencionId(), mesero.getUsername());
+		recargar();
+		AtencionResponse actual = service.obtener(mesa.atencionId(), mesero.getUsername());
+		assertThat(actual.estado()).isEqualTo("ABIERTA");
+		assertThat(actual.pedidos().getFirst().id()).isEqualTo(borrador.id());
+		assertThat(actual.pedidos().getFirst().detalles()).hasSize(1);
+		assertThat(em.find(Mesa.class, mesa.mesa().id()).getEstado()).isEqualTo(EstadoMesa.OCUPADA);
+	}
+
+	@Test
+	void quitarTodosLosProductosPermiteLiberarAlSalir() {
+		AtencionResponse mesa = nuevaAtencionMesa();
+		PedidoResponse borrador = service.crearPedido(mesa.atencionId(), request(lomo, 1, null), mesero.getUsername());
+		service.actualizarBorrador(borrador.id(), new PedidoRequest(false, List.of()), mesero.getUsername());
+		recargar();
+		assertThat(service.salirDeMesa(mesa.atencionId(), mesero.getUsername()).estado()).isEqualTo("CERRADA");
+		recargar();
+		assertThat(em.find(Mesa.class, mesa.mesa().id()).getEstado()).isEqualTo(EstadoMesa.DISPONIBLE);
+		assertThat(em.find(Pedido.class, borrador.id())).isNotNull();
+	}
+
+	@Test
+	void siHuboEnvioNoLiberaAunqueSeCancelenTodasLasLineas() {
+		AtencionResponse mesa = nuevaAtencionMesa();
+		PedidoResponse pedido = service.crearPedido(mesa.atencionId(), request(lomo, 1, null), mesero.getUsername());
+		PedidoResponse enviado = service.enviar(pedido.id(), mesero.getUsername());
+		assertThat(service.salirDeMesa(mesa.atencionId(), mesero.getUsername()).estado()).isEqualTo("ABIERTA");
+		service.cancelarLinea(enviado.id(), enviado.detalles().getFirst().id(), "Cambio del cliente", mesero.getUsername());
+		PedidoResponse adicional = service.crearPedido(mesa.atencionId(), request(aji, 1, null), mesero.getUsername());
+		service.actualizarBorrador(adicional.id(), new PedidoRequest(false, List.of()), mesero.getUsername());
+		recargar();
+		AtencionResponse salida = service.salirDeMesa(mesa.atencionId(), mesero.getUsername());
+		assertThat(salida.estado()).isEqualTo("ABIERTA");
+		assertThat(salida.total()).isEqualByComparingTo("0");
+		assertThat(em.find(Mesa.class, mesa.mesa().id()).getEstado()).isEqualTo(EstadoMesa.OCUPADA);
+	}
+
+	@Test
+	void salidaRepetidaNoLiberaLaNuevaAtencionDeEsaMesa() {
+		AtencionResponse mesa = nuevaAtencionMesa();
+		service.salirDeMesa(mesa.atencionId(), mesero.getUsername());
+		recargar();
+		AtencionResponse nueva = service.crearAtencion(new AtencionRequest("MESA", mesa.mesa().id(), null, 1), mesero.getUsername());
+		service.salirDeMesa(mesa.atencionId(), mesero.getUsername());
+		recargar();
+		assertThat(em.find(Mesa.class, mesa.mesa().id()).getEstado()).isEqualTo(EstadoMesa.OCUPADA);
+		assertThat(service.obtener(nueva.atencionId(), mesero.getUsername()).estado()).isEqualTo("ABIERTA");
+	}
+
+	@Test
+	void salidaNoCierraParaLlevar() {
+		assertThat(service.salirDeMesa(atencionId, mesero.getUsername()).estado()).isEqualTo("ABIERTA");
+	}
+
+	@Test
+	void endpointSalidaProtegeMesaAjenaYPermiteRolesDeControl() throws Exception {
+		var mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
+		AtencionResponse mesa = nuevaAtencionMesa();
+		mvc.perform(post("/api/v1/atenciones/{id}/salida", mesa.atencionId())
+				.with(user(otro.getUsername()).roles("MESERO"))).andExpect(status().isForbidden());
+		assertThat(em.find(Mesa.class, mesa.mesa().id()).getEstado()).isEqualTo(EstadoMesa.OCUPADA);
+		for (Usuario usuario : List.of(mesero, supervisor, admin)) {
+			AtencionResponse propia = nuevaAtencionMesa();
+			mvc.perform(post("/api/v1/atenciones/{id}/salida", propia.atencionId())
+					.with(user(usuario.getUsername()).roles(usuario.getRol().getNombre().name())))
+					.andExpect(status().isOk());
+			assertThat(em.find(Mesa.class, propia.mesa().id()).getEstado()).isEqualTo(EstadoMesa.DISPONIBLE);
+		}
+	}
+
+	private AtencionResponse nuevaAtencionMesa() {
+		Zona zona = new Zona("Prueba salida " + UUID.randomUUID(), 0, 0);
+		zona.sincronizarMesas(1);
+		em.persist(zona);
+		return service.crearAtencion(new AtencionRequest("MESA", zona.getMesas().getFirst().getId(), null, 1), mesero.getUsername());
 	}
 
 	private PedidoResponse enviarLomo() {

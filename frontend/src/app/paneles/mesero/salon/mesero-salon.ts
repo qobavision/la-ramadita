@@ -60,6 +60,19 @@ export class MeseroSalon {
     return nombre || 'Mesero';
   });
 
+  protected readonly correo = computed(() => this.auth.usuario()?.username ?? '');
+
+  protected readonly fechaHoy = computed(() => {
+    this.ahora();
+    const texto = new Intl.DateTimeFormat('es-PE', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'America/Lima',
+    }).format(new Date());
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
+  });
+
   protected readonly iniciales = computed(() => {
     const u = this.auth.usuario();
     if (!u) {

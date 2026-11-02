@@ -772,7 +772,7 @@ Una mesa ocupada no puede iniciar otra atención.
 
 
 
-Una mesa vuelve a Disponible únicamente después de completar el pago.
+Una mesa con algún envío a cocina vuelve a Disponible únicamente después de completar el pago. Si nunca hubo envíos y no quedan productos (incluidos borradores), se libera automáticamente al salir de la pantalla de pedido; si quedan productos en borrador, se conserva ocupada. Recargar, cerrar el navegador o perder conexión no libera la mesa. No se agrega un botón de liberación en esta etapa.
 
 
 

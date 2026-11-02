@@ -460,7 +460,7 @@ Una cuenta solo queda pagada cuando su saldo llega a cero.
 
 
 
-Una mesa vuelve a estar disponible después de completar el pago.
+Una mesa con algún envío a cocina vuelve a estar disponible después de completar el pago. Como excepción sin consumo, al salir de la pantalla de pedido se libera automáticamente si la atención no tiene productos (incluidos borradores) y nunca tuvo envíos a cocina. Recargar, cerrar el navegador o perder conexión no libera la mesa. No se incorpora un botón de liberación en esta etapa.
 
 
 

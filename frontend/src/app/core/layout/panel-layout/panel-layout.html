@@ -1,14 +1,14 @@
 <div class="panel" [class.panel--operativo]="config.compacto">
   <aside class="panel__lateral">
-    <a class="panel__marca" routerLink="./" aria-label="Inicio del panel">
-      <span class="panel__logo"><app-icono nombre="llama" [tamano]="18" /> LR</span>
-      <span class="panel__marca-texto">
-        <b>La Ramadita</b>
-        <small>{{ config.nombre }}</small>
+    <a class="panel__marca" routerLink="./" aria-label="La Ramadita">
+      <span class="panel__logo">
+        <app-icono nombre="llama" [tamano]="22" />
       </span>
+      <span class="panel__marca-texto">La Ramadita</span>
     </a>
 
     <nav class="panel__menu" aria-label="Secciones del panel">
+      <p class="panel__seccion">Operaciones</p>
       @for (item of config.menu; track item.ruta) {
         <a
           class="panel__item"
@@ -24,16 +24,23 @@
               <span class="panel__aviso">{{ avisoDe(item) }}</span>
             }
           </span>
-          <span>{{ item.etiqueta }}</span>
+          <span class="panel__item-texto">{{ item.etiqueta }}</span>
+          <span class="panel__item-ir" aria-hidden="true">
+            <app-icono nombre="flecha" [tamano]="16" />
+          </span>
         </a>
       }
     </nav>
 
     <div class="panel__pie">
-      <small class="panel__estado" title="Red local">
-        <span class="panel__estado-punto" aria-hidden="true"></span>
-        <span class="panel__estado-texto">Red local</span>
-      </small>
+      @if (usuario()) {
+        <p class="panel__cuenta" [attr.title]="fechaHoy()">
+          <span class="panel__cuenta-texto">
+            <b>{{ tituloPanel() }}</b>
+            <small>{{ fechaHoy() }}</small>
+          </span>
+        </p>
+      }
       <button type="button" class="panel__salir" (click)="cerrarSesion()" title="Cerrar sesión">
         <app-icono nombre="salir" [tamano]="18" />
         <span class="panel__salir-largo">Cerrar sesión</span>
@@ -69,7 +76,7 @@
           <span class="panel__avatar" aria-hidden="true">{{ iniciales() }}</span>
           <span class="panel__quien">
             <b>{{ nombreCompleto() }}</b>
-            <small>{{ rolEtiqueta() }}@if (etiquetaFuncion(); as funcion) { · {{ funcion }}} · {{ u.username }}</small>
+            <small>{{ rolEtiqueta() }}@if (etiquetaFuncion(); as funcion) { · {{ funcion }}}</small>
           </span>
         </div>
       }
