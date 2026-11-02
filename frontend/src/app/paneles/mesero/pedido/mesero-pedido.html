@@ -102,8 +102,8 @@
           <strong>{{ formatoSoles(total()) }}</strong>
         </span>
       </button>
-      <button type="button" class="ms-barra__enviar" [disabled]="porEnviar() === 0" (click)="enviar()">
-        Enviar cocina
+      <button type="button" class="ms-barra__enviar" [disabled]="porEnviar() === 0 || enviando()" (click)="enviar()">
+        {{ enviando() ? 'Enviando…' : guardando() ? 'Guardando…' : 'Enviar cocina' }}
       </button>
     </footer>
   </div>
@@ -134,7 +134,7 @@
             <input type="text" [ngModel]="nombreCliente()" (ngModelChange)="nombreCliente.set($event)" placeholder="Ej. Juan Pérez" autocomplete="name" />
           </label>
           <div class="ms-hoja__pie ms-hoja__pie--col">
-            <button type="button" class="ms-barra__enviar" [disabled]="!nombreCliente().trim()" (click)="guardarClienteYEnviar()">Enviar cocina</button>
+            <button type="button" class="ms-barra__enviar" [disabled]="!nombreCliente().trim() || enviando()" (click)="guardarClienteYEnviar()">Enviar cocina</button>
           </div>
         } @else if (hoja() === 'nota') {
           <div class="ms-hoja__asa" aria-hidden="true"></div>
@@ -230,9 +230,11 @@
                       <span class="ms-item__estado"><i></i>{{ etiquetaLinea(linea.estado) }}</span>
                       <span class="ms-item__atajos">
                         @if (linea.estado === 'BORRADOR') {
+                          <button type="button" class="ms-item__boton" (click)="cambiarCantidad(linea, -1)" [disabled]="enviando()" [attr.aria-label]="'Reducir cantidad de ' + linea.nombre">−</button>
+                          <button type="button" class="ms-item__boton" (click)="cambiarCantidad(linea, 1)" [disabled]="enviando()" [attr.aria-label]="'Aumentar cantidad de ' + linea.nombre">+</button>
                           <button type="button" class="ms-item__boton" (click)="abrirNota(linea)">Nota</button>
                         }
-                        @if (linea.estado !== 'ANULADO') {
+                        @if (linea.estado === 'BORRADOR' || linea.estado === 'EN_COCINA') {
                           <button type="button" class="ms-item__boton ms-item__boton--peligro" (click)="pedirAnular(linea)">{{ linea.estado === 'BORRADOR' ? 'Quitar' : 'Anular' }}</button>
                         }
                       </span>
@@ -247,8 +249,8 @@
             </button>
           </div>
           <div class="ms-hoja__pie ms-hoja__pie--col">
-            <button type="button" class="ms-barra__enviar" [disabled]="porEnviar() === 0" (click)="enviar()">
-              Enviar cocina
+            <button type="button" class="ms-barra__enviar" [disabled]="porEnviar() === 0 || enviando()" (click)="enviar()">
+              {{ enviando() ? 'Enviando…' : guardando() ? 'Guardando…' : 'Enviar cocina' }}
             </button>
             <button type="button" class="ms-barra__cuenta" (click)="abrirCuenta()">Detallar cuenta</button>
           </div>
@@ -264,7 +266,7 @@
         <div class="ms-hoja__asa" aria-hidden="true"></div>
         <div class="ms-confirma__cuerpo">
           <h2 id="ms-confirma-titulo">¿Anular {{ plato.nombre }}?</h2>
-          <p>Ya estaba listo. ¿Lo anulas de todas formas?</p>
+          <p>Se cancelará el plato pendiente y quedará registrado.</p>
         </div>
         <div class="ms-confirma__acciones">
           <button type="button" class="ms-barra__cuenta" (click)="confirmarAnular.set(null)">No</button>

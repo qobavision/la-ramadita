@@ -1,5 +1,18 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, forkJoin, map, of, switchMap, tap, throwError } from 'rxjs';
+import {
+  Observable,
+  ReplaySubject,
+  Subject,
+  catchError,
+  concatMap,
+  finalize,
+  forkJoin,
+  map,
+  of,
+  switchMap,
+  tap,
+  throwError,
+} from 'rxjs';
 import { CartasService } from '../../../carta/cartas.service';
 import { mensajeDeError } from '../../../core/errores/api-error';
 import {
@@ -7,6 +20,7 @@ import {
   AtencionesService,
   PedidoApi,
   PedidoDetalleApi,
+  PedidoRequest,
 } from '../../../pedidos/atenciones.service';
 import { TurnosService } from '../../../turnos/turnos.service';
 import { ZonasService } from '../../../zonas/zonas.service';
@@ -34,6 +48,17 @@ export class MeseroSalon {
 
   private secuencia = 1;
   private cargado = false;
+  private readonly borradores = new Map<number, number>();
+  private readonly versiones = new Map<number, number>();
+  private readonly cola = new Subject<() => Observable<unknown>>();
+  private readonly pendientesPorAtencion = new Map<number, number>();
+  private pendientes = 0;
+  readonly guardando = signal(false);
+  readonly enviando = signal(false);
+
+  constructor() {
+    this.cola.pipe(concatMap((operacion) => operacion())).subscribe();
+  }
 
   readonly zonaId = signal<number | null>(leerZona());
   readonly mesas = signal<MesaSalon[]>([]);
@@ -70,7 +95,7 @@ export class MeseroSalon {
       switchMap((turno) =>
         forkJoin({
           mesas: this.zonasApi.cargarMesas(),
-          atenciones: this.atencionesApi.listar().pipe(catchError(() => of([] as AtencionApi[]))),
+          atenciones: this.atencionesApi.listar(),
           carta: this.cartasApi.vigente(turno.unidad).pipe(catchError(() => of(null))),
         }),
       ),
@@ -119,14 +144,17 @@ export class MeseroSalon {
       switchMap(() => {
         const mesa = this.mesa(mesaId);
         if (mesa?.atencionId) {
-          const actual = this.atencionDe(mesa.atencionId);
-          if (actual) {
-            return of(actual);
-          }
+          return this.abrirAtencion(mesa.atencionId);
+        }
+        if (mesa && mesa.estado !== 'LIBRE') {
+          this.avisar('Esta mesa está a cargo de otro mesero');
+          return throwError(() => new Error('Atención no accesible'));
         }
         return this.atencionesApi.crear({ tipo: 'MESA', mesaId, cantidadComensales: 1 }).pipe(
           tap((api) => this.mergeAtencion(api)),
-          switchMap((api) => this.refrescarMesas().pipe(map(() => this.atencionDe(api.atencionId)!))),
+          switchMap((api) =>
+            this.refrescarMesas().pipe(map(() => this.atencionDe(api.atencionId)!)),
+          ),
           catchError((error) => this.recuperarMesaOcupada(mesaId, error)),
         );
       }),
@@ -136,10 +164,9 @@ export class MeseroSalon {
   abrirAtencion(id: number): Observable<AtencionSalon> {
     return this.asegurarCargado().pipe(
       switchMap(() => {
+        // Con cambios en vuelo se conserva la edición local hasta que se guarde.
         const actual = this.atencionDe(id);
-        if (actual) {
-          return of(actual);
-        }
+        if (actual && this.tieneCambiosPendientes(id)) return of(actual);
         return this.atencionesApi.obtener(id).pipe(
           tap((api) => this.mergeAtencion(api)),
           map((api) => this.atencionDe(api.atencionId)!),
@@ -166,7 +193,7 @@ export class MeseroSalon {
       return of(false);
     }
     return this.atencionesApi.actualizar(atencionId, { nombreCliente: cliente }).pipe(
-      tap((api) => this.mergeAtencion(api)),
+      tap((api) => this.mergeAtencion(api, false)),
       map(() => true),
       catchError((error) => {
         this.avisar(mensajeDeError(error, 'No se pudo guardar el nombre'));
@@ -203,7 +230,9 @@ export class MeseroSalon {
     this.agregar(atencionId, {
       productoId: segundo.id,
       entradaProductoId: conEntrada ? entrada.id : null,
-      nombre: conEntrada ? `${segundo.nombre} + ${entrada.nombre}` : `${segundo.nombre} · sin entrada`,
+      nombre: conEntrada
+        ? `${segundo.nombre} + ${entrada.nombre}`
+        : `${segundo.nombre} · sin entrada`,
       detalle: ETIQUETA_CATEGORIA.criollo,
       precio: precioMenuCriollo(this.carta()),
     });
@@ -225,31 +254,35 @@ export class MeseroSalon {
 
   cambiarCantidad(lineaId: string, delta: number): void {
     const linea = this.linea(lineaId);
-    if (!linea || linea.estado !== 'BORRADOR') {
+    if (!linea || linea.estado !== 'BORRADOR' || this.enviando()) {
       return;
     }
     const cantidad = linea.cantidad + delta;
     if (cantidad <= 0) {
       this.lineas.update((lista) => lista.filter((l) => l.id !== lineaId));
+      this.persistirBorrador(linea.atencionId);
       return;
     }
     this.patchLinea(lineaId, { cantidad });
+    this.persistirBorrador(linea.atencionId);
   }
 
   guardarNota(lineaId: string, observacion: string): void {
     const linea = this.linea(lineaId);
-    if (!linea || linea.estado !== 'BORRADOR') {
+    if (!linea || linea.estado !== 'BORRADOR' || this.enviando()) {
       return;
     }
     this.patchLinea(lineaId, { observacion: observacion.trim() });
+    this.persistirBorrador(linea.atencionId);
   }
 
   asignarComensal(lineaId: string, comensal: number): void {
     const linea = this.linea(lineaId);
-    if (!linea || linea.estado !== 'BORRADOR') {
+    if (!linea || linea.estado !== 'BORRADOR' || this.enviando()) {
       return;
     }
     this.patchLinea(lineaId, { comensal });
+    this.persistirBorrador(linea.atencionId);
     const atencion = this.atencionDe(linea.atencionId);
     if (atencion && comensal > atencion.comensales) {
       this.patchAtencion(atencion.id, { comensales: comensal });
@@ -258,48 +291,76 @@ export class MeseroSalon {
   }
 
   enviarACocina(atencionId: number): Observable<number> {
+    if (this.enviando()) return of(0);
     const pendientes = this.lineasDe(atencionId).filter((l) => l.estado === 'BORRADOR');
     if (pendientes.length === 0) {
       this.avisar('No hay nada nuevo para cocina');
       return of(0);
     }
-    return this.atencionesApi
-      .crearPedido(atencionId, {
-        enviar: true,
-        lineas: pendientes.map((l) => ({
-          productoId: l.productoId,
-          cantidad: l.cantidad,
-          observacion: l.observacion || null,
-          comensalNumero: l.comensal,
-          entradaProductoId: l.entradaProductoId,
-        })),
-      })
-      .pipe(
+    const resultado = new ReplaySubject<number>(1);
+    const request = this.requestBorrador(atencionId);
+    this.enviando.set(true);
+    this.encolar(atencionId, () =>
+      this.guardarBorrador(atencionId, request).pipe(
+        switchMap((pedido) => this.atencionesApi.enviar(pedido.id)),
         tap((pedido) => {
+          this.borradores.delete(atencionId);
           this.lineas.update((lista) => [
             ...lista.filter((l) => !(l.atencionId === atencionId && l.estado === 'BORRADOR')),
             ...lineasDePedido(atencionId, pedido),
           ]);
-          this.avisar(pendientes.length === 1 ? '1 plato a cocina' : `${pendientesDeEnvio(pendientes)} a cocina`);
+          this.avisar(
+            pendientes.length === 1
+              ? '1 plato a cocina'
+              : `${pendientesDeEnvio(pendientes)} a cocina`,
+          );
         }),
         map(() => pendientes.length),
         catchError((error) => {
           this.avisar(mensajeDeError(error, 'No se pudo enviar a cocina'));
           return of(0);
         }),
-      );
+        tap((cantidad) => resultado.next(cantidad)),
+        finalize(() => {
+          this.enviando.set(false);
+          resultado.complete();
+        }),
+      ),
+    );
+    return resultado.asObservable();
   }
 
   anular(lineaId: string): string | null {
     const linea = this.linea(lineaId);
-    if (!linea || linea.estado === 'ANULADO') {
+    if (!linea || linea.estado === 'ANULADO' || this.enviando()) {
       return null;
     }
     if (linea.estado === 'BORRADOR') {
       this.lineas.update((lista) => lista.filter((l) => l.id !== lineaId));
+      this.persistirBorrador(linea.atencionId);
       return 'quitado';
     }
-    this.avisar('El plato ya fue enviado. Los cambios se registrarán en un siguiente bloque.');
+    if (linea.estado === 'PREPARADO') {
+      this.avisar('El plato ya está preparado; requiere autorización de supervisión');
+      return null;
+    }
+    if (linea.pedidoId != null) {
+      this.encolar(linea.atencionId, () =>
+        this.atencionesApi.cancelarLinea(linea.pedidoId!, Number(linea.id.slice(2))).pipe(
+          tap((pedido) => {
+            this.lineas.update((lista) => [
+              ...lista.filter((l) => l.pedidoId !== pedido.id),
+              ...lineasDePedido(linea.atencionId, pedido),
+            ]);
+            this.avisar('Plato cancelado. Puedes agregar el reemplazo');
+          }),
+          catchError((error) => {
+            this.avisar(mensajeDeError(error, 'No se pudo cancelar el plato'));
+            return of(null);
+          }),
+        ),
+      );
+    }
     return null;
   }
 
@@ -314,7 +375,7 @@ export class MeseroSalon {
     },
   ): void {
     const atencion = this.atencionDe(atencionId);
-    if (!atencion) {
+    if (!atencion || this.enviando()) {
       return;
     }
     const linea: LineaPedido = {
@@ -332,7 +393,83 @@ export class MeseroSalon {
       estado: 'BORRADOR',
     };
     this.lineas.update((lista) => [...lista, linea]);
+    this.persistirBorrador(atencionId);
     vibrar();
+  }
+
+  private requestBorrador(atencionId: number): PedidoRequest {
+    return {
+      enviar: false,
+      lineas: this.lineasDe(atencionId)
+        .filter((l) => l.estado === 'BORRADOR')
+        .map((l) => ({
+          productoId: l.productoId,
+          cantidad: l.cantidad,
+          observacion: l.observacion || null,
+          comensalNumero: l.comensal,
+          entradaProductoId: l.entradaProductoId,
+        })),
+    };
+  }
+
+  private guardarBorrador(atencionId: number, request: PedidoRequest): Observable<PedidoApi> {
+    const id = this.borradores.get(atencionId);
+    return (
+      id == null
+        ? this.atencionesApi.crearPedido(atencionId, request)
+        : this.atencionesApi.actualizarBorrador(id, request)
+    ).pipe(tap((pedido) => this.borradores.set(atencionId, pedido.id)));
+  }
+
+  private persistirBorrador(atencionId: number): void {
+    const version = (this.versiones.get(atencionId) ?? 0) + 1;
+    this.versiones.set(atencionId, version);
+    const request = this.requestBorrador(atencionId);
+    this.encolar(atencionId, () =>
+      this.guardarBorrador(atencionId, request).pipe(
+        tap((pedido) => {
+          if (this.versiones.get(atencionId) !== version) return;
+          const locales = this.lineasDe(atencionId).filter((l) => l.estado === 'BORRADOR');
+          const guardadas = lineasDePedido(atencionId, pedido).map((l, i) => ({
+            ...l,
+            id: locales[i]?.id ?? l.id,
+            detalle: locales[i]?.detalle ?? '',
+          }));
+          this.lineas.update((lista) => [
+            ...lista.filter((l) => !(l.atencionId === atencionId && l.estado === 'BORRADOR')),
+            ...guardadas,
+          ]);
+        }),
+        catchError((error) => {
+          this.avisar(mensajeDeError(error, 'Borrador sin guardar. Reintenta antes de salir'));
+          return of(null);
+        }),
+      ),
+    );
+  }
+
+  private encolar(atencionId: number, operacion: () => Observable<unknown>): void {
+    this.pendientes++;
+    this.pendientesPorAtencion.set(
+      atencionId,
+      (this.pendientesPorAtencion.get(atencionId) ?? 0) + 1,
+    );
+    this.guardando.set(true);
+    this.cola.next(() =>
+      operacion().pipe(
+        finalize(() => {
+          this.pendientes--;
+          const restantes = (this.pendientesPorAtencion.get(atencionId) ?? 1) - 1;
+          if (restantes > 0) this.pendientesPorAtencion.set(atencionId, restantes);
+          else this.pendientesPorAtencion.delete(atencionId);
+          this.guardando.set(this.pendientes > 0);
+        }),
+      ),
+    );
+  }
+
+  private tieneCambiosPendientes(atencionId: number): boolean {
+    return this.pendientesPorAtencion.has(atencionId);
   }
 
   private persistirComensales(atencionId: number): void {
@@ -340,9 +477,11 @@ export class MeseroSalon {
     if (!atencion) {
       return;
     }
-    this.atencionesApi.actualizar(atencionId, { cantidadComensales: atencion.comensales }).subscribe({
-      error: (error) => this.avisar(mensajeDeError(error, 'No se pudo guardar los comensales')),
-    });
+    this.atencionesApi
+      .actualizar(atencionId, { cantidadComensales: atencion.comensales })
+      .subscribe({
+        error: (error) => this.avisar(mensajeDeError(error, 'No se pudo guardar los comensales')),
+      });
   }
 
   private recuperarMesaOcupada(mesaId: number, error: unknown): Observable<AtencionSalon> {
@@ -368,27 +507,50 @@ export class MeseroSalon {
 
   private aplicarAtenciones(lista: AtencionApi[]): void {
     const activas = new Map(this.atenciones().map((a) => [a.id, a]));
-    const drafts = this.lineas().filter((l) => l.estado === 'BORRADOR');
-    this.atenciones.set(lista.map((api) => mapearAtencion(api, activas.get(api.atencionId)?.comensalActivo)));
-    const enviadas = lista.flatMap(lineasEnviadasDe);
-    const ids = new Set(lista.map((a) => a.atencionId));
-    this.lineas.set([...enviadas, ...drafts.filter((d) => ids.has(d.atencionId))]);
+    this.atenciones.set(
+      lista.map((api) => mapearAtencion(api, activas.get(api.atencionId)?.comensalActivo)),
+    );
+    lista
+      .filter((api) => !this.tieneCambiosPendientes(api.atencionId))
+      .forEach((api) => this.registrarBorrador(api));
+    const locales = this.lineas().filter((l) => l.estado === 'BORRADOR');
+    this.lineas.set(
+      lista.flatMap((api) => {
+        const lineas = lineasEnviadasDe(api);
+        return this.tieneCambiosPendientes(api.atencionId)
+          ? [
+              ...lineas.filter((l) => l.estado !== 'BORRADOR'),
+              ...locales.filter((l) => l.atencionId === api.atencionId),
+            ]
+          : lineas;
+      }),
+    );
   }
 
-  private mergeAtencion(api: AtencionApi): void {
+  private mergeAtencion(api: AtencionApi, incluirPedidos = true): void {
     const actual = this.atencionDe(api.atencionId);
     const mapeada = mapearAtencion(api, actual?.comensalActivo);
     this.atenciones.update((lista) => {
       const resto = lista.filter((a) => a.id !== mapeada.id);
       return [mapeada, ...resto];
     });
-    const enviadas = lineasEnviadasDe(api);
-    if (enviadas.length > 0) {
-      this.lineas.update((lista) => [
-        ...lista.filter((l) => !(l.atencionId === mapeada.id && l.estado !== 'BORRADOR')),
-        ...enviadas,
-      ]);
-    }
+    if (!incluirPedidos) return;
+    if (!this.tieneCambiosPendientes(api.atencionId)) this.registrarBorrador(api);
+    this.lineas.update((lista) => [
+      ...lista.filter((l) => l.atencionId !== mapeada.id),
+      ...(this.tieneCambiosPendientes(api.atencionId)
+        ? [
+            ...lineasEnviadasDe(api).filter((l) => l.estado !== 'BORRADOR'),
+            ...lista.filter((l) => l.atencionId === mapeada.id && l.estado === 'BORRADOR'),
+          ]
+        : lineasEnviadasDe(api)),
+    ]);
+  }
+
+  private registrarBorrador(api: AtencionApi): void {
+    const borrador = api.pedidos.find((p) => p.estado === 'BORRADOR');
+    if (borrador) this.borradores.set(api.atencionId, borrador.id);
+    else this.borradores.delete(api.atencionId);
   }
 
   private aplicarMesas(mesas: MesaDemo[]): void {

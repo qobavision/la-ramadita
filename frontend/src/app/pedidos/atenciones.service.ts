@@ -42,6 +42,7 @@ export interface AtencionApi {
   estado: string;
   meseroResponsable: string;
   pedidos: PedidoApi[];
+  total?: number;
 }
 
 export interface AtencionRequest {
@@ -90,5 +91,20 @@ export class AtencionesService {
 
   crearPedido(atencionId: number, request: PedidoRequest): Observable<PedidoApi> {
     return this.http.post<PedidoApi>(`${this.base}/${atencionId}/pedidos`, request);
+  }
+
+  actualizarBorrador(pedidoId: number, request: PedidoRequest): Observable<PedidoApi> {
+    return this.http.put<PedidoApi>(`${environment.apiUrl}/pedidos/${pedidoId}`, request);
+  }
+
+  enviar(pedidoId: number): Observable<PedidoApi> {
+    return this.http.post<PedidoApi>(`${environment.apiUrl}/pedidos/${pedidoId}/envio`, {});
+  }
+
+  cancelarLinea(pedidoId: number, detalleId: number): Observable<PedidoApi> {
+    return this.http.post<PedidoApi>(
+      `${environment.apiUrl}/pedidos/${pedidoId}/detalles/${detalleId}/cancelacion`,
+      { motivo: 'Cambio solicitado por el cliente' },
+    );
   }
 }

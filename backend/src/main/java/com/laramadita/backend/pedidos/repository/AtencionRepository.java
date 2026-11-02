@@ -8,8 +8,19 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import jakarta.persistence.LockModeType;
 
 public interface AtencionRepository extends JpaRepository<Atencion, Integer> {
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select a from Atencion a where a.id = :id")
+	Optional<Atencion> findLockedById(Integer id);
+
+	@EntityGraph(attributePaths = { "mesa", "mesa.zona", "mesero", "turno", "turno.unidad" })
+	List<Atencion> findByTurnoAndMesero_IdAndEstadoInOrderByFechaInicioDesc(
+			Turno turno, Integer meseroId, Collection<EstadoAtencion> estados);
 
 	boolean existsByMesa_IdAndFechaFinIsNull(Integer mesaId);
 

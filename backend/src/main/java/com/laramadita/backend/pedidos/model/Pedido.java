@@ -14,6 +14,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -51,6 +52,7 @@ public class Pedido {
 	private EstadoPedido estado = EstadoPedido.BORRADOR;
 
 	@OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
+	@OrderBy("id ASC")
 	private List<PedidoDetalle> detalles = new ArrayList<>();
 
 	protected Pedido() {
@@ -74,6 +76,12 @@ public class Pedido {
 		for (PedidoDetalle linea : lineas) {
 			agregar(linea);
 		}
+	}
+
+	/** El servicio hace flush antes de quitar los padres por la FK padre_id. */
+	public void quitarEntradasBorrador() {
+		exigirBorrador();
+		detalles.removeIf(d -> d.getPadre() != null);
 	}
 
 	public void enviarACocina() {

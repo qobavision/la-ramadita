@@ -2,6 +2,7 @@ package com.laramadita.backend.pedidos.model;
 
 import com.laramadita.backend.productos.model.Producto;
 import com.laramadita.backend.shared.error.ReglaNegocioException;
+import com.laramadita.backend.shared.error.ConflictoException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -101,6 +102,20 @@ public class PedidoDetalle {
 
 	public void asignarPadre(PedidoDetalle padre) {
 		this.padre = padre;
+	}
+
+	public void exigirCancelable() {
+		if (estadoCocina != EstadoCocinaItem.PENDIENTE) {
+			throw new ConflictoException("El plato ya está preparado; requiere autorización de supervisión");
+		}
+		if (estadoItem != EstadoItemPedido.ACTIVO) {
+			throw new ConflictoException("El plato ya está cancelado");
+		}
+	}
+
+	public void cancelar() {
+		exigirCancelable();
+		estadoItem = EstadoItemPedido.CANCELADO;
 	}
 
 	public Integer getId() {

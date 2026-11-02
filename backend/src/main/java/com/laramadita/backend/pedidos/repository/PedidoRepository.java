@@ -6,8 +6,12 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 public interface PedidoRepository extends JpaRepository<Pedido, Integer> {
+
+	@Query("select p.atencion.id from Pedido p where p.id = :id")
+	Optional<Integer> findAtencionIdById(Integer id);
 
 	@EntityGraph(attributePaths = { "atencion", "atencion.mesa", "atencion.mesa.zona", "usuario", "detalles", "detalles.producto", "detalles.padre" })
 	Optional<Pedido> findWithDetallesById(Integer id);

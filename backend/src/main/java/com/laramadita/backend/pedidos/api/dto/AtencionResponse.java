@@ -4,6 +4,7 @@ import com.laramadita.backend.pedidos.model.Atencion;
 import com.laramadita.backend.usuarios.model.Usuario;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.math.BigDecimal;
 
 public record AtencionResponse(
 		Integer atencionId,
@@ -15,7 +16,8 @@ public record AtencionResponse(
 		LocalDateTime horaInicio,
 		String estado,
 		String meseroResponsable,
-		List<PedidoResponse> pedidos) {
+		List<PedidoResponse> pedidos,
+		BigDecimal total) {
 
 	public static AtencionResponse de(Atencion atencion, List<PedidoResponse> pedidos) {
 		return new AtencionResponse(
@@ -28,7 +30,12 @@ public record AtencionResponse(
 				atencion.getFechaInicio(),
 				atencion.getEstado().name(),
 				nombreDe(atencion.getMesero()),
-				pedidos);
+				pedidos,
+				pedidos.stream().filter(p -> !"CANCELADO".equals(p.estado()))
+						.flatMap(p -> p.detalles().stream())
+						.filter(d -> "ACTIVO".equals(d.estadoItem()))
+						.map(d -> d.precioUnitario().multiply(BigDecimal.valueOf(d.cantidad())))
+						.reduce(BigDecimal.ZERO, BigDecimal::add));
 	}
 
 	public static AtencionResponse de(Atencion atencion) {

@@ -1,12 +1,15 @@
-import { provideHttpClient } from '@angular/common/http';
+﻿import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
+import { AtencionApi, PedidoApi } from '../../../pedidos/atenciones.service';
 import { MeseroSalon } from './mesero.salon';
 
 describe('MeseroSalon', () => {
   let salon: MeseroSalon;
   let http: HttpTestingController;
+  const base = environment.apiUrl;
+  const lomo = { id: 11, nombre: 'Lomo saltado', precio: 26 };
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -15,64 +18,246 @@ describe('MeseroSalon', () => {
     salon = TestBed.inject(MeseroSalon);
     http = TestBed.inject(HttpTestingController);
   });
-
-  afterEach(() => {
-    http.verify();
-  });
+  afterEach(() => http.verify());
 
   it('carga mesas reales y no inventa pisos', () => {
-    salon.cargar().subscribe();
-    responderCarga();
+    cargar([]);
     expect(salon.mesas().map((m) => m.zona)).toEqual(['Salón Principal']);
     expect(salon.mesas()[0].id).toBe(5);
     expect(salon.mesas()[0].estado).toBe('LIBRE');
   });
 
-  it('crea una atención de mesa libre y envía un segundo pedido a la misma atención', () => {
-    salon.cargar().subscribe();
-    responderCarga();
-
-    salon.abrirMesa(5).subscribe((atencion) => {
-      expect(atencion.id).toBe(15);
-      expect(atencion.codigo).toBe('#015');
-    });
-    const crear = http.expectOne(`${environment.apiUrl}/atenciones`);
+  it('crea la atención y guarda desde el primer producto', () => {
+    cargar([]);
+    salon.abrirMesa(5).subscribe((atencion) => expect(atencion.id).toBe(15));
+    const crear = http.expectOne(`${base}/atenciones`);
     expect(crear.request.body).toEqual({ tipo: 'MESA', mesaId: 5, cantidadComensales: 1 });
     crear.flush(atencionApi());
-    http.expectOne(`${environment.apiUrl}/mesas`).flush([mesaApi('OCUPADA')]);
+    http.expectOne(`${base}/mesas`).flush([mesaApi('OCUPADA')]);
+    salon.agregarPlato(15, lomo, 'Ejecutivo');
+    const guardar = http.expectOne(`${base}/atenciones/15/pedidos`);
+    expect(guardar.request.body.enviar).toBe(false);
+    expect(guardar.request.body.lineas[0].productoId).toBe(11);
+    expect(salon.guardando()).toBe(true);
+    guardar.flush(pedidoApi());
+    expect(salon.guardando()).toBe(false);
+    expect(salon.lineasDe(15)[0].pedidoId).toBe(1);
+  });
 
-    salon.agregarPlato(15, { id: 11, nombre: 'Ceviche', precio: 99 }, 'Platos marinos');
-    salon.guardarNota(salon.lineasDe(15)[0].id, 'Sin ají');
-    salon.enviarACocina(15).subscribe((n) => expect(n).toBe(1));
-    const envio = http.expectOne(`${environment.apiUrl}/atenciones/15/pedidos`);
-    expect(envio.request.body.enviar).toBe(true);
-    expect(envio.request.body.lineas[0].productoId).toBe(11);
-    expect(envio.request.body.lineas[0].observacion).toBe('Sin ají');
-    expect(envio.request.body.lineas[0].comensalNumero).toBe(1);
-    envio.flush(pedidoApi(1, 11, 'Ceviche', 30));
+  it('recupera borrador tras recarga y edita el mismo pedido', () => {
+    // Servicio recién creado: la única fuente del borrador es la respuesta HTTP.
+    cargar([atencionApi([pedidoApi()])]);
+    expect(salon.lineasDe(15)).toHaveLength(1);
+    expect(salon.lineasDe(15)[0]).toMatchObject({
+      estado: 'BORRADOR',
+      pedidoId: 1,
+      observacion: 'Sin ají',
+    });
+    salon.abrirMesa(5).subscribe();
+    http.expectOne(`${base}/atenciones/15`).flush(atencionApi([pedidoApi()]));
+    expect(salon.lineasDe(15)).toHaveLength(1);
+    salon.guardarNota(salon.lineasDe(15)[0].id, 'Sin cebolla');
+    const editar = http.expectOne(`${base}/pedidos/1`);
+    expect(editar.request.method).toBe('PUT');
+    expect(editar.request.body.lineas[0].observacion).toBe('Sin cebolla');
+    editar.flush(conNota(pedidoApi(), 'Sin cebolla'));
+    http.expectNone(`${base}/atenciones/15/pedidos`);
+  });
 
-    salon.agregarPlato(15, { id: 12, nombre: 'Lomo saltado', precio: 26 }, 'Menú ejecutivo');
+  it('persiste cantidad, nota y eliminación de la última línea', () => {
+    cargar([atencionApi([pedidoApi()])]);
+    const id = salon.lineasDe(15)[0].id;
+    salon.cambiarCantidad(id, 1);
+    const cantidad = http.expectOne(`${base}/pedidos/1`);
+    expect(cantidad.request.body.lineas[0].cantidad).toBe(2);
+    cantidad.flush({ ...pedidoApi(), detalles: [{ ...pedidoApi().detalles[0], cantidad: 2 }] });
+    salon.guardarNota(id, '  Sin sal  ');
+    const nota = http.expectOne(`${base}/pedidos/1`);
+    expect(nota.request.body.lineas[0].observacion).toBe('Sin sal');
+    nota.flush(conNota(pedidoApi(), 'Sin sal'));
+    salon.anular(id);
+    const quitar = http.expectOne(`${base}/pedidos/1`);
+    expect(quitar.request.body.lineas).toEqual([]);
+    quitar.flush({ ...pedidoApi(), detalles: [] });
+    expect(salon.lineasDe(15)).toHaveLength(0);
+  });
+
+  it('serializa toques rápidos sin duplicar borrador ni perder la nota', () => {
+    cargar([atencionApi()]);
+    salon.agregarPlato(15, lomo, 'Ejecutivo');
+    const id = salon.lineasDe(15)[0].id;
+    salon.guardarNota(id, 'Sin sal');
+    salon.cambiarCantidad(id, 1);
+    const primero = http.expectOne(`${base}/atenciones/15/pedidos`);
+    http.expectNone(`${base}/pedidos/1`);
+    primero.flush(pedidoApi());
+    const nota = http.expectOne(`${base}/pedidos/1`);
+    expect(nota.request.body.lineas[0].observacion).toBe('Sin sal');
+    nota.flush(conNota(pedidoApi(), 'Sin sal'));
+    const cantidad = http.expectOne(`${base}/pedidos/1`);
+    expect(cantidad.request.body.lineas[0]).toMatchObject({ cantidad: 2, observacion: 'Sin sal' });
+    cantidad.flush({
+      ...pedidoApi(),
+      detalles: [{ ...pedidoApi().detalles[0], cantidad: 2, observacion: 'Sin sal' }],
+    });
+    expect(salon.lineasDe(15)[0]).toMatchObject({ id, cantidad: 2, observacion: 'Sin sal' });
+    expect(salon.guardando()).toBe(false);
+  });
+
+  it('espera guardado, envía el mismo borrador y el siguiente crea otro', () => {
+    cargar([atencionApi()]);
+    salon.agregarPlato(15, lomo, 'Ejecutivo');
     salon.enviarACocina(15).subscribe((n) => expect(n).toBe(1));
-    const segundo = http.expectOne(`${environment.apiUrl}/atenciones/15/pedidos`);
-    segundo.flush(pedidoApi(2, 12, 'Lomo saltado', 26));
-    expect(salon.lineasDe(15).length).toBe(2);
+    salon.enviarACocina(15).subscribe((n) => expect(n).toBe(0));
+    http.expectOne(`${base}/atenciones/15/pedidos`).flush(pedidoApi());
+    const ultimo = http.expectOne(`${base}/pedidos/1`);
+    expect(ultimo.request.body.enviar).toBe(false);
+    ultimo.flush(pedidoApi());
+    http.expectOne(`${base}/pedidos/1/envio`).flush(pedidoApi(1, 'ENVIADO_COCINA'));
+    expect(salon.lineasDe(15)[0].estado).toBe('EN_COCINA');
+    expect(salon.enviando()).toBe(false);
+    salon.agregarPlato(15, { id: 12, nombre: 'Ají de gallina', precio: 22 }, 'Ejecutivo');
+    http.expectOne(`${base}/atenciones/15/pedidos`).flush(pedidoApi(2));
+    salon.enviarACocina(15).subscribe((n) => expect(n).toBe(1));
+    http.expectOne(`${base}/pedidos/2`).flush(pedidoApi(2));
+    http.expectOne(`${base}/pedidos/2/envio`).flush(pedidoApi(2, 'ENVIADO_COCINA'));
     expect(new Set(salon.lineasDe(15).map((l) => l.pedidoId))).toEqual(new Set([1, 2]));
   });
 
+  it('no envía si falla guardado y permite reintentar', () => {
+    cargar([atencionApi([pedidoApi()])]);
+    salon.enviarACocina(15).subscribe((n) => expect(n).toBe(0));
+    http
+      .expectOne(`${base}/pedidos/1`)
+      .flush({ detail: 'Sin conexión' }, { status: 503, statusText: 'Unavailable' });
+    http.expectNone(`${base}/pedidos/1/envio`);
+    expect(salon.lineasDe(15)[0].estado).toBe('BORRADOR');
+    expect(salon.enviando()).toBe(false);
+    salon.enviarACocina(15).subscribe();
+    http.expectOne(`${base}/pedidos/1`).flush(pedidoApi());
+    http.expectOne(`${base}/pedidos/1/envio`).flush(pedidoApi(1, 'ENVIADO_COCINA'));
+  });
+
+  it('cancela pendiente, excluye del total y agrega reemplazo', () => {
+    cargar([atencionApi([pedidoApi(1, 'ENVIADO_COCINA')])]);
+    salon.anular('p-1');
+    const cancelar = http.expectOne(`${base}/pedidos/1/detalles/1/cancelacion`);
+    expect(cancelar.request.method).toBe('POST');
+    cancelar.flush({
+      ...pedidoApi(1, 'ENVIADO_COCINA'),
+      detalles: [{ ...pedidoApi().detalles[0], estadoItem: 'CANCELADO' }],
+    });
+    expect(salon.lineasDe(15)[0].estado).toBe('ANULADO');
+    expect(salon.totalDe(15)).toBe(0);
+    salon.agregarPlato(15, { id: 12, nombre: 'Ají de gallina', precio: 22 }, 'Ejecutivo');
+    http.expectOne(`${base}/atenciones/15/pedidos`).flush(pedidoApi(2));
+    expect(salon.lineasDe(15)).toHaveLength(2);
+  });
+
+  it('PREPARADO no se cancela desde el celular', () => {
+    cargar([
+      atencionApi([
+        {
+          ...pedidoApi(1, 'ENVIADO_COCINA'),
+          detalles: [{ ...pedidoApi().detalles[0], estadoCocina: 'PREPARADO' }],
+        },
+      ]),
+    ]);
+    salon.anular('p-1');
+    http.expectNone(`${base}/pedidos/1/detalles/1/cancelacion`);
+    expect(salon.aviso()).toContain('autorización');
+    expect(salon.totalDe(15)).toBe(26);
+  });
+
+  it('conserva línea si el servidor rechaza cancelar con 409', () => {
+    cargar([atencionApi([pedidoApi(1, 'ENVIADO_COCINA')])]);
+    salon.anular('p-1');
+    http
+      .expectOne(`${base}/pedidos/1/detalles/1/cancelacion`)
+      .flush({ detail: 'El plato ya está preparado' }, { status: 409, statusText: 'Conflict' });
+    expect(salon.lineasDe(15)[0].estado).toBe('EN_COCINA');
+    expect(salon.totalDe(15)).toBe(26);
+    expect(salon.aviso()).toContain('preparado');
+  });
+
+  it('no abre otra atención sobre mesa ocupada ajena', () => {
+    cargar([], 'OCUPADA');
+    salon.abrirMesa(5).subscribe({ error: () => {} });
+    http.expectNone(`${base}/atenciones`);
+    expect(salon.aviso()).toContain('otro mesero');
+  });
+
+  it('propaga el error al listar atenciones', () => {
+    let fallo = false;
+    salon.cargar().subscribe({
+      error: () => {
+        fallo = true;
+      },
+    });
+    responderTurno();
+    http.expectOne(`${base}/mesas`).flush([mesaApi('DISPONIBLE')]);
+    http.expectOne((r) => r.url === `${base}/cartas/vigente`).flush(null);
+    http.expectOne(`${base}/atenciones`).flush({}, { status: 403, statusText: 'Forbidden' });
+    expect(fallo).toBe(true);
+  });
+
+  it('actualizar nombre para llevar no sobrescribe productos con una respuesta anterior', () => {
+    cargar([{ ...atencionApi(), tipo: 'PARA_LLEVAR', mesa: null }]);
+    salon.nombrarLlevar(15, 'Ana').subscribe();
+    const nombre = http.expectOne(`${base}/atenciones/15`);
+    salon.agregarPlato(15, lomo, 'Ejecutivo');
+    http.expectOne(`${base}/atenciones/15/pedidos`).flush(pedidoApi());
+    // La respuesta del nombre no contenía el producto recién guardado.
+    nombre.flush({ ...atencionApi(), tipo: 'PARA_LLEVAR', mesa: null, nombreCliente: 'Ana' });
+    expect(salon.atencionDe(15)?.cliente).toBe('Ana');
+    expect(salon.lineasDe(15)).toHaveLength(1);
+    expect(salon.lineasDe(15)[0].pedidoId).toBe(1);
+  });
+
+  it('cargar el salón mientras guarda conserva los cambios sin duplicar el borrador', () => {
+    cargar([atencionApi([pedidoApi()])]);
+    salon.guardarNota(salon.lineasDe(15)[0].id, 'Sin cebolla');
+    const nota = http.expectOne(`${base}/pedidos/1`);
+    cargar([atencionApi([pedidoApi()])]);
+    expect(salon.lineasDe(15)).toHaveLength(1);
+    expect(salon.lineasDe(15)[0].observacion).toBe('Sin cebolla');
+    nota.flush(conNota(pedidoApi(), 'Sin cebolla'));
+    expect(salon.guardando()).toBe(false);
+  });
+
   it('crea para llevar sin mesa falsa', () => {
-    salon.cargar().subscribe();
-    responderCarga();
+    cargar([]);
     salon.nuevoLlevar().subscribe((atencion) => {
       expect(atencion.paraLlevar).toBe(true);
       expect(atencion.mesaId).toBeNull();
     });
-    const crear = http.expectOne(`${environment.apiUrl}/atenciones`);
-    expect(crear.request.body).toEqual({ tipo: 'PARA_LLEVAR', cantidadComensales: 1 });
-    crear.flush({ ...atencionApi(), tipo: 'PARA_LLEVAR', mesa: null, nombreCliente: null });
+    const crear = http.expectOne(`${base}/atenciones`);
+    expect(crear.request.body.mesaId).toBeUndefined();
+    crear.flush({ ...atencionApi(), tipo: 'PARA_LLEVAR', mesa: null });
   });
 
-  function responderCarga(): void {
-    http.expectOne(`${environment.apiUrl}/turnos/actual`).flush({
+  function cargar(
+    atenciones: AtencionApi[],
+    estado = atenciones.length ? 'OCUPADA' : 'DISPONIBLE',
+  ): void {
+    salon.cargar().subscribe();
+    responderTurno();
+    http.expectOne(`${base}/mesas`).flush([mesaApi(estado)]);
+    http.expectOne(`${base}/atenciones`).flush(atenciones);
+    http
+      .expectOne((r) => r.url === `${base}/cartas/vigente`)
+      .flush({
+        id: 1,
+        nombre: 'Almuerzo',
+        ambito: 'RESTAURANTE',
+        fecha: '2026-11-02',
+        estado: 'ACTIVA',
+        vigente: true,
+        detalles: [],
+      });
+  }
+  function responderTurno(): void {
+    http.expectOne(`${base}/turnos/actual`).flush({
       id: 3,
       ambito: 'RESTAURANTE',
       unidad: 'Restaurante',
@@ -80,17 +265,6 @@ describe('MeseroSalon', () => {
       horaInicio: '12:00',
       horaFin: '23:00',
       responsable: 'Ana',
-    });
-    http.expectOne(`${environment.apiUrl}/mesas`).flush([mesaApi('DISPONIBLE')]);
-    http.expectOne(`${environment.apiUrl}/atenciones`).flush([]);
-    http.expectOne((req) => req.url === `${environment.apiUrl}/cartas/vigente`).flush({
-      id: 1,
-      nombre: 'Almuerzo',
-      ambito: 'RESTAURANTE',
-      fecha: '2026-10-21',
-      estado: 'ACTIVA',
-      vigente: true,
-      detalles: [],
     });
   }
 });
@@ -106,8 +280,7 @@ function mesaApi(estado: string) {
     activa: true,
   };
 }
-
-function atencionApi() {
+function atencionApi(pedidos: PedidoApi[] = []): AtencionApi {
   return {
     atencionId: 15,
     codigoVisual: '#015',
@@ -115,27 +288,26 @@ function atencionApi() {
     mesa: { id: 5, numero: '5', zona: 'Salón Principal' },
     nombreCliente: null,
     cantidadComensales: 1,
-    horaInicio: '2026-10-21T18:00:00',
+    horaInicio: '2026-11-02T18:00:00',
     estado: 'ABIERTA',
     meseroResponsable: 'Luis Pérez',
-    pedidos: [],
+    pedidos,
   };
 }
-
-function pedidoApi(id: number, productoId: number, nombre: string, precio: number) {
+function pedidoApi(id = 1, estado = 'BORRADOR'): PedidoApi {
   return {
     id,
     atencionId: 15,
-    estado: 'ENVIADO_COCINA',
-    fechaCreacion: '2026-10-21T18:00:00',
-    fechaEnvio: '2026-10-21T18:01:00',
+    estado,
+    fechaCreacion: '2026-11-02T18:00:00',
+    fechaEnvio: estado === 'BORRADOR' ? null : '2026-11-02T18:01:00',
     detalles: [
       {
         id,
-        productoId,
-        nombre,
+        productoId: id === 1 ? 11 : 12,
+        nombre: id === 1 ? 'Lomo saltado' : 'Ají de gallina',
         cantidad: 1,
-        precioUnitario: precio,
+        precioUnitario: id === 1 ? 26 : 22,
         observacion: 'Sin ají',
         comensalNumero: 1,
         estadoItem: 'ACTIVO',
@@ -144,4 +316,7 @@ function pedidoApi(id: number, productoId: number, nombre: string, precio: numbe
       },
     ],
   };
+}
+function conNota(pedido: PedidoApi, observacion: string): PedidoApi {
+  return { ...pedido, detalles: pedido.detalles.map((d) => ({ ...d, observacion })) };
 }

@@ -3,6 +3,7 @@ package com.laramadita.backend.pedidos.api;
 import com.laramadita.backend.pedidos.api.dto.AtencionPatchRequest;
 import com.laramadita.backend.pedidos.api.dto.AtencionRequest;
 import com.laramadita.backend.pedidos.api.dto.AtencionResponse;
+import com.laramadita.backend.pedidos.api.dto.CancelarLineaRequest;
 import com.laramadita.backend.pedidos.api.dto.PedidoRequest;
 import com.laramadita.backend.pedidos.api.dto.PedidoResponse;
 import com.laramadita.backend.pedidos.service.PedidoService;
@@ -39,18 +40,18 @@ public class PedidoController {
 	}
 
 	@GetMapping("/atenciones")
-	public List<AtencionResponse> listar() {
-		return service.listarAbiertas();
+	public List<AtencionResponse> listar(Authentication auth) {
+		return service.listarAbiertas(auth.getName());
 	}
 
 	@GetMapping("/atenciones/{id}")
-	public AtencionResponse obtener(@PathVariable Integer id) {
-		return service.obtener(id);
+	public AtencionResponse obtener(@PathVariable Integer id, Authentication auth) {
+		return service.obtener(id, auth.getName());
 	}
 
 	@PatchMapping("/atenciones/{id}")
-	public AtencionResponse actualizar(@PathVariable Integer id, @Valid @RequestBody AtencionPatchRequest request) {
-		return service.actualizarAtencion(id, request);
+	public AtencionResponse actualizar(@PathVariable Integer id, @Valid @RequestBody AtencionPatchRequest request, Authentication auth) {
+		return service.actualizarAtencion(id, request, auth.getName());
 	}
 
 	@PostMapping("/atenciones/{id}/pedidos")
@@ -62,12 +63,18 @@ public class PedidoController {
 	}
 
 	@PutMapping("/pedidos/{id}")
-	public PedidoResponse actualizarBorrador(@PathVariable Integer id, @Valid @RequestBody PedidoRequest request) {
-		return service.actualizarBorrador(id, request);
+	public PedidoResponse actualizarBorrador(@PathVariable Integer id, @Valid @RequestBody PedidoRequest request, Authentication auth) {
+		return service.actualizarBorrador(id, request, auth.getName());
 	}
 
 	@PostMapping("/pedidos/{id}/envio")
-	public PedidoResponse enviar(@PathVariable Integer id) {
-		return service.enviar(id);
+	public PedidoResponse enviar(@PathVariable Integer id, Authentication auth) {
+		return service.enviar(id, auth.getName());
+	}
+
+	@PostMapping("/pedidos/{id}/detalles/{detalleId}/cancelacion")
+	public PedidoResponse cancelarLinea(@PathVariable Integer id, @PathVariable Integer detalleId,
+			@Valid @RequestBody CancelarLineaRequest request, Authentication auth) {
+		return service.cancelarLinea(id, detalleId, request.motivo(), auth.getName());
 	}
 }

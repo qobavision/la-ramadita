@@ -42,6 +42,8 @@ export class MeseroPedido {
   protected readonly formatoSoles = formatoSoles;
   protected readonly etiquetaLinea = etiquetaEstadoLinea;
   protected readonly aviso = this.salon.aviso;
+  protected readonly guardando = this.salon.guardando;
+  protected readonly enviando = this.salon.enviando;
 
   protected readonly atencionId = signal<number | null>(null);
   protected readonly categoria = signal<CategoriaMesero>('criollo');
@@ -265,6 +267,10 @@ export class MeseroPedido {
     this.hoja.set('ticket');
   }
 
+  protected cambiarCantidad(linea: LineaPedido, delta: number): void {
+    this.salon.cambiarCantidad(linea.id, delta);
+  }
+
   protected cicloPersona(linea: LineaPedido, atencion: AtencionSalon): void {
     if (linea.estado !== 'BORRADOR') {
       return;
@@ -275,6 +281,10 @@ export class MeseroPedido {
 
   protected pedirAnular(linea: LineaPedido): void {
     if (linea.estado === 'PREPARADO') {
+      this.salon.avisar('El plato ya está preparado; requiere autorización de supervisión');
+      return;
+    }
+    if (linea.estado === 'EN_COCINA') {
       this.confirmarAnular.set(linea);
       return;
     }

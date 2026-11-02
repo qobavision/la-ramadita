@@ -11,6 +11,8 @@ import com.laramadita.backend.pedidos.model.EstadoAtencion;
 import com.laramadita.backend.pedidos.model.EstadoPedido;
 import com.laramadita.backend.pedidos.model.Pedido;
 import com.laramadita.backend.pedidos.model.PedidoDetalle;
+import com.laramadita.backend.pedidos.model.PedidoHistorial;
+import com.laramadita.backend.pedidos.repository.PedidoHistorialRepository;
 import com.laramadita.backend.pedidos.model.TipoAtencion;
 import com.laramadita.backend.pedidos.repository.AtencionRepository;
 import com.laramadita.backend.pedidos.repository.PedidoRepository;
@@ -23,6 +25,8 @@ import com.laramadita.backend.productos.repository.CartaRepository;
 import com.laramadita.backend.shared.error.ConflictoException;
 import com.laramadita.backend.shared.error.RecursoNoEncontradoException;
 import com.laramadita.backend.shared.error.ReglaNegocioException;
+import com.laramadita.backend.shared.error.OperacionNoAutorizadaException;
+import com.laramadita.backend.usuarios.model.RolNombre;
 import com.laramadita.backend.turnos.model.EstadoTurno;
 import com.laramadita.backend.turnos.model.Turno;
 import com.laramadita.backend.turnos.repository.TurnoRepository;
@@ -53,6 +57,7 @@ public class PedidoService {
 	private final TurnoRepository turnos;
 	private final UsuarioRepository usuarios;
 	private final CartaRepository cartas;
+	private final PedidoHistorialRepository historial;
 
 	public PedidoService(
 			AtencionRepository atenciones,
@@ -60,13 +65,15 @@ public class PedidoService {
 			MesaRepository mesas,
 			TurnoRepository turnos,
 			UsuarioRepository usuarios,
-			CartaRepository cartas) {
+			CartaRepository cartas,
+			PedidoHistorialRepository historial) {
 		this.atenciones = atenciones;
 		this.pedidos = pedidos;
 		this.mesas = mesas;
 		this.turnos = turnos;
 		this.usuarios = usuarios;
 		this.cartas = cartas;
+		this.historial = historial;
 	}
 
 	public AtencionResponse crearAtencion(AtencionRequest request, String username) {
@@ -93,23 +100,27 @@ public class PedidoService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<AtencionResponse> listarAbiertas() {
+	public List<AtencionResponse> listarAbiertas(String username) {
 		Turno turno = exigirTurnoAbierto();
-		return atenciones.findByTurnoAndEstadoInOrderByFechaInicioDesc(turno, ATENCIONES_ABIERTAS).stream()
+		Usuario usuario = exigirUsuario(username);
+		List<Atencion> visibles = puedeConsultarTodas(usuario)
+				? atenciones.findByTurnoAndEstadoInOrderByFechaInicioDesc(turno, ATENCIONES_ABIERTAS)
+				: atenciones.findByTurnoAndMesero_IdAndEstadoInOrderByFechaInicioDesc(
+						turno, usuario.getId(), ATENCIONES_ABIERTAS);
+		return visibles.stream()
 				.map(this::responder)
 				.toList();
 	}
 
 	@Transactional(readOnly = true)
-	public AtencionResponse obtener(Integer id) {
-		return responder(exigirAtencion(id));
+	public AtencionResponse obtener(Integer id, String username) {
+		Atencion atencion = exigirAtencion(id);
+		exigirAcceso(atencion, exigirUsuario(username));
+		return responder(atencion);
 	}
 
-	public AtencionResponse actualizarAtencion(Integer id, AtencionPatchRequest request) {
-		Atencion atencion = exigirAtencion(id);
-		if (!atencion.estaAbierta()) {
-			throw new ReglaNegocioException("La atención ya no está abierta");
-		}
+	public AtencionResponse actualizarAtencion(Integer id, AtencionPatchRequest request, String username) {
+		Atencion atencion = bloquearAtencion(id, exigirUsuario(username));
 		if (request.nombreCliente() != null) {
 			atencion.nombrar(request.nombreCliente());
 		}
@@ -120,29 +131,101 @@ public class PedidoService {
 	}
 
 	public PedidoResponse crearPedido(Integer atencionId, PedidoRequest request, String username) {
-		Atencion atencion = exigirAtencion(atencionId);
-		if (!atencion.estaAbierta()) {
-			throw new ReglaNegocioException("La atención ya no está abierta");
-		}
 		Usuario usuario = exigirUsuario(username);
-		Pedido pedido = new Pedido(atencion, usuario);
-		pedido.reemplazarDetalles(armarLineas(atencion, request.lineas()));
+		Atencion atencion = bloquearAtencion(atencionId, usuario);
+		Pedido pedido = pedidos.findFirstByAtencion_IdAndEstadoOrderByFechaCreacionDesc(
+				atencionId, EstadoPedido.BORRADOR).orElseGet(() -> new Pedido(atencion, usuario));
+		reemplazarBorrador(pedido, request);
 		if (request.enviar()) {
 			pedido.enviarACocina();
 		}
-		return PedidoResponse.de(pedidos.save(pedido));
+		return PedidoResponse.de(pedidos.saveAndFlush(pedido));
 	}
 
-	public PedidoResponse actualizarBorrador(Integer pedidoId, PedidoRequest request) {
-		Pedido pedido = exigirPedido(pedidoId);
-		pedido.reemplazarDetalles(armarLineas(pedido.getAtencion(), request.lineas()));
-		return PedidoResponse.de(pedido);
+	public PedidoResponse actualizarBorrador(Integer pedidoId, PedidoRequest request, String username) {
+		Pedido pedido = pedidoParaEscritura(pedidoId, username);
+		reemplazarBorrador(pedido, request);
+		if (request.enviar()) {
+			pedido.enviarACocina();
+		}
+		return PedidoResponse.de(pedidos.saveAndFlush(pedido));
 	}
 
-	public PedidoResponse enviar(Integer pedidoId) {
-		Pedido pedido = exigirPedido(pedidoId);
+	public PedidoResponse enviar(Integer pedidoId, String username) {
+		Pedido pedido = pedidoParaEscritura(pedidoId, username);
+		// Revalida disponibilidad sin reemplazar el precio histórico guardado.
+		if (!pedido.getDetalles().isEmpty()) {
+			Carta carta = cartaVigente(pedido.getAtencion());
+			pedido.getDetalles().forEach(d -> exigirEnCarta(carta, d.getProducto().getId()));
+		}
 		pedido.enviarACocina();
 		return PedidoResponse.de(pedido);
+	}
+
+	public PedidoResponse cancelarLinea(Integer pedidoId, Integer detalleId, String motivo, String username) {
+		Pedido pedido = pedidoParaEscritura(pedidoId, username);
+		if (pedido.getEstado() != EstadoPedido.ENVIADO_COCINA) {
+			throw new ConflictoException("Solo se pueden cancelar líneas de pedidos enviados");
+		}
+		PedidoDetalle detalle = pedido.getDetalles().stream().filter(d -> Objects.equals(d.getId(), detalleId))
+				.findFirst().orElseThrow(() -> new RecursoNoEncontradoException("No se encontró la línea en el pedido"));
+		List<PedidoDetalle> afectadas = pedido.getDetalles().stream()
+				.filter(d -> d == detalle || d.getPadre() == detalle).toList();
+		// Una entrada preparada también impide anular el menú completo.
+		afectadas.forEach(PedidoDetalle::exigirCancelable);
+		Usuario usuario = exigirUsuario(username);
+		for (PedidoDetalle linea : afectadas) {
+			historial.save(PedidoHistorial.cancelacion(linea, usuario, motivo));
+			linea.cancelar();
+		}
+		return PedidoResponse.de(pedido);
+	}
+
+	private void reemplazarBorrador(Pedido pedido, PedidoRequest request) {
+		List<PedidoDetalle> nuevas = request.lineas().isEmpty() ? List.of()
+				: armarLineas(pedido.getAtencion(), request.lineas());
+		// Elimina solo detalles de BORRADOR. Los enviados nunca pasan por aquí.
+		pedido.quitarEntradasBorrador();
+		if (pedido.getId() != null) {
+			pedidos.flush();
+		}
+		pedido.reemplazarDetalles(List.of());
+		if (pedido.getId() != null) {
+			pedidos.flush();
+		}
+		pedido.reemplazarDetalles(nuevas);
+	}
+
+	private Pedido pedidoParaEscritura(Integer pedidoId, String username) {
+		Integer atencionId = pedidos.findAtencionIdById(pedidoId)
+				.orElseThrow(() -> new RecursoNoEncontradoException("No se encontró el pedido"));
+		bloquearAtencion(atencionId, exigirUsuario(username));
+		return exigirPedido(pedidoId);
+	}
+
+	private Atencion bloquearAtencion(Integer id, Usuario usuario) {
+		Atencion atencion = atenciones.findLockedById(id)
+				.orElseThrow(() -> new RecursoNoEncontradoException("No se encontró la atención"));
+		exigirAcceso(atencion, usuario);
+		if (!atencion.estaAbierta()) {
+			throw new ConflictoException("La atención ya no está abierta");
+		}
+		return atencion;
+	}
+
+	private void exigirAcceso(Atencion atencion, Usuario usuario) {
+		if (puedeConsultarTodas(usuario)) {
+			return;
+		}
+		if (!Objects.equals(atencion.getMesero().getId(), usuario.getId())
+				|| !Objects.equals(atencion.getTurno().getId(), exigirTurnoAbierto().getId())) {
+			throw new OperacionNoAutorizadaException("Solo puede acceder a sus atenciones del turno actual");
+		}
+	}
+
+	private boolean puedeConsultarTodas(Usuario usuario) {
+		return usuario.getRol().getNombre() == RolNombre.ADMINISTRADOR
+				|| usuario.getRol().getNombre() == RolNombre.SUPERVISOR;
 	}
 
 	private AtencionResponse responder(Atencion atencion) {

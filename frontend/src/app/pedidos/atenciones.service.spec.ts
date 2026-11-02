@@ -43,11 +43,18 @@ describe('AtencionesService', () => {
   });
 
   it('crea una atención para llevar sin mesa inventada', () => {
-    service.crear({ tipo: 'PARA_LLEVAR', nombreCliente: 'Juan Pérez', cantidadComensales: 1 }).subscribe();
+    service
+      .crear({ tipo: 'PARA_LLEVAR', nombreCliente: 'Juan Pérez', cantidadComensales: 1 })
+      .subscribe();
     const peticion = http.expectOne(base);
     expect(peticion.request.body.mesaId).toBeUndefined();
     expect(peticion.request.body.tipo).toBe('PARA_LLEVAR');
-    peticion.flush({ ...atencionApi(), tipo: 'PARA_LLEVAR', mesa: null, nombreCliente: 'Juan Pérez' });
+    peticion.flush({
+      ...atencionApi(),
+      tipo: 'PARA_LLEVAR',
+      mesa: null,
+      nombreCliente: 'Juan Pérez',
+    });
   });
 
   it('envía un pedido nuevo a cocina con comensal y observación', () => {
@@ -71,6 +78,29 @@ describe('AtencionesService', () => {
       fechaEnvio: '2026-10-21T18:00:00',
       detalles: [],
     });
+  });
+
+  it('actualiza un borrador incluso al quitar la última línea', () => {
+    service.actualizarBorrador(8, { enviar: false, lineas: [] }).subscribe();
+    const peticion = http.expectOne(`${environment.apiUrl}/pedidos/8`);
+    expect(peticion.request.method).toBe('PUT');
+    expect(peticion.request.body).toEqual({ enviar: false, lineas: [] });
+    peticion.flush({ id: 8, estado: 'BORRADOR', detalles: [] });
+  });
+
+  it('envía el borrador por su ID', () => {
+    service.enviar(8).subscribe();
+    const peticion = http.expectOne(`${environment.apiUrl}/pedidos/8/envio`);
+    expect(peticion.request.method).toBe('POST');
+    peticion.flush({ id: 8, estado: 'ENVIADO_COCINA', detalles: [] });
+  });
+
+  it('cancela la línea enviada con motivo sin usar DELETE', () => {
+    service.cancelarLinea(8, 20).subscribe();
+    const peticion = http.expectOne(`${environment.apiUrl}/pedidos/8/detalles/20/cancelacion`);
+    expect(peticion.request.method).toBe('POST');
+    expect(peticion.request.body.motivo).toContain('cliente');
+    peticion.flush({ id: 8, estado: 'ENVIADO_COCINA', detalles: [] });
   });
 });
 

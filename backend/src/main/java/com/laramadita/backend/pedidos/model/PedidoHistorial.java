@@ -78,4 +78,15 @@ public class PedidoHistorial {
 	public Integer getId() {
 		return id;
 	}
+
+	public static PedidoHistorial cancelacion(PedidoDetalle detalle, Usuario usuario, String motivo) {
+		PedidoHistorial evento = new PedidoHistorial(detalle, usuario, TipoEventoPedido.CANCELACION,
+				"Cancelación de " + detalle.getProducto().getNombre());
+		evento.estadoAnterior = EstadoItemPedido.ACTIVO.name();
+		evento.estadoNuevo = EstadoItemPedido.CANCELADO.name();
+		evento.cantidadAnterior = detalle.getCantidad();
+		evento.cantidadNueva = detalle.getCantidad();
+		evento.motivo = motivo == null || motivo.isBlank() ? null : motivo.trim();
+		return evento;
+	}
 }

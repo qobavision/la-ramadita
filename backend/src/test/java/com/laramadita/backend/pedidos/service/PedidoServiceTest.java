@@ -68,6 +68,8 @@ class PedidoServiceTest {
 	com.laramadita.backend.usuarios.repository.UsuarioRepository usuarios;
 	@Mock
 	CartaRepository cartas;
+	@Mock
+	com.laramadita.backend.pedidos.repository.PedidoHistorialRepository historial;
 
 	PedidoService service;
 	Usuario mesero;
@@ -82,7 +84,7 @@ class PedidoServiceTest {
 
 	@BeforeEach
 	void preparar() {
-		service = new PedidoService(atenciones, pedidosRepo, mesas, turnos, usuarios, cartas);
+		service = new PedidoService(atenciones, pedidosRepo, mesas, turnos, usuarios, cartas, historial);
 		mesero = UsuariosFixture.usuario(7, "mesero.uno", RolNombre.MESERO, true);
 		turno = turnoAbierto();
 		mesa = mesaLibre(5, "5", "Segundo Piso");
@@ -121,8 +123,13 @@ class PedidoServiceTest {
 			ReflectionTestUtils.setField(a, "id", inv.getArgument(0));
 			return Optional.of(a);
 		});
+		when(atenciones.findLockedById(any())).thenAnswer(inv -> {
+			Atencion a = newAtencionMesa();
+			ReflectionTestUtils.setField(a, "id", inv.getArgument(0));
+			return Optional.of(a);
+		});
 		AtomicInteger pedidoSeq = new AtomicInteger(1);
-		when(pedidosRepo.save(any(Pedido.class))).thenAnswer(inv -> {
+		when(pedidosRepo.saveAndFlush(any(Pedido.class))).thenAnswer(inv -> {
 			Pedido p = inv.getArgument(0);
 			if (p.getId() == null) {
 				ReflectionTestUtils.setField(p, "id", pedidoSeq.getAndIncrement());
