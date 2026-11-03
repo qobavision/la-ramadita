@@ -84,7 +84,7 @@ class PedidoServiceTest {
 
 	@BeforeEach
 	void preparar() {
-		service = new PedidoService(atenciones, pedidosRepo, mesas, turnos, usuarios, cartas, historial);
+		service = new PedidoService(atenciones, pedidosRepo, mesas, turnos, usuarios, cartas, historial, evento -> {});
 		mesero = UsuariosFixture.usuario(7, "mesero.uno", RolNombre.MESERO, true);
 		turno = turnoAbierto();
 		mesa = mesaLibre(5, "5", "Segundo Piso");
@@ -95,7 +95,12 @@ class PedidoServiceTest {
 		segundo = producto(22, "Arroz con pollo", CategoriaProducto.SEGUNDO, "16.00");
 		carta = new Carta("Carta almuerzo", AmbitoCarta.RESTAURANTE);
 		carta.agregarDetalle(new CartaDetalle(ceviche, SeccionCarta.A_LA_CARTA, new BigDecimal("30.00"), EstadoProductoCarta.DISPONIBLE));
-		carta.agregarDetalle(new CartaDetalle(lomo, SeccionCarta.MENU_EJECUTIVO, new BigDecimal("26.00"), EstadoProductoCarta.DISPONIBLE));
+		carta.agregarDetalle(new CartaDetalle(
+				producto(40, "Menú Ejecutivo", CategoriaProducto.MENU, "18.00"),
+				SeccionCarta.MENU_EJECUTIVO,
+				new BigDecimal("18.00"),
+				EstadoProductoCarta.DISPONIBLE));
+		carta.agregarDetalle(new CartaDetalle(lomo, SeccionCarta.MENU_EJECUTIVO, BigDecimal.ZERO, EstadoProductoCarta.DISPONIBLE));
 		carta.agregarDetalle(new CartaDetalle(agotado, SeccionCarta.BEBIDA, new BigDecimal("5.00"), EstadoProductoCarta.AGOTADO));
 		carta.agregarDetalle(new CartaDetalle(entrada, SeccionCarta.MENU_CRIOLLO_ENTRADA, new BigDecimal("8.00"), EstadoProductoCarta.DISPONIBLE));
 		carta.agregarDetalle(new CartaDetalle(segundo, SeccionCarta.MENU_CRIOLLO_SEGUNDO, new BigDecimal("16.00"), EstadoProductoCarta.DISPONIBLE));
@@ -244,8 +249,16 @@ class PedidoServiceTest {
 		PedidoResponse r = service.crearPedido(15, new PedidoRequest(false, List.of(
 				new LineaPedidoRequest(12, 1, null, 3, null))), "mesero.uno");
 		assertThat(r.estado()).isEqualTo(EstadoPedido.BORRADOR.name());
-		assertThat(r.detalles().getFirst().precioUnitario()).isEqualByComparingTo("26.00");
+		assertThat(r.detalles().getFirst().precioUnitario()).isEqualByComparingTo("18.00");
 		assertThat(r.detalles().getFirst().comensalNumero()).isEqualTo(3);
+	}
+
+	@Test
+	void ejecutivoUsaElPrecioDelMenuAunqueElPlatoVengaEnCero() {
+		PedidoResponse r = service.crearPedido(15, new PedidoRequest(false, List.of(
+				new LineaPedidoRequest(12, 1, null, 1, null))), "mesero.uno");
+		assertThat(r.detalles().getFirst().productoId()).isEqualTo(12);
+		assertThat(r.detalles().getFirst().precioUnitario()).isEqualByComparingTo("18.00");
 	}
 
 	private Atencion newAtencionMesa() {

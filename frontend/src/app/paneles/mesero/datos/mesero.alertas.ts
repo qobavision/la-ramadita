@@ -36,6 +36,13 @@ export class MeseroAlertas {
     this.globoOculto.update((ids) => new Set([...ids, id]));
   }
 
+  platoListo(detalleId: string, nombre: string, etiqueta: string, cliente?: string): void {
+    const id = `cocina-${detalleId}`;
+    if (this.lista().some((a) => a.id === id)) return;
+    this.lista.update((lista) => [{ id, tipo: 'cocina', titulo: `${etiqueta}: plato listo`,
+      detalle: nombre, cliente: cliente || undefined, leida: false, creadaEn: Date.now() }, ...lista]);
+  }
+
   marcarLeida(id: string): void {
     this.lista.update((lista) => lista.map((a) => (a.id === id ? { ...a, leida: true } : a)));
     this.ocultarGlobo(id);

@@ -99,13 +99,13 @@ export class MeseroSalon {
     return vistaDeMesa(mesa, mesa.atencionId ? this.salon.lineasDe(mesa.atencionId) : []);
   }
 
-  protected personas(mesa: MesaSalon): number {
-    return this.salon.atencionDe(mesa.atencionId)?.comensales ?? 0;
+  protected personas(mesa: MesaSalon): number | null {
+    return this.salon.atencionDe(mesa.atencionId)?.comensales ?? null;
   }
 
-  protected minutos(mesa: MesaSalon): number {
+  protected minutos(mesa: MesaSalon): number | null {
     const atencion = this.salon.atencionDe(mesa.atencionId);
-    return atencion ? minutosDesde(atencion.abiertaEn, this.ahora()) : 0;
+    return atencion?.envioCocinaEn != null ? minutosDesde(atencion.envioCocinaEn, this.ahora()) : null;
   }
 
   protected total(mesa: MesaSalon): number {

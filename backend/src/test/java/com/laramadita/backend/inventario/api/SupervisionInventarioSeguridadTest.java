@@ -67,7 +67,8 @@ class SupervisionInventarioSeguridadTest {
 
 	@Test
 	void meseroPuedeConsultarTurnoMesasYCartaVigente() {
-		assertThat(metodo(TurnoController.class, "actual")).isEqualTo(OPERATIVO);
+		assertThat(metodo(TurnoController.class, "actual"))
+				.isEqualTo("hasAnyRole('ADMINISTRADOR','SUPERVISOR','MESERO','COCINA')");
 		assertThat(metodo(ZonaController.class, "mesas")).isEqualTo(OPERATIVO);
 		assertThat(metodo(ZonaController.class, "listar")).isEqualTo(OPERATIVO);
 		assertThat(metodo(CartaController.class, "vigente")).isEqualTo(OPERATIVO);
@@ -75,8 +76,11 @@ class SupervisionInventarioSeguridadTest {
 	}
 
 	@Test
-	void meseroNoAdministraHorariosZonasNiCartas() {
+	void meseroYCocinaNoAdministranHorariosZonasNiCartas() {
 		assertThat(metodo(TurnoController.class, "actualizarHorario")).isEqualTo(ADMIN_SUPER);
+		assertThat(metodo(TurnoController.class, "personalActual")).isEqualTo(ADMIN_SUPER);
+		assertThat(metodo(TurnoController.class, "iniciar")).isEqualTo(ADMIN_SUPER);
+		assertThat(metodo(TurnoController.class, "cerrar")).isEqualTo(ADMIN_SUPER);
 		assertThat(metodo(ZonaController.class, "actualizar")).isEqualTo(ADMIN_SUPER);
 		assertThat(metodo(CartaController.class, "actualizar")).isEqualTo(ADMIN_SUPER);
 		assertThat(metodo(CartaController.class, "marcarVigente")).isEqualTo(ADMIN_SUPER);

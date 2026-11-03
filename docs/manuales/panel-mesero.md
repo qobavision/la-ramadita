@@ -26,11 +26,34 @@ Al recargar o volver a la mesa, el frontend lee la atención y reconstruye el bo
 
 **Enviar cocina** pasa ese mismo pedido a `ENVIADO_COCINA` (con `fecha_envio`). El siguiente producto abre un borrador nuevo en la misma atención.
 
-## Salir de una mesa sin consumo
+El reloj de Mesas comienza con el primer envío a cocina, no al abrir una atención o agregar un borrador. La API expone `primerEnvioEn` en milisegundos UTC; cocina usa el mismo origen. Los adicionales no reinician ese tiempo. Antes del primer envío no se muestran minutos. Si una mesa pertenece a otro mesero y no se conoce su atención, no se inventan cero personas ni cero minutos. El reloj de Mesas sigue corriendo hasta cerrar la atención (el de Cocina se fija al Pedido terminado).
 
-Al salir de la pantalla de una mesa mediante la navegación de la aplicación (incluido volver atrás), se libera automáticamente si no quedan productos y nunca se envió un pedido a cocina. También aplica si el Mesero quitó todos los productos del borrador. Se espera a que terminen los guardados y el backend vuelve a verificarlo bajo el mismo bloqueo de atención que usan los envíos. Se conserva la atención cerrada, con fecha de fin, sin borrar historial.
+Estados de ficha en el salón:
 
-Si quedan productos en borrador, la mesa sigue ocupada y se conserva el pedido. Si hubo algún envío a cocina, incluso si después se cancelaron todas sus líneas, la mesa requiere pago. Recargar, cerrar el navegador o perder conexión no ejecuta la liberación. No se incorpora un botón Liberar mesa.
+| Vista | Cuándo |
+| --- | --- |
+| Libre | Mesa disponible. |
+| Ocupada | Atención abierta, aún sin envío pendiente de cocina. |
+| Esperando pedido | Hay envíos que cocina no ha confirmado con Pedido terminado. |
+| Por cobrar | Cocina confirmó todos los envíos activos (`PENDIENTE_PAGO`). |
+
+Menú ejecutivo: el precio de la cuenta sale de la fila de menú de la carta (no del plato a S/ 0). Menú criollo: precio de `MENU_CRIOLLO` en el segundo + entrada.
+
+Cocina agrupa envíos en una tarjeta. Iniciar preparación registra al cocinero y bloquea la anulación; los adicionales en proceso conservan responsable. Los checks avisan al mesero; el conjunto se confirma con Pedido terminado. Tras eso la mesa pasa a Por cobrar. Un adicional posterior vuelve cocina a Nuevo y el salón a Esperando pedido.
+
+## Salir de una atención sin consumo
+
+Al salir de una mesa mediante la navegación de la aplicación (incluido volver atrás), se libera automáticamente si no quedan productos activos ni borradores. Incluye quitar todo del borrador o anular todos los envíos mientras estaban pendientes, antes de preparar. Se esperan los guardados y el backend vuelve a comprobarlo bajo el mismo bloqueo que usan enviar, iniciar preparación y anular. Se conserva la atención cerrada, con fecha de fin e historial.
+
+Si quedan productos en borrador, pendientes, en preparación o listos, la mesa sigue ocupada. Una preparación iniciada no admite anulación directa ni cierre sin consumo. Recargar, cerrar el navegador o perder conexión no ejecuta la liberación. No se incorpora un botón Liberar mesa.
+
+La misma comprobación se aplica al salir de un pedido para llevar sin consumo, incluidos envíos anulados antes de preparar: se cierra la atención y desaparece del listado operativo, conservando fecha e historial. Si hay productos activos o en borrador, se conserva. La ruta espera la apertura y los guardados pendientes; recargar o cerrar el navegador no ejecuta este cierre.
+
+En el listado Pedidos, solo la etiqueta Sin enviar usa rojo suave. Comparte la misma regla de tipografía que Ocupada en Mesas (familia heredada, 10 px y peso 700). La ficha conserva su fondo blanco y borde gris originales.
+
+La flecha de regreso y el regreso después de enviar respetan el punto de entrada: desde Mesas vuelve a Mesas; desde Pedidos vuelve a Pedidos, incluso cuando la atención pertenece a una mesa. La ruta conserva `origen=pedidos` para mantenerlo al recargar. Los pedidos para llevar vuelven a Pedidos también al abrirlos directamente.
+
+Las fichas usan una columna en celular, dos desde 768 px y tres desde 1280 px. Las columnas internas y sus filas pueden reducirse para que los textos largos se acorten con puntos suspensivos dentro del borde, sin ampliar la tarjeta. En escritorio tienen más espacio interior y el título es mayor.
 
 ## Permisos
 
@@ -49,7 +72,7 @@ Otro mesero recibe 403 si intenta leer o modificar una atención ajena. La cuadr
 Nunca se borra físicamente un detalle enviado.
 
 - `estado_cocina = PENDIENTE` y `estado_item = ACTIVO`: el Mesero puede anular con confirmación. Pasa a `CANCELADO`. Si hay entrada hija, se cancela también.
-- `PREPARADO`: HTTP 409. Queda para una autorización de supervisión posterior.
+- `EN_PREPARACION` o `PREPARADO`: no se ofrece Anular. El backend responde HTTP 409 aunque la pantalla esté desactualizada. No hay autorización excepcional implementada.
 - El reemplazo (p. ej. Ají de Gallina) entra al borrador actual o a uno nuevo si el pedido ya se envió.
 
 Cada cancelación escribe en `dbo.pedido_historial` (tabla de V1):
@@ -78,7 +101,7 @@ Operación:
 | `GET /atenciones` | Lista filtrada por rol. |
 | `GET /atenciones/{id}` | Atención, borrador, envíos y total. |
 | `PATCH /atenciones/{id}` | Nombre / comensales. |
-| `POST /atenciones/{id}/salida` | Libera solo la mesa vacía que nunca tuvo envíos; valida acceso. |
+| `POST /atenciones/{id}/salida` | Cierra una atención sin consumo, incluidos envíos anulados antes de preparar; libera mesa cuando corresponde y valida acceso. |
 | `POST /atenciones/{id}/pedidos` | Crea o reutiliza el borrador. |
 | `PUT /pedidos/{id}` | Edita solo BORRADOR. |
 | `POST /pedidos/{id}/envio` | Pasa el borrador a ENVIADO_COCINA. |
@@ -99,27 +122,21 @@ Ejemplo de guardado de borrador:
 
 Tablas usadas: `zonas`, `mesas`, `atenciones`, `pedidos`, `pedido_detalle`, `pedido_historial`, `productos`, `cartas`, `carta_detalle`, `turnos`, `usuarios`.
 
-V15 (sin tocar V1–V14; no hubo V16):
+Flyway (sin tocar migraciones ya ejecutadas):
 
-- `atenciones.nombre_cliente`
-- `atenciones.cantidad_comensales`
-- `pedido_detalle.comensal_numero`
+- V15: `nombre_cliente`, `cantidad_comensales`, `comensal_numero`
+- V16: campos de preparación en cocina
+- V17: `atenciones.zona_despacho_id` (afiliación de para llevar)
 
 Esquema controlado por Flyway. `spring.jpa.hibernate.ddl-auto=validate`.
 
-## Pruebas (2 nov 2026)
+## Pruebas
 
-- `.\mvnw.cmd test`: 201 pruebas correctas. Incluye SQL Server real, borrador tras recarga de sesión JPA, edición, segundo envío, visibilidad por mesero vs admin/supervisor, cancelación, total sin líneas canceladas, historial y 409 en PREPARADO. La salida sin consumo prueba mesa vacía, borrador conservado, borrador vaciado, envíos cancelados, permisos y salida repetida sin afectar otra atención.
-- `ng.cmd test --watch=false`: 82 pruebas correctas. Recuperación HTTP del borrador, edición, envío, segundo pedido, cancelación con confirmación y rechazo 409. Incluye navegación real al salir, apertura todavía en curso, guardados pendientes, reintento ante error y recarga sin liberación.
-- `ng build`: correcto.
-- Advertencia existente en `panel-layout.scss`: 6,37 kB frente al presupuesto de 4 kB. La liberación automática no modifica estilos.
-- Flyway: 15 migraciones, versión 15. JPA validate OK contra SQL Server local.
+Backend: SQL Server real cubre borrador, envío, adicionales, salida sin consumo, visibilidad por rol, cancelación, Por cobrar al Pedido terminado, reabrir con adicional e iniciar cocina tras listo. Frontend: salón, carta, cocina (zonas, filtros, agrupación, notas, pantalla completa). `ddl-auto=validate`. Advertencia de presupuesto en `panel-layout.scss` (sidebar) se mantiene.
 
-## Pendiente para Cocina / Caja
+## Pendiente para Caja / inventario
 
-- WebSocket y alertas reales
-- Panel Cocina, marcar PREPARADO, estado `EN_PREPARACION`
-- Autorizar cancelación de un plato ya preparado
-- Descuento de inventario
-- Caja, pagos, liberar mesas con envíos a cocina, comprobantes
-- Excepción automática de bebidas
+- Cobrar, liberar mesa con consumo, comprobantes
+- Descuento de inventario al preparar
+- Autorizar anulación de un plato ya preparado
+- Auto-listo de aguas y gaseosas

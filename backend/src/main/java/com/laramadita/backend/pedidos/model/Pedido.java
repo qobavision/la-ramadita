@@ -46,6 +46,15 @@ public class Pedido {
 	@Column(name = "fecha_envio")
 	private LocalDateTime fechaEnvio;
 
+	@Column(name = "fecha_inicio_preparacion")
+	private LocalDateTime fechaInicioPreparacion;
+
+	@Column(name = "iniciado_por_usuario_id")
+	private Integer iniciadoPorUsuarioId;
+
+	@Column(name = "fecha_preparado")
+	private LocalDateTime fechaPreparado;
+
 	@Enumerated(EnumType.STRING)
 	@Nationalized
 	@Column(name = "estado", nullable = false, length = 30)
@@ -90,8 +99,44 @@ public class Pedido {
 			throw new ReglaNegocioException("No hay productos para enviar a cocina");
 		}
 		this.estado = EstadoPedido.ENVIADO_COCINA;
-		this.fechaEnvio = LocalDateTime.now(ZoneOffset.UTC);
+		this.fechaEnvio = LocalDateTime.now(ZoneOffset.UTC).withNano(0);
 	}
+
+	public void iniciarPreparacion(Integer usuarioId) {
+		if (estado == EstadoPedido.EN_PREPARACION || estado == EstadoPedido.PREPARADO || estado == EstadoPedido.CANCELADO) {
+			return;
+		}
+		boolean pendientes = detalles.stream().anyMatch(
+				d -> d.getEstadoItem() == EstadoItemPedido.ACTIVO && d.getEstadoCocina() != EstadoCocinaItem.PREPARADO);
+		if (estado != EstadoPedido.ENVIADO_COCINA || !pendientes) {
+			if (estado == EstadoPedido.ENVIADO_COCINA && !pendientes) {
+				return;
+			}
+			throw new com.laramadita.backend.shared.error.ConflictoException("El pedido no tiene platos pendientes para preparar");
+		}
+		estado = EstadoPedido.EN_PREPARACION;
+		fechaInicioPreparacion = LocalDateTime.now(ZoneOffset.UTC).withNano(0);
+		iniciadoPorUsuarioId = usuarioId;
+	}
+
+	public void completarSiEstaListo() {
+		if (estado == EstadoPedido.EN_PREPARACION && detalles.stream()
+				.filter(d -> d.getEstadoItem() == EstadoItemPedido.ACTIVO)
+				.allMatch(d -> d.getEstadoCocina() == EstadoCocinaItem.PREPARADO)) {
+			estado = EstadoPedido.PREPARADO;
+			fechaPreparado = LocalDateTime.now(ZoneOffset.UTC).withNano(0);
+		}
+	}
+
+	public void cancelarSiEstaVacio() {
+		if (estado == EstadoPedido.ENVIADO_COCINA && detalles.stream().noneMatch(d -> d.getEstadoItem() == EstadoItemPedido.ACTIVO)) {
+			estado = EstadoPedido.CANCELADO;
+		}
+	}
+
+	public LocalDateTime getFechaInicioPreparacion() { return fechaInicioPreparacion; }
+	public Integer getIniciadoPorUsuarioId() { return iniciadoPorUsuarioId; }
+	public LocalDateTime getFechaPreparado() { return fechaPreparado; }
 
 	private void exigirBorrador() {
 		if (!estado.sePuedeEditar()) {

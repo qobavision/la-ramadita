@@ -41,13 +41,14 @@ describe('mesero.models', () => {
     expect(grupos[1].total).toBe(22);
   });
 
-  it('pinta la mesa con el estado real, sin inventar un pago', () => {
+  it('pinta Esperando pedido mientras cocina trabaja y Por cobrar al confirmar Pedido listo', () => {
     expect(vistaDeMesa({ estado: 'LIBRE' }, [])).toBe('libre');
     expect(vistaDeMesa({ estado: 'OCUPADA' }, [])).toBe('ocupada');
     expect(vistaDeMesa({ estado: 'OCUPADA' }, [linea(1, 13, 'BORRADOR')])).toBe('ocupada');
     expect(vistaDeMesa({ estado: 'OCUPADA' }, [linea(1, 13, 'EN_COCINA')])).toBe('esperando');
-    expect(vistaDeMesa({ estado: 'CUENTA' }, [linea(1, 16, 'EN_COCINA')])).toBe('cuenta');
-    expect(vistaDeMesa({ estado: 'OCUPADA' }, [linea(1, 13, 'PREPARADO')])).toBe('ocupada');
+    expect(vistaDeMesa({ estado: 'CUENTA' }, [linea(1, 16, 'EN_COCINA')])).toBe('esperando');
+    expect(vistaDeMesa({ estado: 'OCUPADA' }, [linea(1, 13, 'PREPARADO')])).toBe('cuenta');
+    expect(vistaDeMesa({ estado: 'CUENTA' }, [linea(1, 13, 'PREPARADO')])).toBe('cuenta');
   });
 
   it('muestra solo estados de cocina que existen, sin pagado inventado', () => {
@@ -70,6 +71,13 @@ describe('mesero.models', () => {
     expect(minutosPedido(inicio, inicio + 18 * 60_000)).toBe('18 min');
     expect(haceMinutos(inicio, inicio)).toBe('ahora');
     expect(haceMinutos(inicio, inicio + 3 * 60_000)).toBe('hace 3 min');
+  });
+
+  it('mantiene En preparación aunque todos los platos tengan check hasta confirmar Pedido listo', () => {
+    const check = { ...linea(1, 13, 'PREPARADO'), pedidoConfirmado: false };
+    expect(estadoListaPedido([check])).toBe('preparacion');
+    expect(vistaDeMesa({ estado: 'OCUPADA' }, [check])).toBe('esperando');
+    expect(estadoListaPedido([{ ...check, pedidoConfirmado: true }])).toBe('listo');
   });
 });
 

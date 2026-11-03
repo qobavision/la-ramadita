@@ -1,0 +1,80 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Subject, Subscription } from 'rxjs';
+import { AuthService } from '../auth/auth.service';
+import { environment } from '../../environments/environment';
+
+/** El socket invalida la vista; los datos siempre se leen por la API autorizada. */
+@Injectable({ providedIn: 'root' })
+export class PedidosTiempoReal {
+  private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
+  private readonly activo = signal(false);
+  private readonly identidad = computed(() => {
+    const u = this.auth.usuario();
+    return u ? [u.id, u.rol, u.funcionActual].join(':') : '';
+  });
+  private readonly eventos = new Subject<void>();
+  readonly cambios = this.eventos.asObservable();
+  readonly conectado = signal(false);
+
+  constructor() {
+    effect((limpiar) => {
+      if (!this.activo() || !this.identidad()) return;
+      let cerrado = false;
+      let socket: WebSocket | undefined;
+      let reintento: ReturnType<typeof setTimeout> | undefined;
+      let espera = 1000;
+      let peticion: Subscription | undefined;
+      const conectar = () => {
+        peticion = this.http
+          .post<{ ticket: string }>(`${environment.apiUrl}/pedidos/eventos/conexion`, {})
+          .subscribe({
+            next: ({ ticket }) => {
+              if (cerrado) return;
+              const url = new URL(environment.apiUrl, document.baseURI);
+              url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+              url.pathname = '/ws/pedidos';
+              url.search = new URLSearchParams({ ticket }).toString();
+              socket = new WebSocket(url);
+              socket.onopen = () => {
+                if (!cerrado) {
+                  espera = 1000;
+                  this.conectado.set(true);
+                }
+              };
+              socket.onmessage = (evento) => {
+                if (!cerrado && evento.data === '{"tipo":"PEDIDOS_ACTUALIZADOS"}')
+                  this.eventos.next();
+              };
+              socket.onclose = () => {
+                if (!cerrado) {
+                  this.conectado.set(false);
+                  reconectar();
+                }
+              };
+              socket.onerror = () => socket?.close();
+            },
+            error: () => reconectar(),
+          });
+      };
+      const reconectar = () => {
+        if (cerrado) return;
+        reintento = setTimeout(() => conectar(), espera);
+        espera = Math.min(espera * 2, 20_000);
+      };
+      conectar();
+      limpiar(() => {
+        cerrado = true;
+        peticion?.unsubscribe();
+        clearTimeout(reintento);
+        socket?.close();
+        this.conectado.set(false);
+      });
+    });
+  }
+
+  activar(): void {
+    this.activo.set(true);
+  }
+}

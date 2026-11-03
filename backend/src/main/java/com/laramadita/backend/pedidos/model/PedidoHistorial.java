@@ -89,4 +89,15 @@ public class PedidoHistorial {
 		evento.motivo = motivo == null || motivo.isBlank() ? null : motivo.trim();
 		return evento;
 	}
+
+	public static PedidoHistorial cocina(PedidoDetalle detalle, Usuario usuario, EstadoCocinaItem siguiente) {
+		PedidoHistorial evento = new PedidoHistorial(detalle, usuario,
+				siguiente == EstadoCocinaItem.EN_PREPARACION ? TipoEventoPedido.INICIO_PREPARACION : TipoEventoPedido.PREPARACION,
+				"Cocina: " + detalle.getProducto().getNombre());
+		evento.estadoAnterior = detalle.getEstadoCocina().name();
+		evento.estadoNuevo = siguiente.name();
+		evento.cantidadAnterior = detalle.getCantidad();
+		evento.cantidadNueva = detalle.getCantidad();
+		return evento;
+	}
 }

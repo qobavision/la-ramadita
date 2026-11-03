@@ -4,16 +4,22 @@ import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
 import { AtencionApi, PedidoApi } from '../../../pedidos/atenciones.service';
 import { MeseroSalon } from './mesero.salon';
+import { Subject } from 'rxjs';
+import { PedidosTiempoReal } from '../../../pedidos/pedidos-tiempo-real';
+import { MeseroAlertas } from './mesero.alertas';
 
 describe('MeseroSalon', () => {
   let salon: MeseroSalon;
   let http: HttpTestingController;
+  let cambios: Subject<void>;
   const base = environment.apiUrl;
   const lomo = { id: 11, nombre: 'Lomo saltado', precio: 26 };
 
   beforeEach(() => {
+    cambios = new Subject<void>();
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(),
+        { provide: PedidosTiempoReal, useValue: { cambios, activar: vi.fn() } }],
     });
     salon = TestBed.inject(MeseroSalon);
     http = TestBed.inject(HttpTestingController);
@@ -25,6 +31,13 @@ describe('MeseroSalon', () => {
     expect(salon.mesas().map((m) => m.zona)).toEqual(['Salón Principal']);
     expect(salon.mesas()[0].id).toBe(5);
     expect(salon.mesas()[0].estado).toBe('LIBRE');
+  });
+
+  it('usa el primer envío UTC como origen de cocina y no reinicia con los adicionales', () => {
+    const primero = pedidoApi(1, 'ENVIADO_COCINA');
+    const adicional = { ...pedidoApi(2, 'ENVIADO_COCINA'), fechaEnvio: '2026-11-02T18:07:00' };
+    cargar([atencionApi([primero, adicional])]);
+    expect(salon.atencionDe(15)?.envioCocinaEn).toBe(Date.parse('2026-11-02T18:01:00Z'));
   });
 
   it('crea la atención y guarda desde el primer producto', () => {
@@ -165,7 +178,7 @@ describe('MeseroSalon', () => {
     ]);
     salon.anular('p-1');
     http.expectNone(`${base}/pedidos/1/detalles/1/cancelacion`);
-    expect(salon.aviso()).toContain('autorización');
+    expect(salon.aviso()).toContain('no se puede anular');
     expect(salon.totalDe(15)).toBe(26);
   });
 
@@ -246,6 +259,48 @@ describe('MeseroSalon', () => {
     expect(salon.atencionDe(15)).toBeUndefined();
   });
 
+  it('salir de un pedido para llevar vacío lo quita del listado sin afectar mesas', () => {
+    const llevar = { ...atencionApi(), tipo: 'PARA_LLEVAR', mesa: null };
+    cargar([llevar], 'DISPONIBLE');
+    const mesas = salon.mesas();
+    salon.salirDeMesa(15).subscribe((permitir) => expect(permitir).toBe(true));
+    expect(salon.atencionDe(15)).toBeDefined();
+    http.expectOne(`${base}/atenciones/15/salida`).flush({ ...llevar, estado: 'CERRADA' });
+    expect(salon.atencionDe(15)).toBeUndefined();
+    expect(salon.mesas()).toEqual(mesas);
+  });
+
+  it('conserva para llevar si contiene productos en borrador', () => {
+    cargar([{ ...atencionApi([pedidoApi()]), tipo: 'PARA_LLEVAR', mesa: null }], 'DISPONIBLE');
+    salon.salirDeMesa(15).subscribe((permitir) => expect(permitir).toBe(true));
+    http.expectNone(`${base}/atenciones/15/salida`);
+    expect(salon.atencionDe(15)?.paraLlevar).toBe(true);
+    expect(salon.lineasDe(15)).toHaveLength(1);
+  });
+
+  it('quitar todos los productos para llevar espera el guardado antes de cerrar', () => {
+    const llevar = { ...atencionApi(), tipo: 'PARA_LLEVAR', mesa: null };
+    cargar([{ ...llevar, pedidos: [pedidoApi()] }], 'DISPONIBLE');
+    salon.anular(salon.lineasDe(15)[0].id);
+    const quitar = http.expectOne(`${base}/pedidos/1`);
+    salon.salirDeMesa(15).subscribe((permitir) => expect(permitir).toBe(true));
+    http.expectNone(`${base}/atenciones/15/salida`);
+    quitar.flush({ ...pedidoApi(), detalles: [] });
+    http.expectOne(`${base}/atenciones/15/salida`).flush({ ...llevar, estado: 'CERRADA' });
+    expect(salon.atencionDe(15)).toBeUndefined();
+  });
+
+  it('cierra para llevar al salir con todos sus platos anulados antes de preparar', () => {
+    const cancelado = {
+      ...pedidoApi(1, 'ENVIADO_COCINA'),
+      detalles: [{ ...pedidoApi().detalles[0], estadoItem: 'CANCELADO' }],
+    };
+    cargar([{ ...atencionApi([cancelado]), tipo: 'PARA_LLEVAR', mesa: null }], 'DISPONIBLE');
+    salon.salirDeMesa(15).subscribe((permitir) => expect(permitir).toBe(true));
+    http.expectOne(`${base}/atenciones/15/salida`).flush({ ...atencionApi([cancelado]), estado: 'CERRADA' });
+    expect(salon.atencionDe(15)).toBeUndefined();
+  });
+
   it('quitar todo y salir espera el último guardado antes de liberar', () => {
     cargar([atencionApi([pedidoApi()])]);
     salon.anular(salon.lineasDe(15)[0].id);
@@ -265,16 +320,45 @@ describe('MeseroSalon', () => {
     expect(salon.mesas()[0].estado).toBe('OCUPADA');
   });
 
-  it('salir conserva ocupada una mesa que tuvo envíos incluso con todas sus líneas canceladas', () => {
+  it('al anular todos los enviados libera la mesa según confirmación del servidor', () => {
     const cancelado = {
       ...pedidoApi(1, 'ENVIADO_COCINA'),
       detalles: [{ ...pedidoApi().detalles[0], estadoItem: 'CANCELADO' }],
     };
     cargar([atencionApi([cancelado])]);
     salon.salirDeMesa(15).subscribe((permitir) => expect(permitir).toBe(true));
-    http.expectNone(`${base}/atenciones/15/salida`);
+    http.expectOne(`${base}/atenciones/15/salida`).flush({ ...atencionApi([cancelado]), estado: 'CERRADA' });
     expect(salon.totalDe(15)).toBe(0);
-    expect(salon.mesas()[0].estado).toBe('OCUPADA');
+    expect(salon.mesas()[0].estado).toBe('LIBRE');
+  });
+
+  it('recibe En preparación y oculta la anulación directa sin perder el pedido', () => {
+    cargar([atencionApi([pedidoApi(1, 'ENVIADO_COCINA')])]);
+    cambios.next();
+    http.expectOne(`${base}/atenciones`).flush([atencionApi([pedidoApi(1, 'EN_PREPARACION')])]);
+    http.expectOne(`${base}/mesas`).flush([mesaApi('OCUPADA')]);
+    expect(salon.lineasDe(15)[0].estado).toBe('EN_PREPARACION');
+    salon.anular(salon.lineasDe(15)[0].id);
+    http.expectNone(`${base}/pedidos/1/detalles/1/cancelacion`);
+    expect(salon.aviso()).toContain('no se puede anular');
+  });
+
+  it('actualización de cocina espera los guardados y avisa un plato listo una sola vez', () => {
+    cargar([atencionApi([pedidoApi(1, 'ENVIADO_COCINA')])]);
+    salon.agregarPlato(15, lomo, 'Ejecutivo');
+    const guardar = http.expectOne(`${base}/atenciones/15/pedidos`);
+    cambios.next();
+    http.expectNone(`${base}/atenciones`);
+    guardar.flush(pedidoApi(2));
+    const preparado = { ...pedidoApi(1, 'PREPARADO'), detalles: [{ ...pedidoApi().detalles[0], estadoCocina: 'PREPARADO' }] };
+    http.expectOne(`${base}/atenciones`).flush([atencionApi([preparado, pedidoApi(2)])]);
+    http.expectOne(`${base}/mesas`).flush([mesaApi('OCUPADA')]);
+    expect(salon.lineasDe(15).some(l => l.estado === 'BORRADOR')).toBe(true);
+    expect(TestBed.inject(MeseroAlertas).lista()).toHaveLength(1);
+    cambios.next();
+    http.expectOne(`${base}/atenciones`).flush([atencionApi([preparado, pedidoApi(2)])]);
+    http.expectOne(`${base}/mesas`).flush([mesaApi('OCUPADA')]);
+    expect(TestBed.inject(MeseroAlertas).lista()).toHaveLength(1);
   });
 
   it('no libera si otro dispositivo agregó productos antes de comprobar la salida', () => {

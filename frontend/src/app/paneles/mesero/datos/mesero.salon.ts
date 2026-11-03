@@ -1,4 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { PedidosTiempoReal } from '../../../pedidos/pedidos-tiempo-real';
+import { MeseroAlertas } from './mesero.alertas';
 import {
   Observable,
   ReplaySubject,
@@ -25,7 +28,7 @@ import {
 import { TurnosService } from '../../../turnos/turnos.service';
 import { ZonasService } from '../../../zonas/zonas.service';
 import { CartaDia, MesaDemo } from '../../supervision/datos/supervision.models';
-import { ETIQUETA_CATEGORIA, esSinEntrada, precioMenuCriollo } from './mesero.carta';
+import { ETIQUETA_CATEGORIA, esSinEntrada, precioMenuCriollo, precioMenuEjecutivo } from './mesero.carta';
 import {
   AtencionSalon,
   EstadoMesaSalon,
@@ -45,6 +48,8 @@ export class MeseroSalon {
   private readonly atencionesApi = inject(AtencionesService);
   private readonly cartasApi = inject(CartasService);
   private readonly turnos = inject(TurnosService);
+  private readonly tiempoReal = inject(PedidosTiempoReal);
+  private readonly alertas = inject(MeseroAlertas);
 
   private secuencia = 1;
   private cargado = false;
@@ -59,6 +64,27 @@ export class MeseroSalon {
 
   constructor() {
     this.cola.pipe(concatMap((operacion) => operacion())).subscribe();
+    this.tiempoReal.cambios.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (!this.cargado) return;
+      // Comparte la cola de escritura: nunca pisa una edición en vuelo con una lectura anterior.
+      this.cola.next(() => forkJoin({ atenciones: this.atencionesApi.listar(), mesas: this.zonasApi.cargarMesas() }).pipe(
+        tap(({ atenciones, mesas }) => {
+          const anteriores = new Map(this.lineas().map((l) => [l.id, l.estado]));
+          this.aplicarAtenciones(atenciones);
+          this.aplicarMesas(mesas);
+          for (const linea of this.lineas()) {
+            if (linea.estado === 'PREPARADO' && anteriores.get(linea.id) !== 'PREPARADO') {
+              const atencion = this.atencionDe(linea.atencionId);
+              this.alertas.platoListo(linea.id, linea.nombre, atencion?.etiqueta ?? '', atencion?.cliente);
+            }
+          }
+        }),
+        catchError((error) => {
+          this.avisar(mensajeDeError(error, 'No se pudo actualizar el estado de cocina'));
+          return of(null);
+        }),
+      ));
+    });
   }
 
   readonly zonaId = signal<number | null>(leerZona());
@@ -106,6 +132,7 @@ export class MeseroSalon {
         this.carta.set(carta);
         this.asegurarZona();
         this.cargado = true;
+        this.tiempoReal.activar();
       }),
       map(() => undefined),
     );
@@ -244,12 +271,16 @@ export class MeseroSalon {
       this.avisar(`${plato.nombre} está agotado`);
       return;
     }
+    const precio =
+      etiqueta === ETIQUETA_CATEGORIA.ejecutivo
+        ? precioMenuEjecutivo(this.carta()) || plato.precio
+        : plato.precio;
     this.agregar(atencionId, {
       productoId: plato.id,
       entradaProductoId: null,
       nombre: plato.nombre,
       detalle: etiqueta,
-      precio: plato.precio,
+      precio,
     });
   }
 
@@ -321,6 +352,10 @@ export class MeseroSalon {
         switchMap((pedido) => this.atencionesApi.enviar(pedido.id)),
         tap((pedido) => {
           this.borradores.delete(atencionId);
+          const atencion = this.atencionDe(atencionId);
+          if (atencion && atencion.envioCocinaEn == null) {
+            this.patchAtencion(atencionId, { envioCocinaEn: instanteUtc(pedido.fechaEnvio) });
+          }
           this.lineas.update((lista) => [
             ...lista.filter((l) => !(l.atencionId === atencionId && l.estado === 'BORRADOR')),
             ...lineasDePedido(atencionId, pedido),
@@ -351,7 +386,7 @@ export class MeseroSalon {
     if (pendiente) return pendiente;
     const atencion = this.atencionDe(atencionId);
     // Con productos locales se conserva la atención aunque aún se estén guardando.
-    if (!atencion || atencion.paraLlevar || this.lineasDe(atencionId).length > 0) {
+    if (!atencion || this.lineasDe(atencionId).some((l) => l.estado !== 'ANULADO')) {
       return of(true);
     }
 
@@ -377,7 +412,7 @@ export class MeseroSalon {
         map(() => true),
         catchError((error) => {
           this.avisar(
-            mensajeDeError(error, 'No se pudo comprobar la salida de la mesa. Reintenta'),
+            mensajeDeError(error, 'No se pudo comprobar la salida del pedido. Reintenta'),
           );
           return of(false);
         }),
@@ -401,8 +436,8 @@ export class MeseroSalon {
       this.persistirBorrador(linea.atencionId);
       return 'quitado';
     }
-    if (linea.estado === 'PREPARADO') {
-      this.avisar('El plato ya está preparado; requiere autorización de supervisión');
+    if (linea.estado === 'PREPARADO' || linea.estado === 'EN_PREPARACION') {
+      this.avisar('El pedido ya está en preparación o listo y no se puede anular');
       return null;
     }
     if (linea.pedidoId != null) {
@@ -684,6 +719,10 @@ function mapearAtencion(api: AtencionApi, comensalActivo = 1): AtencionSalon {
     cliente,
     codigo: api.codigoVisual,
     abiertaEn: Date.parse(api.horaInicio) || Date.now(),
+    envioCocinaEn: api.primerEnvioEn ?? (api.pedidos ?? []).reduce<number | null>((primero, pedido) => {
+      const enviado = instanteUtc(pedido.fechaEnvio);
+      return enviado == null ? primero : primero == null ? enviado : Math.min(primero, enviado);
+    }, null),
     comensales: api.cantidadComensales ?? 1,
     comensalActivo: comensalActivo ?? 1,
     meseroResponsable: api.meseroResponsable ?? '',
@@ -692,6 +731,12 @@ function mapearAtencion(api: AtencionApi, comensalActivo = 1): AtencionSalon {
 
 function lineasEnviadasDe(atencion: AtencionApi): LineaPedido[] {
   return (atencion.pedidos ?? []).flatMap((pedido) => lineasDePedido(atencion.atencionId, pedido));
+}
+
+function instanteUtc(fecha: string | null | undefined): number | null {
+  if (!fecha) return null;
+  const instante = Date.parse(/(?:Z|[+-]\d{2}:\d{2})$/.test(fecha) ? fecha : `${fecha}Z`);
+  return Number.isFinite(instante) ? instante : null;
 }
 
 function lineasDePedido(atencionId: number, pedido: PedidoApi): LineaPedido[] {
@@ -721,6 +766,7 @@ function lineasDePedido(atencionId: number, pedido: PedidoApi): LineaPedido[] {
         cantidad: detalle.cantidad,
         observacion: detalle.observacion ?? '',
         estado: estadoLineaDe(pedido.estado, detalle),
+        pedidoConfirmado: pedido.estado === 'PREPARADO',
       } satisfies LineaPedido;
     });
 }
@@ -735,6 +781,7 @@ function estadoLineaDe(estadoPedido: string, detalle: PedidoDetalleApi): LineaPe
   if (estadoPedido === 'BORRADOR') {
     return 'BORRADOR';
   }
+  if (estadoPedido === 'EN_PREPARACION' || detalle.estadoCocina === 'EN_PREPARACION') return 'EN_PREPARACION';
   return 'EN_COCINA';
 }
 

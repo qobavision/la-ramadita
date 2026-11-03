@@ -155,14 +155,23 @@
 
 .ms-pedidos {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
+
+  > li {
+    min-width: 0;
+  }
 }
 
 .ms-ficha {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
   gap: 6px;
   width: 100%;
   padding: 10px 12px;
@@ -171,6 +180,12 @@
   background: #fff;
   text-align: left;
   color: inherit;
+}
+
+.ms-ficha__tope,
+.ms-ficha__cuerpo,
+.ms-ficha__estados {
+  min-width: 0;
 }
 
 .ms-ficha__tope {
@@ -240,6 +255,18 @@
 .ms-chip--cocina {
   background: #fffbeb;
   color: #d97706;
+}
+
+.ms-chip--sin-enviar {
+  background: #ffe4e6;
+  color: #e11d48;
+}
+
+.ms-chip--sin-enviar,
+.ms-mesa__estado {
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
 }
 
 .ms-chip--listo {
@@ -372,6 +399,17 @@
   }
 }
 
+.ms-kpi__card--rojo {
+  background: #fff1f2;
+  border-color: #fecdd3;
+  color: #881337;
+
+  .ms-kpi__icono {
+    background: #ffe4e6;
+    color: #e11d48;
+  }
+}
+
 .ms-pisos {
   display: flex;
   gap: 8px;
@@ -490,8 +528,6 @@
 
 .ms-mesa__estado {
   margin-top: 2px;
-  font-size: 10px;
-  font-weight: 700;
   color: #94a3b8;
 }
 
@@ -891,7 +927,7 @@ app-mesero-globo {
 .ms-lista__nombre {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 16px;
   min-width: 0;
 }
 
@@ -1521,20 +1557,12 @@ app-mesero-globo {
 .ms-item__estado {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   padding: 3px 8px;
   border-radius: 6px;
   background: #fffbeb;
   color: #d97706;
   font-size: 10px;
   font-weight: 800;
-
-  i {
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: currentColor;
-  }
 }
 
 .ms-item--cocina .ms-item__estado {
@@ -1824,6 +1852,19 @@ app-mesero-globo {
   .ms-pedidos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
+  }
+
+  .ms-ficha {
+    gap: 8px;
+    padding: 14px 16px;
+  }
+
+  .ms-ficha__tope strong {
+    font-size: 16px;
+  }
+
+  .ms-ficha__cuerpo p {
+    font-size: 13px;
   }
 
   .ms-rejilla {

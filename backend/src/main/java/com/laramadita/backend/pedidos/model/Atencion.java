@@ -4,6 +4,7 @@ import com.laramadita.backend.shared.error.ReglaNegocioException;
 import com.laramadita.backend.turnos.model.Turno;
 import com.laramadita.backend.usuarios.model.Usuario;
 import com.laramadita.backend.zonas.model.Mesa;
+import com.laramadita.backend.zonas.model.Zona;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -35,6 +36,10 @@ public class Atencion {
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "mesa_id")
 	private Mesa mesa;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "zona_despacho_id")
+	private Zona zonaDespacho;
 
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "turno_id", nullable = false)
@@ -115,13 +120,59 @@ public class Atencion {
 		return fechaFin == null && estado.abierta();
 	}
 
+	public void sincronizarCobro(List<Pedido> pedidos) {
+		if (!estaAbierta()) {
+			return;
+		}
+		boolean cocinaPendiente = pedidos.stream()
+				.filter(p -> p.getFechaEnvio() != null)
+				.anyMatch(p -> (p.getEstado() == EstadoPedido.ENVIADO_COCINA || p.getEstado() == EstadoPedido.EN_PREPARACION)
+						&& p.getDetalles().stream().anyMatch(d -> d.getEstadoItem() == EstadoItemPedido.ACTIVO));
+		if (cocinaPendiente) {
+			reanudarServicio();
+			return;
+		}
+		boolean hayConsumoListo = pedidos.stream()
+				.anyMatch(p -> p.getEstado() == EstadoPedido.PREPARADO
+						&& p.getDetalles().stream().anyMatch(d -> d.getEstadoItem() == EstadoItemPedido.ACTIVO));
+		if (hayConsumoListo) {
+			marcarPorCobrar();
+		}
+	}
+
+	private void reanudarServicio() {
+		if (estado != EstadoAtencion.PENDIENTE_PAGO) {
+			return;
+		}
+		estado = EstadoAtencion.ABIERTA;
+		if (mesa != null) {
+			mesa.reanudarServicio();
+		}
+	}
+
+	private void marcarPorCobrar() {
+		estado = EstadoAtencion.PENDIENTE_PAGO;
+		if (mesa != null) {
+			mesa.marcarPorCobrar();
+		}
+	}
+
+	public void afiliarDespacho(Zona zona) {
+		if (mesa != null || zonaDespacho != null || zona == null || !zona.isActivo()) {
+			return;
+		}
+		this.zonaDespacho = zona;
+	}
+
 	public void cerrarSinConsumo() {
-		if (tipo != TipoAtencion.MESA || mesa == null || estado != EstadoAtencion.ABIERTA) {
-			throw new ReglaNegocioException("Solo se puede liberar una atención de mesa abierta sin consumo");
+		if (!estaAbierta() || estado != EstadoAtencion.ABIERTA || (tipo == TipoAtencion.MESA && mesa == null)) {
+			throw new ReglaNegocioException("Solo se puede cerrar una atención abierta sin consumo");
 		}
 		this.estado = EstadoAtencion.CERRADA;
 		this.fechaFin = LocalDateTime.now(ZoneOffset.UTC);
-		mesa.liberar();
+		if (tipo == TipoAtencion.MESA) {
+			mesa.liberar();
+		}
 	}
 
 	public String codigoVisual() {
@@ -134,6 +185,10 @@ public class Atencion {
 
 	public Mesa getMesa() {
 		return mesa;
+	}
+
+	public Zona getZonaDespacho() {
+		return zonaDespacho;
 	}
 
 	public Turno getTurno() {

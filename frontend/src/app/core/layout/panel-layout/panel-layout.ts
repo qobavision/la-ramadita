@@ -42,6 +42,7 @@ export class PanelLayout {
   };
 
   private readonly rolesPanel: readonly Rol[] = this.ruta.snapshot.data['rolesPanel'] ?? [];
+  protected readonly mostrarAvisosMesero = this.rolesPanel.includes('MESERO');
 
   protected readonly usuario = this.auth.usuario;
 

@@ -45,7 +45,16 @@ describe('MeseroPedido en celular', () => {
       imports: [MeseroPedido],
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: '15' })) } },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            paramMap: of(convertToParamMap({ id: '15' })),
+            snapshot: {
+              paramMap: convertToParamMap({ id: '15' }),
+              queryParamMap: convertToParamMap({}),
+            },
+          },
+        },
         {
           provide: MeseroSalon,
           useValue: {
@@ -88,5 +97,19 @@ describe('MeseroPedido en celular', () => {
     fixture.detectChanges();
     expect(elemento.querySelector('.ms-item__boton--peligro')).toBeNull();
     expect(elemento.textContent).toContain('Listo');
+  });
+
+  it('retira Anular y muestra En preparación cuando cocina inicia el envío', () => {
+    const fixture = TestBed.createComponent(MeseroPedido);
+    fixture.detectChanges();
+    const elemento: HTMLElement = fixture.nativeElement;
+    elemento.querySelector<HTMLButtonElement>('.ms-barra__cuenta')!.click();
+    fixture.detectChanges();
+    expect(elemento.querySelector('.ms-item__boton--peligro')).not.toBeNull();
+    lineas.update((items) => items.map((l) => ({ ...l, estado: 'EN_PREPARACION' })));
+    fixture.detectChanges();
+    expect(elemento.querySelector('.ms-item__boton--peligro')).toBeNull();
+    expect(elemento.textContent).toContain('En preparación');
+    expect(anular).not.toHaveBeenCalled();
   });
 });

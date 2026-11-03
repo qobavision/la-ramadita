@@ -366,7 +366,7 @@ Ejemplos:
 
 \- aviso al mesero;
 
-\- cambio de estado de mesa;
+\- cambio de estado de mesa (Ocupada, Esperando pedido, Por cobrar);
 
 \- actualización de pedidos pendientes de cobro.
 

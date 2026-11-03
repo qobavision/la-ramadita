@@ -2,5 +2,7 @@ package com.laramadita.backend.pedidos.model;
 
 public enum TipoEventoPedido {
 	MODIFICACION,
-	CANCELACION
+	CANCELACION,
+	INICIO_PREPARACION,
+	PREPARACION
 }

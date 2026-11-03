@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { Icono } from '../../../shared/ui/icono/icono';
 import { TurnosService } from '../../../turnos/turnos.service';
@@ -53,7 +60,7 @@ export class MeseroPedidos {
           atencion,
           titulo: tituloDe(atencion, mesa),
           codigo: atencion.codigo,
-          tiempo: minutosPedido(atencion.abiertaEn, ahora),
+          tiempo: atencion.envioCocinaEn != null ? minutosPedido(atencion.envioCocinaEn, ahora) : 'Sin enviar',
           resumen: resumenProductos(lineas) || 'Sin productos',
           total: totalDe(lineas),
           estado,
@@ -62,8 +69,12 @@ export class MeseroPedidos {
       });
   });
 
-  protected readonly cantidadMesas = computed(() => this.todas().filter((f) => !f.atencion.paraLlevar).length);
-  protected readonly cantidadLlevar = computed(() => this.todas().filter((f) => f.atencion.paraLlevar).length);
+  protected readonly cantidadMesas = computed(
+    () => this.todas().filter((f) => !f.atencion.paraLlevar).length,
+  );
+  protected readonly cantidadLlevar = computed(
+    () => this.todas().filter((f) => f.atencion.paraLlevar).length,
+  );
   protected readonly filas = computed(() => {
     const filtro = this.filtro();
     const q = normalizarBusqueda(this.busqueda());
@@ -84,7 +95,9 @@ export class MeseroPedidos {
   });
 
   constructor() {
-    this.salon.cargar().subscribe({ error: () => this.salon.avisar('No se pudieron cargar los pedidos') });
+    this.salon
+      .cargar()
+      .subscribe({ error: () => this.salon.avisar('No se pudieron cargar los pedidos') });
     const tick = window.setInterval(() => this.ahora.set(Date.now()), 30_000);
     inject(DestroyRef).onDestroy(() => window.clearInterval(tick));
   }
@@ -99,18 +112,25 @@ export class MeseroPedidos {
 
   protected abrirNuevo(): void {
     this.salon.nuevoLlevar().subscribe({
-      next: (atencion) => void this.router.navigateByUrl(`/mesero/llevar/${atencion.id}`),
+      next: (atencion) =>
+        void this.router.navigate(['/mesero/llevar', atencion.id], {
+          queryParams: { origen: 'pedidos' },
+        }),
       error: () => this.salon.avisar('No se pudo crear el pedido para llevar'),
     });
   }
 
   protected abrir(atencion: AtencionSalon): void {
     if (atencion.paraLlevar) {
-      void this.router.navigateByUrl(`/mesero/llevar/${atencion.id}`);
+      void this.router.navigate(['/mesero/llevar', atencion.id], {
+        queryParams: { origen: 'pedidos' },
+      });
       return;
     }
     if (atencion.mesaId != null) {
-      void this.router.navigateByUrl(`/mesero/mesa/${atencion.mesaId}`);
+      void this.router.navigate(['/mesero/mesa', atencion.mesaId], {
+        queryParams: { origen: 'pedidos' },
+      });
     }
   }
 }

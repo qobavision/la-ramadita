@@ -2,7 +2,7 @@
 
 Fuente de verdad para rediseñar paneles. El referente aprobado es el **panel Mesero** (sidebar navy, contenido slate, acento azul). No copiar pantallas ajenas ni inventar módulos.
 
-Cocina (M08) y Caja (M09/M10) todavía muestran estructura de ejemplo: al implementarlas, usar este documento. No rellenarlas con datos ficticios.
+Cocina (M08) usa pedidos reales. Vista normal: paleta Mesero, KPI de cuatro tarjetas, comandas ~430 px, botones Iniciar / Pedido terminado en rojo y naranja suaves, notas moradas. Pantalla completa: monitor navy `#1a2744`, tres indicadores (sin Total), tarjetas 4×2, botones fuertes. Caja (M09/M10) mantiene el armazón vacío.
 
 ## Dónde aplica
 
@@ -103,16 +103,18 @@ Hojas del mesero (pedido, ticket) en móvil: panel inferior redondeado; en deskt
 | Mesero (M06/M07) | APIs reales. Sin alertas de muestra. Mesas ocupadas = atenciones abiertas en SQL. |
 | Admin empleados/usuarios/accesos | APIs reales. Dashboard sin cifras inventadas. |
 | Supervisor zonas, carta, compras, inventario, turnos | APIs reales. Inicio: cajas/cocina de monitoreo vacíos hasta M08/M09. |
-| Cocina, Caja | Aún no implementados: UI de armazón, **no** rellenar con pedidos/cobros ficticios al rediseñar. |
+| Cocina | API y WebSocket reales. Zonas en píldoras, combo de estados, una pestaña Cocina. |
+| Caja | Aún no implementada: solo armazón vacío, sin cobros ficticios. |
 
 ## Prompt corto para un agente
 
-> Rediseña esta pantalla con `docs/manuales/sistema-visual.md`. Sidebar y tokens ya están en `PanelLayout` y `.panel`. Usa `#f8fafc`, tarjetas blancas, primario `#2563eb`, diálogos `app-dialogo`, tablas `app-tabla-listado`. No inventes módulos ni datos. Cocina/Caja: solo armazón vacío hasta su API. No cambies migraciones Flyway ni pongas credenciales.
+> Rediseña esta pantalla con `docs/manuales/sistema-visual.md`. Sidebar y tokens ya están en `PanelLayout` y `.panel`. Usa `#f8fafc`, tarjetas blancas, primario `#2563eb`, diálogos `app-dialogo`, tablas `app-tabla-listado`. No inventes módulos. Cocina está conectada a la API. Caja conserva el armazón vacío. No cambies migraciones Flyway ni pongas credenciales.
 
 ## Archivos ancla
 
 - Tokens de panel: `frontend/src/styles/_paneles.scss` (bloque `.panel`)
 - Sidebar: `frontend/src/app/core/layout/panel-layout/`
 - Mesero: `frontend/src/styles/_mesero.scss`
+- Cocina: `frontend/src/styles/_cocina.scss`
 - Diálogos y tablas: `frontend/src/styles/_datos.scss`
 - Login (naranja): `frontend/src/styles.scss` `:root`

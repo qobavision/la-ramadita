@@ -19,6 +19,7 @@ import com.laramadita.backend.pedidos.repository.PedidoRepository;
 import com.laramadita.backend.productos.model.AmbitoCarta;
 import com.laramadita.backend.productos.model.Carta;
 import com.laramadita.backend.productos.model.CartaDetalle;
+import com.laramadita.backend.productos.model.CategoriaProducto;
 import com.laramadita.backend.productos.model.EstadoProductoCarta;
 import com.laramadita.backend.productos.model.SeccionCarta;
 import com.laramadita.backend.productos.repository.CartaRepository;
@@ -37,8 +38,13 @@ import com.laramadita.backend.zonas.repository.MesaRepository;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.context.ApplicationEventPublisher;
+import com.laramadita.backend.pedidos.tiemporeal.PedidosActualizados;
+import com.laramadita.backend.pedidos.model.EstadoItemPedido;
+import com.laramadita.backend.pedidos.model.EstadoCocinaItem;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -58,6 +64,7 @@ public class PedidoService {
 	private final UsuarioRepository usuarios;
 	private final CartaRepository cartas;
 	private final PedidoHistorialRepository historial;
+	private final ApplicationEventPublisher eventos;
 
 	public PedidoService(
 			AtencionRepository atenciones,
@@ -66,7 +73,7 @@ public class PedidoService {
 			TurnoRepository turnos,
 			UsuarioRepository usuarios,
 			CartaRepository cartas,
-			PedidoHistorialRepository historial) {
+			PedidoHistorialRepository historial, ApplicationEventPublisher eventos) {
 		this.atenciones = atenciones;
 		this.pedidos = pedidos;
 		this.mesas = mesas;
@@ -74,6 +81,7 @@ public class PedidoService {
 		this.usuarios = usuarios;
 		this.cartas = cartas;
 		this.historial = historial;
+		this.eventos = eventos;
 	}
 
 	public AtencionResponse crearAtencion(AtencionRequest request, String username) {
@@ -93,6 +101,7 @@ public class PedidoService {
 			mesa.ocupar();
 		}
 		try {
+			eventos.publishEvent(new PedidosActualizados());
 			return responder(atenciones.save(atencion));
 		} catch (DataIntegrityViolationException e) {
 			throw new ConflictoException("La mesa ya tiene una atención abierta");
@@ -127,24 +136,28 @@ public class PedidoService {
 		if (request.cantidadComensales() != null) {
 			atencion.cambiarComensales(request.cantidadComensales());
 		}
+		eventos.publishEvent(new PedidosActualizados());
 		return responder(atencion);
 	}
 
-	/** Salida normal: solo cierra si nunca hubo envíos y no queda ningún producto. */
+	/** Salida sin consumo: borradores vacíos y envíos anulados antes de empezar a preparar. */
 	public AtencionResponse salirDeMesa(Integer id, String username) {
 		Atencion atencion = atenciones.findLockedById(id)
 				.orElseThrow(() -> new RecursoNoEncontradoException("No se encontró la atención"));
 		exigirAcceso(atencion, exigirUsuario(username));
 		// Una salida repetida no debe liberar una mesa que ya tenga otra atención.
-		if (!atencion.estaAbierta() || atencion.getEstado() != EstadoAtencion.ABIERTA
-				|| atencion.getTipo() != TipoAtencion.MESA) {
+		if (!atencion.estaAbierta() || atencion.getEstado() != EstadoAtencion.ABIERTA) {
 			return responder(atencion);
 		}
 		List<Pedido> existentes = pedidos.findByAtencion_IdOrderByFechaCreacionAsc(id);
-		boolean sinConsumo = existentes.stream().allMatch(p -> p.getEstado() == EstadoPedido.BORRADOR
-				&& p.getFechaEnvio() == null && p.getDetalles().isEmpty());
+		boolean sinConsumo = existentes.stream().allMatch(p -> p.getFechaInicioPreparacion() == null
+				&& (p.getEstado() == EstadoPedido.BORRADOR && p.getFechaEnvio() == null && p.getDetalles().isEmpty()
+				|| (p.getEstado() == EstadoPedido.ENVIADO_COCINA || p.getEstado() == EstadoPedido.CANCELADO)
+				&& p.getDetalles().stream().allMatch(d -> d.getEstadoItem() == EstadoItemPedido.CANCELADO
+						&& d.getEstadoCocina() == EstadoCocinaItem.PENDIENTE)));
 		if (sinConsumo) {
 			atencion.cerrarSinConsumo();
+			eventos.publishEvent(new PedidosActualizados());
 		}
 		return responder(atencion);
 	}
@@ -158,7 +171,11 @@ public class PedidoService {
 		if (request.enviar()) {
 			pedido.enviarACocina();
 		}
-		return PedidoResponse.de(pedidos.saveAndFlush(pedido));
+		pedidos.saveAndFlush(pedido);
+		if (request.enviar()) incorporarAdicionalEnProceso(pedido, usuario);
+		if (request.enviar()) sincronizarCobro(pedido.getAtencion());
+		eventos.publishEvent(new PedidosActualizados());
+		return PedidoResponse.de(pedido);
 	}
 
 	public PedidoResponse actualizarBorrador(Integer pedidoId, PedidoRequest request, String username) {
@@ -167,7 +184,11 @@ public class PedidoService {
 		if (request.enviar()) {
 			pedido.enviarACocina();
 		}
-		return PedidoResponse.de(pedidos.saveAndFlush(pedido));
+		pedidos.saveAndFlush(pedido);
+		if (request.enviar()) incorporarAdicionalEnProceso(pedido, exigirUsuario(username));
+		if (request.enviar()) sincronizarCobro(pedido.getAtencion());
+		eventos.publishEvent(new PedidosActualizados());
+		return PedidoResponse.de(pedido);
 	}
 
 	public PedidoResponse enviar(Integer pedidoId, String username) {
@@ -178,13 +199,18 @@ public class PedidoService {
 			pedido.getDetalles().forEach(d -> exigirEnCarta(carta, d.getProducto().getId()));
 		}
 		pedido.enviarACocina();
+		incorporarAdicionalEnProceso(pedido, exigirUsuario(username));
+		sincronizarCobro(pedido.getAtencion());
+		eventos.publishEvent(new PedidosActualizados());
 		return PedidoResponse.de(pedido);
 	}
 
 	public PedidoResponse cancelarLinea(Integer pedidoId, Integer detalleId, String motivo, String username) {
 		Pedido pedido = pedidoParaEscritura(pedidoId, username);
 		if (pedido.getEstado() != EstadoPedido.ENVIADO_COCINA) {
-			throw new ConflictoException("Solo se pueden cancelar líneas de pedidos enviados");
+			throw new ConflictoException(pedido.getEstado() == EstadoPedido.EN_PREPARACION || pedido.getEstado() == EstadoPedido.PREPARADO
+					? "El pedido ya está en preparación o listo y no se puede anular"
+					: "Solo se pueden cancelar líneas de pedidos pendientes de preparación");
 		}
 		PedidoDetalle detalle = pedido.getDetalles().stream().filter(d -> Objects.equals(d.getId(), detalleId))
 				.findFirst().orElseThrow(() -> new RecursoNoEncontradoException("No se encontró la línea en el pedido"));
@@ -197,7 +223,25 @@ public class PedidoService {
 			historial.save(PedidoHistorial.cancelacion(linea, usuario, motivo));
 			linea.cancelar();
 		}
+		pedido.cancelarSiEstaVacio();
+		eventos.publishEvent(new PedidosActualizados());
 		return PedidoResponse.de(pedido);
+	}
+
+	private void sincronizarCobro(Atencion atencion) {
+		atencion.sincronizarCobro(pedidos.findByAtencion_IdOrderByFechaCreacionAsc(atencion.getId()));
+	}
+
+	private void incorporarAdicionalEnProceso(Pedido pedido, Usuario autorEnvio) {
+		Integer cocinero = pedidos.findByAtencion_IdOrderByFechaCreacionAsc(pedido.getAtencion().getId()).stream()
+				.filter(p -> p.getEstado() == EstadoPedido.EN_PREPARACION)
+				.map(Pedido::getIniciadoPorUsuarioId).filter(Objects::nonNull).findFirst().orElse(null);
+		if (cocinero == null) return;
+		pedido.iniciarPreparacion(cocinero);
+		for (PedidoDetalle detalle : pedido.getDetalles()) {
+			historial.save(PedidoHistorial.cocina(detalle, autorEnvio, EstadoCocinaItem.EN_PREPARACION));
+			detalle.iniciarPreparacion();
+		}
 	}
 
 	private void reemplazarBorrador(Pedido pedido, PedidoRequest request) {
@@ -291,7 +335,24 @@ public class PedidoService {
 					.map(CartaDetalle::precioEfectivo)
 					.orElseGet(oferta::precioEfectivo);
 		}
+		if (oferta.getSeccion() == SeccionCarta.MENU_EJECUTIVO && !esFilaPrecioMenu(oferta)) {
+			return carta.getDetalles().stream()
+					.filter(d -> d.getSeccion() == SeccionCarta.MENU_EJECUTIVO)
+					.filter(d -> d.getEstado() == EstadoProductoCarta.DISPONIBLE)
+					.filter(PedidoService::esFilaPrecioMenu)
+					.findFirst()
+					.map(CartaDetalle::precioEfectivo)
+					.orElseGet(oferta::precioEfectivo);
+		}
 		return oferta.precioEfectivo();
+	}
+
+	private static boolean esFilaPrecioMenu(CartaDetalle detalle) {
+		if (detalle.getProducto().getCategoria() == CategoriaProducto.MENU) {
+			return true;
+		}
+		String nombre = detalle.getProducto().getNombre().trim().toLowerCase(Locale.forLanguageTag("es"));
+		return nombre.equals("menú ejecutivo") || nombre.equals("menu ejecutivo");
 	}
 
 	private CartaDetalle exigirEnCarta(Carta carta, Integer productoId) {

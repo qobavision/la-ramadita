@@ -25,13 +25,22 @@ export const ETIQUETA_CATEGORIA: Record<CategoriaMesero, string> = {
 
 const SECCIONES: Record<CategoriaMesero, readonly SeccionCarta[]> = {
   criollo: ['MENU_CRIOLLO_SEGUNDO'],
-  ejecutivo: ['MENU_EJECUTIVO', 'BRASA', 'CHIFA', 'COMBO'],
+  ejecutivo: ['MENU_EJECUTIVO'],
   marino: ['A_LA_CARTA'],
   bebidas: ['BEBIDA', 'EXTRA', 'POSTRE', 'OTRO'],
 };
 
 export function esSinEntrada(plato: Pick<PlatoCarta, 'id'>): boolean {
   return plato.id === ID_SIN_ENTRADA;
+}
+
+/** Fila de precio del combo, no un plato que el mesero pueda pedir. */
+export function esPrecioDeMenu(detalle: Pick<DetalleCarta, 'seccion' | 'nombre'>): boolean {
+  if (detalle.seccion === 'MENU_CRIOLLO') {
+    return true;
+  }
+  const nombre = detalle.nombre.trim().toLocaleLowerCase('es');
+  return nombre === 'menú ejecutivo' || nombre === 'menu ejecutivo' || nombre === 'menú criollo' || nombre === 'menu criollo';
 }
 
 export function detallesDe(carta: CartaDia | null, secciones: readonly SeccionCarta[]): DetalleCarta[] {
@@ -58,7 +67,9 @@ export function platosDe(carta: CartaDia | null, categoria: CategoriaMesero): Pl
   if (categoria === 'criollo') {
     return detallesDe(carta, ['MENU_CRIOLLO_SEGUNDO']).map(platoDesdeDetalle);
   }
-  return detallesDe(carta, SECCIONES[categoria]).map(platoDesdeDetalle);
+  return detallesDe(carta, SECCIONES[categoria])
+    .filter((d) => !esPrecioDeMenu(d))
+    .map(platoDesdeDetalle);
 }
 
 export function platosSeleccionables(carta: CartaDia | null, categoria: CategoriaMesero): PlatoCarta[] {
@@ -71,7 +82,9 @@ export function precioMenuCriollo(carta: CartaDia | null): number {
 }
 
 export function precioMenuEjecutivo(carta: CartaDia | null): number {
-  const menu = carta?.detalles.find((d) => d.seccion === 'MENU_EJECUTIVO' && d.estado === 'DISPONIBLE');
+  const menu = carta?.detalles.find(
+    (d) => d.seccion === 'MENU_EJECUTIVO' && d.estado === 'DISPONIBLE' && esPrecioDeMenu(d),
+  );
   return menu?.precioEfectivo ?? 0;
 }
 

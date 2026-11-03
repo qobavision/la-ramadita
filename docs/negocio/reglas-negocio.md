@@ -56,9 +56,16 @@ La mesa debe estar Disponible antes de iniciar una atención nueva.
 
 
 
-Una mesa con algún envío a cocina vuelve a estado Disponible únicamente después de que la cuenta correspondiente haya sido pagada completamente.
+Una mesa con consumo vuelve a estado Disponible después de que la cuenta correspondiente haya sido pagada completamente.
 
-Excepción sin consumo: al salir de la pantalla de pedido, la mesa se libera automáticamente si no quedan productos en la atención y nunca hubo envíos a cocina. Esto incluye quitar todos los productos de un borrador antes de salir. Si quedan productos en borrador, se conservan la atención y la mesa ocupada. Recargar, cerrar el navegador o perder conexión no libera la mesa. No hay botón de liberación en esta etapa.
+Estados visibles en el salón del Mesero (no sustituyen Disponible/Ocupada/Pendiente de pago en SQL):
+
+- Libre: mesa `DISPONIBLE`.
+- Ocupada: atención abierta sin envíos pendientes de cocina (borrador o aún sin mandar).
+- Esperando pedido: hay líneas enviadas que cocina no ha confirmado con Pedido terminado.
+- Por cobrar: cocina confirmó todos los envíos activos (`PENDIENTE_PAGO` en mesa y atención). Un envío adicional vuelve a Esperando pedido hasta el siguiente Pedido terminado. No hay botón «entregado» del mesero.
+
+Excepción sin consumo: al salir de la pantalla de pedido, la mesa se libera automáticamente si no quedan productos activos ni borradores. Incluye quitar todo del borrador o anular todos los envíos antes de iniciar preparación. Si alguna línea está pendiente, en preparación o lista, o queda un borrador con productos, la atención continúa abierta. Se conservan los envíos anulados y su historial. Recargar, cerrar el navegador o perder conexión no libera la mesa. No hay botón de liberación en esta etapa.
 
 
 
@@ -79,6 +86,10 @@ El sistema debe permitir registrar pedidos sin mesa mediante la modalidad:
 
 
 Estos pedidos deben continuar teniendo identificación propia y seguir el flujo de pedido, cocina y pago.
+
+No tienen mesa ni zona propia. En el tablero de Cocina, un para llevar Nuevo se muestra en todas las zonas configuradas. Al Iniciar preparación, se afilia a la zona del cocinero que lo tomó (`zona_despacho_id`) y deja de verse en las demás. Esa afiliación no cambia con adicionales.
+
+Al salir de un pedido para llevar sin productos activos ni borradores, se cierra automáticamente su atención y sale del listado operativo, incluidos envíos totalmente anulados antes de preparar. Se conserva el registro con fecha de cierre e historial. Si hay consumo o productos en borrador, se conserva la atención. Recargar, cerrar el navegador o perder conexión no ejecuta ese cierre.
 
 
 
@@ -290,13 +301,15 @@ Los estados principales son:
 
 
 
-\- Pendiente;
+\- Nuevo;
 
-\- Preparado.
+\- En proceso;
+
+\- Listo.
 
 
 
-El sistema no obliga a utilizar el estado intermedio `En preparación`.
+Decisión actual: una tarjeta por atención agrupa todos los envíos de la mesa o para llevar. Cocina muestra Nuevo (rojo), En proceso (anaranjado) y Listo (verde). Iniciar preparación toma solo los envíos nuevos (no los ya PREPARADO) y registra al cocinero responsable. Desde ese momento se impide la anulación directa. Iniciar y anular comparten bloqueo de atención; otro cocinero no puede tomar ni modificar una preparación ajena. ADMINISTRADOR conserva control. Cada check avisa al mesero responsable, pero la tarjeta continúa En proceso aunque todos estén marcados. En pantalla el conjunto se confirma con Pedido terminado (API `/listo`), que también prepara las líneas activas que faltan. Se conserva historial de envíos, usuario y fechas; no se preparan líneas anuladas. Platos iguales con la misma nota se agrupan en una fila. Los adicionales durante En proceso conservan cocinero y bloqueo. Tras Listo, un adicional vuelve la misma tarjeta a Nuevo para otra preparación, sin reiniciar el reloj. El tiempo parte siempre del primer envío, compartido con Mesas, y no comienza al abrir un borrador. Los cocineros eligen zonas reales (píldoras); el combo filtra Todos / Pendientes / Para llevar / Listos. Los listos se ordenan al final, el más reciente primero. No hay auto-listo de bebidas en esta etapa.
 
 
 

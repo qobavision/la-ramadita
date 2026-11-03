@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class TurnoController {
 
 	private static final String ADMIN_SUPER = "hasAnyRole('ADMINISTRADOR','SUPERVISOR')";
-	private static final String OPERATIVO = "hasAnyRole('ADMINISTRADOR','SUPERVISOR','MESERO')";
+	private static final String OPERATIVO = "hasAnyRole('ADMINISTRADOR','SUPERVISOR','MESERO','COCINA')";
 
 	private final TurnoService service;
 

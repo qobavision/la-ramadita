@@ -5,7 +5,7 @@ export type EstadoMesaSalon = 'LIBRE' | 'OCUPADA' | 'CUENTA';
 /** Cómo se pinta la mesa en el salón. */
 export type VistaMesa = 'libre' | 'ocupada' | 'esperando' | 'cuenta';
 
-export type EstadoLinea = 'BORRADOR' | 'EN_COCINA' | 'PREPARADO' | 'ANULADO';
+export type EstadoLinea = 'BORRADOR' | 'EN_COCINA' | 'EN_PREPARACION' | 'PREPARADO' | 'ANULADO';
 
 export type CategoriaMesero = 'criollo' | 'ejecutivo' | 'marino' | 'bebidas';
 
@@ -26,13 +26,14 @@ export interface AtencionSalon {
   cliente: string;
   codigo: string;
   abiertaEn: number;
+  envioCocinaEn?: number | null;
   comensales: number;
   comensalActivo: number;
   meseroResponsable: string;
 }
 
-export type EstadoCocinaPedido = 'cocina' | 'listo';
-export type EstadoListaPedido = 'sin-enviar' | 'cocina' | 'listo';
+export type EstadoCocinaPedido = 'cocina' | 'preparacion' | 'listo';
+export type EstadoListaPedido = 'sin-enviar' | EstadoCocinaPedido;
 export type TonoListaPedido = 'cocina' | 'listo';
 
 export interface LineaPedido {
@@ -48,6 +49,7 @@ export interface LineaPedido {
   cantidad: number;
   observacion: string;
   estado: EstadoLinea;
+  pedidoConfirmado?: boolean;
 }
 
 export interface PlatoCarta {
@@ -122,15 +124,17 @@ export function vistaDeMesa(mesa: Pick<MesaSalon, 'estado'>, lineas: readonly Li
   if (mesa.estado === 'LIBRE') {
     return 'libre';
   }
-  if (mesa.estado === 'CUENTA') {
-    return 'cuenta';
-  }
   const activas = lineas.filter((l) => l.estado !== 'ANULADO');
-  const faltaEntregar = activas.some((l) => l.estado !== 'PREPARADO' && l.estado !== 'BORRADOR');
+  const faltaEntregar = activas.some(
+    (l) => l.estado !== 'BORRADOR' && (l.estado !== 'PREPARADO' || l.pedidoConfirmado === false),
+  );
   if (faltaEntregar) {
     return 'esperando';
   }
-  return 'ocupada';
+  const listoCobrar =
+    mesa.estado === 'CUENTA' ||
+    activas.some((l) => l.estado === 'PREPARADO' && l.pedidoConfirmado !== false);
+  return listoCobrar ? 'cuenta' : 'ocupada';
 }
 
 export function etiquetaVistaMesa(vista: VistaMesa): string {
@@ -148,10 +152,10 @@ export function etiquetaVistaMesa(vista: VistaMesa): string {
 
 export function estadoCocinaPedido(lineas: readonly LineaPedido[]): EstadoCocinaPedido {
   const enviadas = lineas.filter((l) => l.estado !== 'ANULADO' && l.estado !== 'BORRADOR');
-  if (enviadas.length > 0 && enviadas.every((l) => l.estado === 'PREPARADO')) {
+  if (enviadas.length > 0 && enviadas.every((l) => l.estado === 'PREPARADO' && l.pedidoConfirmado !== false)) {
     return 'listo';
   }
-  return 'cocina';
+  return enviadas.some((l) => l.estado === 'EN_PREPARACION' || (l.estado === 'PREPARADO' && l.pedidoConfirmado === false)) ? 'preparacion' : 'cocina';
 }
 
 export function estadoListaPedido(lineas: readonly LineaPedido[]): EstadoListaPedido {
@@ -168,6 +172,8 @@ export function etiquetaListaPedido(estado: EstadoListaPedido): string {
       return 'Sin enviar';
     case 'cocina':
       return 'En cocina';
+    case 'preparacion':
+      return 'En preparación';
     case 'listo':
       return 'Listo';
   }
@@ -213,6 +219,8 @@ export function etiquetaEstadoLinea(estado: EstadoLinea): string {
       return 'Sin enviar';
     case 'EN_COCINA':
       return 'En cocina';
+    case 'EN_PREPARACION':
+      return 'En preparación';
     case 'PREPARADO':
       return 'Listo';
     case 'ANULADO':

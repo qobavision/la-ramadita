@@ -17,7 +17,8 @@ public record AtencionResponse(
 		String estado,
 		String meseroResponsable,
 		List<PedidoResponse> pedidos,
-		BigDecimal total) {
+		BigDecimal total,
+		Long primerEnvioEn) {
 
 	public static AtencionResponse de(Atencion atencion, List<PedidoResponse> pedidos) {
 		return new AtencionResponse(
@@ -35,7 +36,9 @@ public record AtencionResponse(
 						.flatMap(p -> p.detalles().stream())
 						.filter(d -> "ACTIVO".equals(d.estadoItem()))
 						.map(d -> d.precioUnitario().multiply(BigDecimal.valueOf(d.cantidad())))
-						.reduce(BigDecimal.ZERO, BigDecimal::add));
+						.reduce(BigDecimal.ZERO, BigDecimal::add),
+				pedidos.stream().map(PedidoResponse::fechaEnvio).filter(java.util.Objects::nonNull)
+						.min(LocalDateTime::compareTo).map(f -> f.toInstant(java.time.ZoneOffset.UTC).toEpochMilli()).orElse(null));
 	}
 
 	public static AtencionResponse de(Atencion atencion) {

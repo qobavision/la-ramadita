@@ -79,7 +79,7 @@ export class MeseroPedido {
         },
         error: () => {
           this.apertura.next(null);
-          void this.router.navigateByUrl('/mesero');
+          void this.router.navigateByUrl(this.volver());
         },
       });
   }
@@ -132,16 +132,16 @@ export class MeseroPedido {
   });
 
   protected volver(): string {
-    return this.atencion()?.paraLlevar ? '/mesero/llevar' : '/mesero';
+    const origenPedidos = this.ruta.snapshot.queryParamMap.get('origen') === 'pedidos';
+    const paraLlevar = this.ruta.snapshot.paramMap.has('id');
+    return origenPedidos || paraLlevar ? '/mesero/llevar' : '/mesero';
   }
 
-  /** El guard espera incluso si se vuelve antes de que termine de abrirse la mesa. */
+  /** Espera la apertura y comprueba la salida sin consumo de mesa o para llevar. */
   salirDeMesa(): Observable<boolean> {
     return this.apertura.pipe(
       take(1),
-      switchMap((atencion) =>
-        atencion && !atencion.paraLlevar ? this.salon.salirDeMesa(atencion.id) : of(true),
-      ),
+      switchMap((atencion) => (atencion ? this.salon.salirDeMesa(atencion.id) : of(true))),
     );
   }
 
@@ -317,11 +317,11 @@ export class MeseroPedido {
     if (this.categoria() === 'criollo') {
       const conEntrada = !this.entrada() || !esSinEntrada(this.entrada()!);
       const precio = precioMenuCriollo(carta);
-      return precio > 0 ? `Menú ${formatoSoles(precio)}` : null;
+      return precio > 0 ? formatoSoles(precio) : null;
     }
     if (this.categoria() === 'ejecutivo') {
       const precio = precioMenuEjecutivo(carta);
-      return precio > 0 ? `Menú ${formatoSoles(precio)}` : null;
+      return precio > 0 ? formatoSoles(precio) : null;
     }
     return null;
   });

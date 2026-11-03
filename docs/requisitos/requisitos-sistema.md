@@ -752,7 +752,7 @@ El sistema debe:
 
 
 
-Estados principales de mesa:
+Estados principales de mesa (SQL):
 
 
 
@@ -764,6 +764,10 @@ Estados principales de mesa:
 
 
 
+En el salón del Mesero se pintan además Esperando pedido (hay envíos sin Pedido terminado) y Por cobrar (cocina ya confirmó el conjunto).
+
+
+
 Una mesa Disponible cambia a Ocupada cuando se inicia una atención.
 
 
@@ -771,6 +775,8 @@ Una mesa Disponible cambia a Ocupada cuando se inicia una atención.
 Una mesa ocupada no puede iniciar otra atención.
 
 
+
+Cuando Cocina confirma Pedido terminado de todos los envíos activos, mesa y atención pasan a Pendiente de pago (Por cobrar). Un adicional las devuelve a ocupación operativa / Esperando pedido hasta el siguiente Pedido terminado.
 
 Una mesa con algún envío a cocina vuelve a Disponible únicamente después de completar el pago. Si nunca hubo envíos y no quedan productos (incluidos borradores), se libera automáticamente al salir de la pantalla de pedido; si quedan productos en borrador, se conserva ocupada. Recargar, cerrar el navegador o perder conexión no libera la mesa. No se agrega un botón de liberación en esta etapa.
 
@@ -916,7 +922,7 @@ Estados principales de productos en Cocina:
 
 
 
-No es obligatorio utilizar el estado intermedio `En preparación`.
+Decisión actual: cocina agrupa todos los envíos de una atención en una tarjeta por mesa o para llevar. Flujo visible Nuevo → En proceso → Listo (botón Pedido terminado). Iniciar preparación registra responsable, toma solo envíos nuevos y bloquea anulación directa. Los checks opcionales notifican al mesero, incluido el último, sin cerrar la tarjeta. Se conserva trazabilidad. Platos iguales con la misma nota se agrupan. Los adicionales se agregan a la misma lista; en proceso conservan responsable y bloqueo; tras Listo vuelven a Nuevo. El tiempo comienza con el primer envío, compartido con Mesas. El cocinero elige zonas reales; un para llevar Nuevo se ve en todas hasta que alguien inicia preparación y lo afilia a su zona. No puede modificar una preparación tomada por otro cocinero. Un solo ítem de menú Cocina; no hay pestaña extra en esta etapa.
 
 
 
@@ -1722,7 +1728,7 @@ No inventar requisitos para completar vacíos.
 
 
 
-Este apartado resume lo ya construido en el repositorio oficial para el informe del proyecto. No sustituye los requisitos de cada módulo. Lo que aún depende de pedidos, cocina, caja o ventas permanece pendiente a propósito.
+Este apartado resume lo ya construido en el repositorio oficial para el informe del proyecto. No sustituye los requisitos de cada módulo. Caja, comprobantes, ventas y reportes operativos permanecen pendientes a propósito.
 
 
 
@@ -1746,7 +1752,7 @@ Implementado: horarios base por unidad (`America/Lima`), apertura automática, a
 
 
 
-Dashboard Inicio: personal activo, compras por recibir y alertas de stock son reales. Pedidos, ventas, ocupación de mesa, cajas y cocina esperan sus módulos.
+Dashboard Inicio: personal activo, compras por recibir y alertas de stock son reales. Ventas, cajas y ocupación consolidada de Inicio esperan M09–M12. Mesas y cocina operativas ya existen en sus paneles.
 
 
 
@@ -1774,9 +1780,33 @@ Implementado: productos, categorías, carta por unidad, combos sin prefijo `Comb
 
 
 
-\## M06 a M12
+\## M06 Mesas y atención
 
 
 
-Mesas registradas y zonas existen. Atención, pedidos, cocina, caja, comprobantes, ventas y reportes operativos aún no alimentan Inicio ni el flujo de servicio.
+Implementado: zonas y mesas reales, abrir atención, estados Libre / Ocupada / Esperando pedido / Por cobrar, reloj desde el primer envío, salida sin consumo, visibilidad por rol, panel compacto (Mesas, Pedidos, Alertas vacías de demo).
+
+
+
+\## M07 Pedidos
+
+
+
+Implementado: borrador persistente en SQL, carta vigente, menú criollo y ejecutivo (precio de la fila de menú), observaciones, comensales, envío a cocina, anulación de pendiente, adicionales, para llevar, WebSocket hacia cocina y avisos de plato listo al mesero.
+
+
+
+\## M08 Cocina
+
+
+
+Implementado: tablero por atención, zonas en píldoras, combo Todos/Pendientes/Para llevar/Listos, Iniciar preparación, checks, Pedido terminado, afiliación de para llevar, agrupación de platos, notas, anulados al final, pantalla completa, Por cobrar al confirmar el conjunto, adicionales tras Listo.
+
+
+
+\## M09 a M12
+
+
+
+Caja, comprobantes, ventas y reportes operativos aún no implementan cobro ni alimentan Inicio. Pendiente de pago ya se persiste para que Caja lo consuma.
 

@@ -70,6 +70,19 @@ public class Mesa {
 		this.estado = EstadoMesa.DISPONIBLE;
 	}
 
+	public void marcarPorCobrar() {
+		if (estado == EstadoMesa.DISPONIBLE) {
+			throw new IllegalStateException("La mesa no está en atención");
+		}
+		this.estado = EstadoMesa.PENDIENTE_PAGO;
+	}
+
+	public void reanudarServicio() {
+		if (estado == EstadoMesa.PENDIENTE_PAGO) {
+			this.estado = EstadoMesa.OCUPADA;
+		}
+	}
+
 	public Integer getId() {
 		return id;
 	}

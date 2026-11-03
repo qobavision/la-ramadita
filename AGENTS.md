@@ -460,7 +460,11 @@ Una cuenta solo queda pagada cuando su saldo llega a cero.
 
 
 
-Una mesa con algún envío a cocina vuelve a estar disponible después de completar el pago. Como excepción sin consumo, al salir de la pantalla de pedido se libera automáticamente si la atención no tiene productos (incluidos borradores) y nunca tuvo envíos a cocina. Recargar, cerrar el navegador o perder conexión no libera la mesa. No se incorpora un botón de liberación en esta etapa.
+Cuando cocina confirma Pedido listo de todos los envíos activos de esa mesa, el salón pasa a Por cobrar (`PENDIENTE_PAGO`) para caja. Un envío adicional vuelve a Esperando pedido hasta el siguiente Pedido listo. No hay botón de entrega del mesero.
+
+Una mesa con consumo vuelve a estar disponible después de completar el pago. Como excepción sin consumo, al salir de la pantalla de pedido se libera automáticamente si no quedan productos activos ni borradores: nunca hubo envíos o todos se anularon mientras estaban pendientes, antes de iniciar preparación. Se conserva la atención cerrada y el historial de anulaciones. Recargar, cerrar el navegador o perder conexión no libera la mesa. No se incorpora un botón de liberación en esta etapa.
+
+En cocina se muestra una tarjeta por atención de mesa o para llevar, con todos sus envíos y platos en una lista. Los estados visibles son Nuevo (rojo), En proceso (anaranjado) y Listo (verde). Iniciar preparación toma los envíos nuevos y registra al cocinero responsable; desde entonces el backend bloquea la anulación directa. Los checks individuales son opcionales y notifican al mesero, pero incluso el último check mantiene En proceso: el cocinero confirma con Pedido terminado (API listo). Ese botón también prepara todas las líneas activas restantes. Los adicionales se integran en la misma tarjeta; durante En proceso conservan responsable y bloqueo, después de Listo vuelven la tarjeta a Nuevo sin reiniciar el tiempo. Un para llevar Nuevo se ve en todas las zonas hasta que un cocinero inicia preparación y lo afilia a la suya. Los platos iguales con la misma nota se agrupan. Los demás cocineros ven el responsable y no pueden tomar ni modificar una preparación ajena (ADMINISTRADOR conserva control). Pueden cambiar libremente entre las zonas configuradas para apoyar otra sala. El reloj de Mesas comienza con el primer envío y comparte ese origen con cocina; antes de enviar no muestra minutos. En el salón, Pedido terminado de todo lo activo pasa la mesa a Por cobrar.
 
 
 
@@ -567,6 +571,12 @@ Actualmente existen:
 `V13\\\_\\\_turno\\\_asistencia\\\_funcion\\\_temporal.sql`
 
 `V14\\\_\\\_turno\\\_funcion\\\_temporal\\\_supervisor.sql`
+
+`V15\\\_\\\_atencion\\\_cliente\\\_comensales.sql`
+
+`V16\\\_\\\_cocina\\\_en\\\_preparacion.sql`
+
+`V17\\\_\\\_atencion\\\_zona\\\_despacho.sql`
 
 
 

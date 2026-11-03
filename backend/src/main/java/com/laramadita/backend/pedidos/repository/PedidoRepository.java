@@ -10,6 +10,10 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface PedidoRepository extends JpaRepository<Pedido, Integer> {
 
+	@EntityGraph(attributePaths = { "atencion", "atencion.mesa", "atencion.mesa.zona", "atencion.mesero", "detalles", "detalles.producto", "detalles.padre" })
+	List<Pedido> findByAtencion_Turno_IdAndAtencion_FechaFinIsNullAndEstadoInOrderByFechaEnvioAsc(
+			Integer turnoId, List<EstadoPedido> estados);
+
 	@Query("select p.atencion.id from Pedido p where p.id = :id")
 	Optional<Integer> findAtencionIdById(Integer id);
 

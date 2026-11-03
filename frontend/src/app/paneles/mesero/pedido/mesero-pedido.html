@@ -5,7 +5,7 @@
     }
 
     <header class="ms-pedido__tope">
-      <a class="ms-icono" [routerLink]="volver()" aria-label="Volver al salón">
+      <a class="ms-icono" [routerLink]="volver()" [attr.aria-label]="volver() === '/mesero/llevar' ? 'Volver a pedidos' : 'Volver al salón'">
         <app-icono nombre="volver" [tamano]="20" />
       </a>
       <div class="ms-pedido__donde">
@@ -208,7 +208,7 @@
             } @else {
               <ul>
                 @for (linea of activas(); track linea.id) {
-                  <li class="ms-item" [class.ms-item--listo]="linea.estado === 'PREPARADO'" [class.ms-item--cocina]="linea.estado === 'EN_COCINA'">
+                  <li class="ms-item" [class.ms-item--listo]="linea.estado === 'PREPARADO'" [class.ms-item--cocina]="linea.estado === 'EN_COCINA' || linea.estado === 'EN_PREPARACION'">
                     <div class="ms-item__fila">
                       <button type="button" class="ms-item__quien" (click)="cicloPersona(linea, mesa)" [attr.aria-label]="'Persona ' + linea.comensal + '. Cambiar de persona'">
                         {{ linea.comensal }}
@@ -227,7 +227,7 @@
                       </div>
                     </div>
                     <div class="ms-item__acciones">
-                      <span class="ms-item__estado"><i></i>{{ etiquetaLinea(linea.estado) }}</span>
+                      <span class="ms-item__estado">{{ etiquetaLinea(linea.estado) }}</span>
                       <span class="ms-item__atajos">
                         @if (linea.estado === 'BORRADOR') {
                           <button type="button" class="ms-item__boton" (click)="cambiarCantidad(linea, -1)" [disabled]="enviando()" [attr.aria-label]="'Reducir cantidad de ' + linea.nombre">−</button>

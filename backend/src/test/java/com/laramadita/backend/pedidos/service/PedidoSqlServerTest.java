@@ -44,6 +44,7 @@ import org.springframework.web.context.WebApplicationContext;
 class PedidoSqlServerTest {
 
 	@Autowired PedidoService service;
+	@Autowired com.laramadita.backend.cocina.service.CocinaService cocina;
 	@Autowired EntityManager em;
 	@Autowired JdbcTemplate sql;
 	@Autowired TurnoRepository turnos;
@@ -293,7 +294,7 @@ class PedidoSqlServerTest {
 	}
 
 	@Test
-	void siHuboEnvioNoLiberaAunqueSeCancelenTodasLasLineas() {
+	void liberaSiSeAnularonTodosLosEnviosAntesDePrepararYNoQuedanBorradores() {
 		AtencionResponse mesa = nuevaAtencionMesa();
 		PedidoResponse pedido = service.crearPedido(mesa.atencionId(), request(lomo, 1, null), mesero.getUsername());
 		PedidoResponse enviado = service.enviar(pedido.id(), mesero.getUsername());
@@ -303,9 +304,9 @@ class PedidoSqlServerTest {
 		service.actualizarBorrador(adicional.id(), new PedidoRequest(false, List.of()), mesero.getUsername());
 		recargar();
 		AtencionResponse salida = service.salirDeMesa(mesa.atencionId(), mesero.getUsername());
-		assertThat(salida.estado()).isEqualTo("ABIERTA");
+		assertThat(salida.estado()).isEqualTo("CERRADA");
 		assertThat(salida.total()).isEqualByComparingTo("0");
-		assertThat(em.find(Mesa.class, mesa.mesa().id()).getEstado()).isEqualTo(EstadoMesa.OCUPADA);
+		assertThat(em.find(Mesa.class, mesa.mesa().id()).getEstado()).isEqualTo(EstadoMesa.DISPONIBLE);
 	}
 
 	@Test
@@ -321,7 +322,122 @@ class PedidoSqlServerTest {
 	}
 
 	@Test
-	void salidaNoCierraParaLlevar() {
+	void salidaCierraParaLlevarVacioYConservaElHistorial() {
+		AtencionResponse salida = service.salirDeMesa(atencionId, mesero.getUsername());
+		recargar();
+		assertThat(salida.estado()).isEqualTo("CERRADA");
+		assertThat(salida.mesa()).isNull();
+		assertThat(em.find(Atencion.class, atencionId).getFechaFin()).isNotNull();
+		assertThat(service.listarAbiertas(mesero.getUsername())).extracting(AtencionResponse::atencionId)
+				.doesNotContain(atencionId);
+		assertThat(service.salirDeMesa(atencionId, mesero.getUsername()).estado()).isEqualTo("CERRADA");
+	}
+
+	@Test
+	void paraLlevarConBorradorSeConservaYAlVaciarloSeCierraAlSalir() {
+		PedidoResponse borrador = service.crearPedido(atencionId, request(lomo, 1, null), mesero.getUsername());
+		assertThat(service.salirDeMesa(atencionId, mesero.getUsername()).estado()).isEqualTo("ABIERTA");
+		service.actualizarBorrador(borrador.id(), new PedidoRequest(false, List.of()), mesero.getUsername());
+		recargar();
+		assertThat(service.salirDeMesa(atencionId, mesero.getUsername()).estado()).isEqualTo("CERRADA");
+		recargar();
+		assertThat(em.find(Pedido.class, borrador.id())).isNotNull();
+	}
+
+	@Test
+	void paraLlevarSinConsumoSeCierraTrasAnularTodosLosPlatosPendientes() {
+		PedidoResponse enviado = enviarLomo();
+		service.cancelarLinea(enviado.id(), enviado.detalles().getFirst().id(), "Cambio", mesero.getUsername());
+		recargar();
+		assertThat(service.salirDeMesa(atencionId, mesero.getUsername()).estado()).isEqualTo("CERRADA");
+		assertThat(em.find(Atencion.class, atencionId).getFechaFin()).isNotNull();
+	}
+
+	@Test
+	void iniciarBloqueaAnulacionYGuardaResponsableFechaEHistorialSinDuplicar() {
+		PedidoResponse p = enviarLomo();
+		cocina.iniciar(p.atencionId(), admin.getUsername(), null);
+		cocina.iniciar(p.atencionId(), admin.getUsername(), null);
+		recargar();
+		assertThat(em.find(Pedido.class, p.id()).getEstado()).isEqualTo(EstadoPedido.EN_PREPARACION);
+		assertThat(sql.queryForMap("select fecha_inicio_preparacion, iniciado_por_usuario_id from dbo.pedidos where pedido_id = ?", p.id()))
+				.containsEntry("iniciado_por_usuario_id", admin.getId()).doesNotContainValue(null);
+		assertThat(sql.queryForObject("select count(*) from dbo.pedido_historial where pedido_detalle_id = ?", Integer.class, p.detalles().getFirst().id())).isEqualTo(1);
+		assertThatThrownBy(() -> service.cancelarLinea(p.id(), p.detalles().getFirst().id(), null, mesero.getUsername()))
+				.isInstanceOf(ConflictoException.class).hasMessageContaining("preparación");
+	}
+
+	@Test
+	void ultimoCheckMantieneEnProcesoHastaConfirmarPedidoListo() {
+		PedidoResponse p = service.crearPedido(atencionId, new PedidoRequest(true, List.of(
+				new LineaPedidoRequest(lomo.getId(), 1, null, 1, entrada.getId()),
+				new LineaPedidoRequest(aji.getId(), 2, null, 1, null))), mesero.getUsername());
+		cocina.iniciar(p.atencionId(), admin.getUsername(), null);
+		var padres = p.detalles().stream().filter(d -> d.padreId() == null).toList();
+		cocina.preparar(p.atencionId(), padres.getFirst().id(), admin.getUsername());
+		recargar();
+		Pedido parcial = em.find(Pedido.class, p.id());
+		assertThat(parcial.getEstado()).isEqualTo(EstadoPedido.EN_PREPARACION);
+		assertThat(parcial.getDetalles().stream().filter(d -> d.getEstadoCocina() == EstadoCocinaItem.PREPARADO)).hasSize(2);
+		cocina.preparar(p.atencionId(), padres.getLast().id(), admin.getUsername());
+		recargar();
+		assertThat(em.find(Pedido.class, p.id()).getEstado()).isEqualTo(EstadoPedido.EN_PREPARACION);
+		assertThat(em.find(Pedido.class, p.id()).getFechaPreparado()).isNull();
+		cocina.preparar(p.atencionId(), null, admin.getUsername());
+		recargar();
+		assertThat(em.find(Pedido.class, p.id()).getEstado()).isEqualTo(EstadoPedido.PREPARADO);
+		assertThat(em.find(Pedido.class, p.id()).getFechaPreparado()).isNotNull();
+		assertThat(service.salirDeMesa(atencionId, mesero.getUsername()).estado()).isEqualTo("ABIERTA");
+	}
+
+	@Test
+	void pedidoListoCompletaTodosExcluyeAnuladosYEsIdempotente() {
+		PedidoResponse p = service.crearPedido(atencionId, new PedidoRequest(true, List.of(
+				new LineaPedidoRequest(lomo.getId(), 1, null, 1, null),
+				new LineaPedidoRequest(aji.getId(), 1, null, 1, null))), mesero.getUsername());
+		service.cancelarLinea(p.id(), p.detalles().getLast().id(), "Cambio", mesero.getUsername());
+		cocina.iniciar(p.atencionId(), admin.getUsername(), null);
+		cocina.preparar(p.atencionId(), null, admin.getUsername());
+		cocina.preparar(p.atencionId(), null, admin.getUsername());
+		recargar();
+		assertThat(em.find(Pedido.class, p.id()).getEstado()).isEqualTo(EstadoPedido.PREPARADO);
+		assertThat(em.find(PedidoDetalle.class, p.detalles().getLast().id()).getEstadoCocina()).isEqualTo(EstadoCocinaItem.PENDIENTE);
+		assertThat(sql.queryForObject("select count(*) from dbo.pedido_historial where pedido_detalle_id = ?", Integer.class, p.detalles().getFirst().id())).isEqualTo(2);
+	}
+
+	@Test
+	void anularAntesDeIniciarQuitaPedidoDelTableroYRechazaPreparacion() {
+		PedidoResponse p = enviarLomo();
+		service.cancelarLinea(p.id(), p.detalles().getFirst().id(), null, mesero.getUsername());
+		recargar();
+		assertThat(cocina.listar(admin.getUsername()).pedidos()).extracting(com.laramadita.backend.cocina.api.CocinaResponse.Ticket::id).doesNotContain(p.atencionId());
+		assertThatThrownBy(() -> cocina.iniciar(p.atencionId(), admin.getUsername(), null)).isInstanceOf(ConflictoException.class);
+	}
+
+	@Test
+	void cocinaProtegeRolesAceptaFuncionTemporalYNoPermiteListoSinIniciar() throws Exception {
+		PedidoResponse p = enviarLomo();
+		var mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
+		mvc.perform(post("/api/v1/cocina/atenciones/{id}/preparacion", p.atencionId()).with(user(mesero.getUsername()).roles("MESERO")))
+				.andExpect(status().isForbidden());
+		mvc.perform(post("/api/v1/cocina/atenciones/{id}/listo", p.atencionId()).with(user(admin.getUsername()).roles("ADMINISTRADOR")))
+				.andExpect(status().isConflict());
+		var asistencia = new com.laramadita.backend.turnos.model.TurnoAsistencia(turno, otro);
+		asistencia.asignarFuncion(RolNombre.COCINA);
+		em.persist(asistencia);
+		em.flush();
+		mvc.perform(post("/api/v1/cocina/atenciones/{id}/preparacion", p.atencionId()).with(user(otro.getUsername()).roles("MESERO")))
+				.andExpect(status().isNoContent());
+		recargar();
+		assertThat(em.find(Pedido.class, p.id()).getEstado()).isEqualTo(EstadoPedido.EN_PREPARACION);
+	}
+
+	@Test
+	void pendienteRestanteOBorradorImpideCerrarAunqueHayaPlatosAnulados() {
+		PedidoResponse p = enviarLomo();
+		service.cancelarLinea(p.id(), p.detalles().getFirst().id(), null, mesero.getUsername());
+		service.crearPedido(atencionId, request(aji, 1, null), mesero.getUsername());
+		recargar();
 		assertThat(service.salirDeMesa(atencionId, mesero.getUsername()).estado()).isEqualTo("ABIERTA");
 	}
 
@@ -342,10 +458,125 @@ class PedidoSqlServerTest {
 	}
 
 	private AtencionResponse nuevaAtencionMesa() {
+
 		Zona zona = new Zona("Prueba salida " + UUID.randomUUID(), 0, 0);
 		zona.sincronizarMesas(1);
 		em.persist(zona);
 		return service.crearAtencion(new AtencionRequest("MESA", zona.getMesas().getFirst().getId(), null, 1), mesero.getUsername());
+	}
+
+	@Test
+	void agrupaTodosLosEnviosDeMesaConZonaMeseroYCronometroDesdeElPrimerEnvio() {
+		var mesa = nuevaAtencionMesa();
+		assertThat(mesa.primerEnvioEn()).isNull();
+		var primero = service.crearPedido(mesa.atencionId(), new PedidoRequest(true, request(lomo, 1, null).lineas()), mesero.getUsername());
+		var segundo = service.crearPedido(mesa.atencionId(), new PedidoRequest(true, request(aji, 2, null).lineas()), mesero.getUsername());
+		recargar();
+		var tarjetas = cocina.listar(admin.getUsername()).pedidos().stream().filter(p -> p.id().equals(mesa.atencionId())).toList();
+		assertThat(tarjetas).hasSize(1);
+		var tarjeta = tarjetas.getFirst();
+		assertThat(tarjeta.platos()).hasSize(2);
+		assertThat(tarjeta.platos()).extracting(com.laramadita.backend.cocina.api.CocinaResponse.Plato::pedidoId).containsExactly(primero.id(), segundo.id());
+		assertThat(tarjeta.zona()).isEqualTo(mesa.mesa().zona());
+		assertThat(tarjeta.mesero()).isEqualTo("Prueba S.");
+		assertThat(tarjeta.enviadoEn()).isEqualTo(service.obtener(mesa.atencionId(), mesero.getUsername()).primerEnvioEn());
+		assertThat(tarjeta.enviadoEn()).isEqualTo(em.find(Pedido.class, primero.id()).getFechaEnvio().toInstant(java.time.ZoneOffset.UTC).toEpochMilli());
+	}
+
+	@Test
+	void soloElCocineroQueTomaLaMesaPuedePrepararSusEnvios() {
+		Usuario chef = usuario(RolNombre.COCINA);
+		Usuario ayudante = usuario(RolNombre.COCINA);
+		var primero = enviarLomo();
+		var segundo = service.crearPedido(atencionId, new PedidoRequest(true, request(aji, 1, null).lineas()), mesero.getUsername());
+		cocina.iniciar(atencionId, chef.getUsername(), null);
+		recargar();
+		assertThat(em.find(Pedido.class, primero.id()).getIniciadoPorUsuarioId()).isEqualTo(chef.getId());
+		assertThat(em.find(Pedido.class, segundo.id()).getIniciadoPorUsuarioId()).isEqualTo(chef.getId());
+		var vista = cocina.listar(ayudante.getUsername()).pedidos().stream().filter(p -> p.id().equals(atencionId)).findFirst().orElseThrow();
+		assertThat(vista.puedeOperar()).isFalse();
+		assertThat(vista.cocineroId()).isEqualTo(chef.getId());
+		assertThatThrownBy(() -> cocina.iniciar(atencionId, ayudante.getUsername(), null)).isInstanceOf(ConflictoException.class).hasMessageContaining("otro cocinero");
+		assertThatThrownBy(() -> cocina.preparar(atencionId, primero.detalles().getFirst().id(), ayudante.getUsername())).isInstanceOf(ConflictoException.class);
+	}
+
+	@Test
+	void adicionalEnProcesoConservaCocineroBloqueaAnulacionYNoCreaOtraTarjeta() {
+		Usuario chef = usuario(RolNombre.COCINA);
+		enviarLomo();
+		cocina.iniciar(atencionId, chef.getUsername(), null);
+		var adicional = service.crearPedido(atencionId, new PedidoRequest(true, request(aji, 1, null).lineas()), mesero.getUsername());
+		recargar();
+		assertThat(adicional.estado()).isEqualTo("EN_PREPARACION");
+		assertThat(em.find(Pedido.class, adicional.id()).getIniciadoPorUsuarioId()).isEqualTo(chef.getId());
+		assertThat(cocina.listar(chef.getUsername()).pedidos().stream().filter(p -> p.id().equals(atencionId))).hasSize(1);
+		assertThatThrownBy(() -> service.cancelarLinea(adicional.id(), adicional.detalles().getFirst().id(), null, mesero.getUsername())).isInstanceOf(ConflictoException.class);
+	}
+
+	@Test
+	void adicionalDespuesDeListoVuelveANuevoEnLaMismaTarjetaSinReiniciarTiempo() {
+		Usuario chef = usuario(RolNombre.COCINA);
+		Usuario apoyo = usuario(RolNombre.COCINA);
+		enviarLomo();
+		cocina.iniciar(atencionId, chef.getUsername(), null);
+		cocina.preparar(atencionId, null, chef.getUsername());
+		Long inicio = service.obtener(atencionId, mesero.getUsername()).primerEnvioEn();
+		service.crearPedido(atencionId, new PedidoRequest(true, request(aji, 1, null).lineas()), mesero.getUsername());
+		recargar();
+		var nuevo = cocina.listar(apoyo.getUsername()).pedidos().stream().filter(p -> p.id().equals(atencionId)).findFirst().orElseThrow();
+		assertThat(nuevo.estado()).isEqualTo("ENVIADO_COCINA");
+		assertThat(nuevo.enviadoEn()).isEqualTo(inicio);
+		assertThat(nuevo.platos()).hasSize(2);
+		assertThat(nuevo.puedeOperar()).isTrue();
+		cocina.iniciar(atencionId, apoyo.getUsername(), null);
+		cocina.preparar(atencionId, null, apoyo.getUsername());
+		recargar();
+		var listo = cocina.listar(apoyo.getUsername()).pedidos().stream().filter(p -> p.id().equals(atencionId)).findFirst().orElseThrow();
+		assertThat(listo.estado()).isEqualTo("PREPARADO");
+		assertThat(listo.cocineroId()).isEqualTo(apoyo.getId());
+	}
+
+	@Test
+	void pedidoListoPasaAPorCobrarYUnEnvioNuevoVuelveAPendienteDeCocina() {
+		Usuario chef = usuario(RolNombre.COCINA);
+		AtencionResponse mesa = nuevaAtencionMesa();
+		Integer id = mesa.atencionId();
+		service.crearPedido(id, new PedidoRequest(true, request(lomo, 1, null).lineas()), mesero.getUsername());
+		cocina.iniciar(id, chef.getUsername(), null);
+		cocina.preparar(id, null, chef.getUsername());
+		recargar();
+		assertThat(em.find(Atencion.class, id).getEstado()).isEqualTo(EstadoAtencion.PENDIENTE_PAGO);
+		assertThat(em.find(Mesa.class, mesa.mesa().id()).getEstado()).isEqualTo(EstadoMesa.PENDIENTE_PAGO);
+		service.crearPedido(id, new PedidoRequest(true, request(aji, 1, null).lineas()), mesero.getUsername());
+		recargar();
+		assertThat(em.find(Atencion.class, id).getEstado()).isEqualTo(EstadoAtencion.ABIERTA);
+		assertThat(em.find(Mesa.class, mesa.mesa().id()).getEstado()).isEqualTo(EstadoMesa.OCUPADA);
+		cocina.iniciar(id, chef.getUsername(), null);
+		cocina.preparar(id, null, chef.getUsername());
+		recargar();
+		assertThat(em.find(Atencion.class, id).getEstado()).isEqualTo(EstadoAtencion.PENDIENTE_PAGO);
+		assertThat(em.find(Mesa.class, mesa.mesa().id()).getEstado()).isEqualTo(EstadoMesa.PENDIENTE_PAGO);
+	}
+
+	@Test
+	void adicionalTrasPedidoTerminadoSePuedeIniciarYMarcar() {
+		Usuario chef = usuario(RolNombre.COCINA);
+		AtencionResponse mesa = nuevaAtencionMesa();
+		Integer id = mesa.atencionId();
+		service.crearPedido(id, new PedidoRequest(true, request(lomo, 1, null).lineas()), mesero.getUsername());
+		cocina.iniciar(id, chef.getUsername(), null);
+		cocina.preparar(id, null, chef.getUsername());
+		var bebidas = service.crearPedido(id, new PedidoRequest(true, List.of(
+				new LineaPedidoRequest(aji.getId(), 1, null, 1, null),
+				new LineaPedidoRequest(aji.getId(), 1, null, 2, null))), mesero.getUsername());
+		assertThat(bebidas.estado()).isEqualTo("ENVIADO_COCINA");
+		cocina.iniciar(id, chef.getUsername(), null);
+		recargar();
+		assertThat(em.find(Pedido.class, bebidas.id()).getEstado()).isEqualTo(EstadoPedido.EN_PREPARACION);
+		cocina.preparar(id, null, chef.getUsername());
+		recargar();
+		assertThat(em.find(Pedido.class, bebidas.id()).getEstado()).isEqualTo(EstadoPedido.PREPARADO);
+		assertThat(em.find(Atencion.class, id).getEstado()).isEqualTo(EstadoAtencion.PENDIENTE_PAGO);
 	}
 
 	private PedidoResponse enviarLomo() {

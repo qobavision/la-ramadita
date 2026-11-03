@@ -17,7 +17,11 @@ export interface OpcionSegmento<T extends string = string> {
   host: { class: 'lr-segmento', role: 'group', '[attr.aria-label]': 'etiqueta()' },
   template: `
     @for (op of opciones(); track op.valor) {
-      <button type="button" [attr.aria-pressed]="op.valor === valor()" (click)="valor.set(op.valor)">
+      <button
+        type="button"
+        [attr.aria-pressed]="op.valor === valor()"
+        (click)="valor.set(op.valor)"
+      >
         {{ op.etiqueta }}
       </button>
     }

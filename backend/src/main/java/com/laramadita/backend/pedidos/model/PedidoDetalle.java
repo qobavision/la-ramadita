@@ -105,6 +105,9 @@ public class PedidoDetalle {
 	}
 
 	public void exigirCancelable() {
+		if ((pedido != null && pedido.getEstado() == EstadoPedido.EN_PREPARACION) || estadoCocina == EstadoCocinaItem.EN_PREPARACION) {
+			throw new ConflictoException("El pedido ya está en preparación y no se puede anular");
+		}
 		if (estadoCocina != EstadoCocinaItem.PENDIENTE) {
 			throw new ConflictoException("El plato ya está preparado; requiere autorización de supervisión");
 		}
@@ -116,6 +119,23 @@ public class PedidoDetalle {
 	public void cancelar() {
 		exigirCancelable();
 		estadoItem = EstadoItemPedido.CANCELADO;
+	}
+
+	public void iniciarPreparacion() {
+		if (estadoItem == EstadoItemPedido.ACTIVO && estadoCocina == EstadoCocinaItem.PENDIENTE) {
+			estadoCocina = EstadoCocinaItem.EN_PREPARACION;
+		}
+	}
+
+	public void preparar(Integer usuarioId) {
+		if (estadoItem != EstadoItemPedido.ACTIVO) throw new ConflictoException("El plato está cancelado");
+		if (estadoCocina == EstadoCocinaItem.PREPARADO) return;
+		if (pedido.getEstado() != EstadoPedido.EN_PREPARACION || estadoCocina != EstadoCocinaItem.EN_PREPARACION) {
+			throw new ConflictoException("Primero inicia la preparación del pedido");
+		}
+		estadoCocina = EstadoCocinaItem.PREPARADO;
+		preparadoPorUsuarioId = usuarioId;
+		fechaPreparado = LocalDateTime.now(java.time.ZoneOffset.UTC);
 	}
 
 	public Integer getId() {

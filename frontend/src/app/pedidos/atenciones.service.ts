@@ -39,6 +39,7 @@ export interface AtencionApi {
   nombreCliente: string | null;
   cantidadComensales: number | null;
   horaInicio: string;
+  primerEnvioEn?: number | null;
   estado: string;
   meseroResponsable: string;
   pedidos: PedidoApi[];

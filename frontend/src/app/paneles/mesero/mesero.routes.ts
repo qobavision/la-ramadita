@@ -12,7 +12,15 @@ export const MESERO_ROUTES: Routes = rutasPanel(
   [
     { path: '', component: MeseroSalon, title: 'Mesas · La Ramadita' },
     { path: 'llevar', component: MeseroPedidos, title: 'Pedidos · La Ramadita' },
-    { path: 'llevar/:id', component: MeseroPedido, title: 'Pedido · La Ramadita' },
+    {
+      path: 'llevar/:id',
+      component: MeseroPedido,
+      title: 'Pedido · La Ramadita',
+      canDeactivate: [
+        (pedido: MeseroPedido, _ruta, _actual, siguiente) =>
+          siguiente?.url.split('?')[0] === '/login' ? true : pedido.salirDeMesa(),
+      ],
+    },
     { path: 'alertas', component: MeseroAlertasPagina, title: 'Alertas · La Ramadita' },
     {
       path: 'mesa/:mesaId',
