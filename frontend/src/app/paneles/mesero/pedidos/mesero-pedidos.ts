@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { Icono } from '../../../shared/ui/icono/icono';
-import { TurnosService } from '../../../turnos/turnos.service';
+import { TurnosService, turnoEnCurso } from '../../../turnos/turnos.service';
 import {
   AtencionSalon,
   MesaSalon,
@@ -41,8 +41,8 @@ export class MeseroPedidos {
   protected readonly formatoSoles = formatoSoles;
   protected readonly etiquetaEstado = etiquetaListaPedido;
   protected readonly aviso = this.salon.aviso;
-  protected readonly unidad = computed(() => this.turnos.turno().unidad);
-  protected readonly turnoAbierto = computed(() => this.turnos.turno().estado === 'ACTIVO');
+  protected readonly turnoAbierto = computed(() => turnoEnCurso(this.turnos.turno().estado));
+  protected readonly unidad = computed(() => (this.turnoAbierto() ? this.turnos.turno().unidad : '—'));
   protected readonly busqueda = signal('');
   protected readonly filtro = signal<FiltroPedidos>('todos');
 
@@ -69,11 +69,12 @@ export class MeseroPedidos {
       });
   });
 
+  protected readonly cantidadTodas = computed(() => (this.turnoAbierto() ? this.todas().length : 0));
   protected readonly cantidadMesas = computed(
-    () => this.todas().filter((f) => !f.atencion.paraLlevar).length,
+    () => (this.turnoAbierto() ? this.todas().filter((f) => !f.atencion.paraLlevar).length : 0),
   );
   protected readonly cantidadLlevar = computed(
-    () => this.todas().filter((f) => f.atencion.paraLlevar).length,
+    () => (this.turnoAbierto() ? this.todas().filter((f) => f.atencion.paraLlevar).length : 0),
   );
   protected readonly filas = computed(() => {
     const filtro = this.filtro();
@@ -111,6 +112,9 @@ export class MeseroPedidos {
   }
 
   protected abrirNuevo(): void {
+    if (!this.turnoAbierto()) {
+      return;
+    }
     this.salon.nuevoLlevar().subscribe({
       next: (atencion) =>
         void this.router.navigate(['/mesero/llevar', atencion.id], {

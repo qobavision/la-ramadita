@@ -7,6 +7,7 @@ import { AuthService } from '../../../auth/auth.service';
 import { puedeEntrarAlPanel, rutaPanelDe } from '../../../auth/paneles';
 import { MeseroGlobo } from '../../../paneles/mesero/alertas/mesero-globo';
 import { MeseroAlertas } from '../../../paneles/mesero/datos/mesero.alertas';
+import { PedidosTiempoReal } from '../../../pedidos/pedidos-tiempo-real';
 import { Icono } from '../../../shared/ui/icono/icono';
 import { ConfiguracionPanel, ItemMenu } from './panel.config';
 
@@ -34,6 +35,7 @@ export class PanelLayout {
   private readonly auth = inject(AuthService);
   private readonly ruta = inject(ActivatedRoute);
   private readonly alertasMesero = inject(MeseroAlertas);
+  private readonly tiempoReal = inject(PedidosTiempoReal);
 
   protected readonly config: ConfiguracionPanel = this.ruta.snapshot.data['panel'] ?? {
     nombre: 'Panel',
@@ -42,7 +44,10 @@ export class PanelLayout {
   };
 
   private readonly rolesPanel: readonly Rol[] = this.ruta.snapshot.data['rolesPanel'] ?? [];
-  protected readonly mostrarAvisosMesero = this.rolesPanel.includes('MESERO');
+  protected readonly mostrarAvisosOperativos =
+    this.rolesPanel.includes('MESERO') ||
+    this.rolesPanel.includes('COCINA') ||
+    this.rolesPanel.includes('CAJA');
 
   protected readonly usuario = this.auth.usuario;
 
@@ -51,6 +56,12 @@ export class PanelLayout {
     interval(20_000)
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.auth.recargarUsuario().subscribe({ error: () => undefined }));
+    if (this.mostrarAvisosOperativos) {
+      this.tiempoReal.activar();
+      this.tiempoReal.cierrePreparado.pipe(takeUntilDestroyed()).subscribe(() => {
+        this.alertasMesero.prepararCierreTurno();
+      });
+    }
   }
 
   /** Ruta del panel permanente cuando está cubriendo otra función. */

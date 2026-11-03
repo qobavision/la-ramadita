@@ -24,6 +24,25 @@ interface TurnoApi {
   cerradoPor?: string;
 }
 
+export interface PendienteCierre {
+  mesasOcupadas: number;
+  pedidosEnCocina: number;
+  mesasPorCobrar: number;
+  paraLlevarAbiertos: number;
+  paraLlevarPorCobrar: number;
+  mensaje: string;
+  bloquea: boolean;
+}
+
+interface PendienteCierreApi {
+  mesasOcupadas?: number;
+  pedidosEnCocina?: number;
+  mesasPorCobrar?: number;
+  paraLlevarAbiertos?: number;
+  paraLlevarPorCobrar?: number;
+  mensaje?: unknown;
+}
+
 interface PersonalApi {
   id: number;
   empleado: string;
@@ -106,12 +125,49 @@ export class TurnosService {
     );
   }
 
+  pendienteCierre(id: number): Observable<PendienteCierre> {
+    return this.http.get<PendienteCierreApi>(`${environment.apiUrl}/turnos/${id}/impedimentos-cierre`).pipe(
+      map((api) => mapearPendienteCierre(api)),
+    );
+  }
+
   cerrar(id: number): Observable<TurnoOperativo> {
     return this.http.patch<TurnoApi>(`${environment.apiUrl}/turnos/${id}/cerrar`, {}).pipe(
       map(mapearTurno),
       tap(() => this.cargarTurno().subscribe({ error: () => undefined })),
     );
   }
+}
+
+function mapearPendienteCierre(api: PendienteCierreApi | null | undefined): PendienteCierre {
+  const cuerpo = api && typeof api === 'object' ? api : {};
+  const mesasOcupadas = Number(cuerpo.mesasOcupadas) || 0;
+  const pedidosEnCocina = Number(cuerpo.pedidosEnCocina) || 0;
+  const mesasPorCobrar = Number(cuerpo.mesasPorCobrar) || 0;
+  const paraLlevarAbiertos = Number(cuerpo.paraLlevarAbiertos) || 0;
+  const paraLlevarPorCobrar = Number(cuerpo.paraLlevarPorCobrar) || 0;
+  const bloquea =
+    mesasOcupadas + pedidosEnCocina + mesasPorCobrar + paraLlevarAbiertos + paraLlevarPorCobrar > 0;
+  const crudo = cuerpo.mensaje;
+  const mensaje =
+    typeof crudo === 'string' && crudo.trim().length > 4 && crudo.trim() !== 'true'
+      ? crudo.trim()
+      : bloquea
+        ? 'Hay mesas ocupadas, pedidos en cocina o cuentas por cobrar. Hay que terminar esa atención antes de finalizar el turno.'
+        : '';
+  return {
+    mesasOcupadas,
+    pedidosEnCocina,
+    mesasPorCobrar,
+    paraLlevarAbiertos,
+    paraLlevarPorCobrar,
+    mensaje,
+    bloquea,
+  };
+}
+
+export function turnoEnCurso(estado: EstadoTurno): boolean {
+  return estado === 'ACTIVO' || estado === 'EN CIERRE';
 }
 
 function ambitoDe(unidad: UnidadNegocio): string {

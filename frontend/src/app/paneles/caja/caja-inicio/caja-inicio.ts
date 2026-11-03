@@ -13,7 +13,7 @@ import { PANEL_CAJA } from '../caja.panel';
 })
 export class CajaInicio {
   protected readonly accesos = PANEL_CAJA.menu
-    .filter((m) => m.ruta !== '')
+    .filter((m) => m.ruta !== '' && m.ruta !== 'alertas')
     .map((m) => ({
       ...m,
       detalle:

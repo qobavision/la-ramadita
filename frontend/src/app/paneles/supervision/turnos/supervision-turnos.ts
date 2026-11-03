@@ -10,13 +10,14 @@ import { EncabezadoPagina } from '../../../shared/ui/encabezado-pagina/encabezad
 import { Icono } from '../../../shared/ui/icono/icono';
 import { OpcionSegmento, Segmento } from '../../../shared/ui/segmento/segmento';
 import { ColumnaTabla, TablaListado } from '../../../shared/ui/tabla-listado/tabla-listado';
-import { TurnosService } from '../../../turnos/turnos.service';
+import { PendienteCierre, TurnosService } from '../../../turnos/turnos.service';
 import {
   FUNCIONES_ADMINISTRADOR,
   HorarioBase,
   PersonalTurno,
   ROLES_TEMPORALES,
   RolTemporal,
+  UnidadNegocio,
   claseRolTemporal,
   coincidePersonalTurno,
   esAsignacionTemporal,
@@ -66,6 +67,7 @@ export class SupervisionTurnos {
   protected readonly horaFin = signal('');
   protected readonly seleccionado = signal<PersonalTurno | null>(null);
   protected readonly rolElegido = signal<RolTemporal>('MESERO');
+  protected readonly pendienteCierre = signal<PendienteCierre | null>(null);
 
   protected readonly filtrosFuncion: readonly OpcionSegmento<FiltroFuncion>[] = [
     { valor: '', etiqueta: 'Todos' },
@@ -164,7 +166,7 @@ export class SupervisionTurnos {
 
   protected iniciarTurno(): void {
     this.error.set(null);
-    this.turnosApi.iniciar(this.turno().unidad).subscribe({
+    this.turnosApi.iniciar(this.turno().unidad as UnidadNegocio).subscribe({
       error: (error) => this.error.set(mensajeDeError(error, 'No se pudo iniciar el turno.')),
     });
   }
@@ -180,14 +182,32 @@ export class SupervisionTurnos {
     });
   }
 
+  protected textoImpedimento(): string {
+    const texto = this.pendienteCierre()?.mensaje;
+    return typeof texto === 'string' && texto.trim() && texto.trim() !== 'true'
+      ? texto
+      : 'Hay mesas ocupadas, pedidos en cocina o cuentas por cobrar. Hay que terminar esa atención antes de finalizar el turno.';
+  }
+
   protected pedirFinalizar(): void {
+    const id = this.turno().id;
+    if (id == null) {
+      return;
+    }
     this.error.set(null);
-    this.dialogo.set('finalizar');
+    this.pendienteCierre.set(null);
+    this.turnosApi.pendienteCierre(id).subscribe({
+      next: (pendiente) => {
+        this.pendienteCierre.set(pendiente);
+        this.dialogo.set('finalizar');
+      },
+      error: (error) => this.error.set(mensajeDeError(error, 'No se pudo consultar el cierre.')),
+    });
   }
 
   protected confirmarFinalizar(): void {
     const id = this.turno().id;
-    if (id == null) {
+    if (id == null || this.pendienteCierre()?.bloquea) {
       return;
     }
     this.error.set(null);
@@ -255,6 +275,7 @@ export class SupervisionTurnos {
     this.dialogo.set(null);
     this.horarioEditando.set(null);
     this.seleccionado.set(null);
+    this.pendienteCierre.set(null);
   }
 
   private refrescar(): void {

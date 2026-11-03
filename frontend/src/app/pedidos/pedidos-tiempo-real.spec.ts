@@ -67,6 +67,17 @@ describe('PedidosTiempoReal', () => {
     expect(recibir).toHaveBeenCalledOnce();
   });
 
+  it('avisa el preparar cierre sin perder la recarga de pedidos', () => {
+    const socket = conectar();
+    const pedidos = vi.fn();
+    const cierre = vi.fn();
+    servicio.cambios.subscribe(pedidos);
+    servicio.cierrePreparado.subscribe(cierre);
+    socket.onmessage?.({ data: '{"tipo":"TURNO_EN_CIERRE"}' });
+    expect(cierre).toHaveBeenCalledOnce();
+    expect(pedidos).toHaveBeenCalledOnce();
+  });
+
   it('reconecta con pase nuevo y no reconecta por cada actualización de auth/me', () => {
     const socket = conectar();
     usuario.set({ ...cuenta });

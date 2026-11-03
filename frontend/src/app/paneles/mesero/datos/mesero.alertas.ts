@@ -43,6 +43,26 @@ export class MeseroAlertas {
       detalle: nombre, cliente: cliente || undefined, leida: false, creadaEn: Date.now() }, ...lista]);
   }
 
+  prepararCierreTurno(): void {
+    const id = 'turno-en-cierre';
+    this.globoOculto.update((ids) => {
+      const siguiente = new Set(ids);
+      siguiente.delete(id);
+      return siguiente;
+    });
+    this.lista.update((lista) => [
+      {
+        id,
+        tipo: 'turno',
+        titulo: 'Preparar cierre de turno',
+        detalle: 'Terminen pedidos pendientes y cuentas por cobrar. El supervisor va a finalizar el turno.',
+        leida: false,
+        creadaEn: Date.now(),
+      },
+      ...lista.filter((a) => a.id !== id),
+    ]);
+  }
+
   marcarLeida(id: string): void {
     this.lista.update((lista) => lista.map((a) => (a.id === id ? { ...a, leida: true } : a)));
     this.ocultarGlobo(id);

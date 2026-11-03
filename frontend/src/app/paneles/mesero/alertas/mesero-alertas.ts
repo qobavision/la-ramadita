@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { Icono } from '../../../shared/ui/icono/icono';
-import { TurnosService } from '../../../turnos/turnos.service';
+import { TurnosService, turnoEnCurso } from '../../../turnos/turnos.service';
 import { AlertaMesero, MeseroAlertas } from '../datos/mesero.alertas';
 import { haceMinutos } from '../datos/mesero.models';
 
@@ -16,8 +16,8 @@ export class MeseroAlertasPagina {
   private readonly ahora = signal(Date.now());
 
   protected readonly sinLeer = this.alertas.sinLeer;
-  protected readonly unidad = computed(() => this.turnos.turno().unidad);
-  protected readonly turnoAbierto = computed(() => this.turnos.turno().estado === 'ACTIVO');
+  protected readonly turnoAbierto = computed(() => turnoEnCurso(this.turnos.turno().estado));
+  protected readonly unidad = computed(() => (this.turnoAbierto() ? this.turnos.turno().unidad : '—'));
   protected readonly filas = computed(() => {
     const ahora = this.ahora();
     return this.alertas

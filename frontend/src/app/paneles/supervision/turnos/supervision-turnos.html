@@ -184,14 +184,27 @@
 
 @if (dialogo() === 'finalizar') {
   <app-dialogo eyebrow="Configuración" titulo="Finalizar turno" (cerrar)="cerrar()">
-    <p class="mb-3">¿Seguro de finalizar el turno de {{ turno().unidad }}?</p>
-    @if (error(); as texto) {
-      <div class="alert alert-danger py-2 small" role="alert">{{ texto }}</div>
+    @if (pendienteCierre()?.bloquea) {
+      <p class="mb-2">{{ textoImpedimento() }}</p>
+      <p class="mb-3 text-secondary small">
+        El mesero atiende las mesas ocupadas, cocina termina los pedidos en curso y caja cobra las cuentas pendientes.
+      </p>
+      @if (error(); as texto) {
+        <div class="alert alert-danger py-2 small" role="alert">{{ texto }}</div>
+      }
+      <div class="lr-formulario__pie">
+        <button type="button" class="btn btn-primary" (click)="cerrar()">Entendido</button>
+      </div>
+    } @else {
+      <p class="mb-3">¿Seguro de finalizar el turno de {{ turno().unidad }}?</p>
+      @if (error(); as texto) {
+        <div class="alert alert-danger py-2 small" role="alert">{{ texto }}</div>
+      }
+      <div class="lr-formulario__pie">
+        <button type="button" class="btn btn-outline-secondary" (click)="cerrar()">Cancelar</button>
+        <button type="button" class="btn btn-primary" (click)="confirmarFinalizar()">Finalizar turno</button>
+      </div>
     }
-    <div class="lr-formulario__pie">
-      <button type="button" class="btn btn-outline-secondary" (click)="cerrar()">Cancelar</button>
-      <button type="button" class="btn btn-primary" (click)="confirmarFinalizar()">Finalizar turno</button>
-    </div>
   </app-dialogo>
 }
 

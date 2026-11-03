@@ -997,6 +997,14 @@ El proceso programado no reabre un turno si ya existió uno ese día y esa unida
 
 Pollería solo se abre automáticamente si no hay otro turno `EN_CURSO`.
 
+Si el supervisor deja un turno abierto, no se abre otro aunque llegue la hora de la otra unidad.
+
+Si cierra antes de la siguiente ventana, no hay turno hasta esa hora: a las 16:00 se abre Pollería; a las 07:00, Restaurante. El proceso no reabre la misma unidad el mismo día.
+
+Cuando no hay turno abierto, “Próximo turno” es la otra unidad respecto del último cierre (tras Pollería, Restaurante; tras Restaurante, Pollería). Iniciar abre esa unidad. Si aún no hubo ningún cierre, se usa la ventana vigente.
+
+Si hace falta la misma unidad otra vez el mismo día (caso excepcional), se inicia y cierra el turno sugerido sin operar y después se inicia el que corresponde.
+
 
 
 La apertura automática no asigna supervisor: el responsable se muestra como `Apertura automática`.
@@ -1008,6 +1016,8 @@ La apertura automática no asigna supervisor: el responsable se muestra como `Ap
 
 
 ADMINISTRADOR o SUPERVISOR pueden finalizar el turno. El cierre registra quién lo cerró.
+
+Preparar cierre pasa el turno a `EN_CIERRE` y avisa en tiempo real a mesero, cocina y caja. Al intentar finalizar, el supervisor ve qué falta, con las mesas concretas: ocupadas (mesero), pedidos en cocina y cuentas por cobrar (caja). No se cierra hasta que esa atención termine. Esos pedidos no pasan al turno siguiente. Si un turno ya cerrado dejó mesas ocupadas, al consultar o abrir el siguiente se liberan: no heredan al turno nuevo.
 
 
 

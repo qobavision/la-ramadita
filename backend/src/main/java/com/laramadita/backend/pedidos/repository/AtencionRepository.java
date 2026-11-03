@@ -2,6 +2,7 @@ package com.laramadita.backend.pedidos.repository;
 
 import com.laramadita.backend.pedidos.model.Atencion;
 import com.laramadita.backend.pedidos.model.EstadoAtencion;
+import com.laramadita.backend.turnos.model.EstadoTurno;
 import com.laramadita.backend.turnos.model.Turno;
 import java.util.Collection;
 import java.util.List;
@@ -32,4 +33,7 @@ public interface AtencionRepository extends JpaRepository<Atencion, Integer> {
 
 	@EntityGraph(attributePaths = { "mesa", "mesa.zona", "mesero", "turno", "turno.unidad" })
 	Optional<Atencion> findFirstByMesa_IdAndFechaFinIsNull(Integer mesaId);
+
+	@EntityGraph(attributePaths = { "mesa", "turno" })
+	List<Atencion> findByFechaFinIsNullAndTurno_Estado(EstadoTurno estado);
 }

@@ -26,6 +26,15 @@ describe('MeseroAlertas', () => {
     expect(alertas.globo()?.id).toBe('a3');
     expect(alertas.sinLeer()).toBe(2);
   });
+
+  it('registra el aviso de preparar cierre', () => {
+    TestBed.configureTestingModule({});
+    const alertas = TestBed.inject(MeseroAlertas);
+    alertas.prepararCierreTurno();
+    expect(alertas.globo()?.tipo).toBe('turno');
+    expect(alertas.globo()?.titulo).toContain('Preparar cierre');
+    expect(alertas.sinLeer()).toBe(1);
+  });
 });
 
 function avisosDePrueba(): AlertaMesero[] {

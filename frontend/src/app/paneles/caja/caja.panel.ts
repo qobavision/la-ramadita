@@ -6,6 +6,7 @@ export const PANEL_CAJA: ConfiguracionPanel = {
   eyebrow: 'Cobros y control',
   menu: [
     { etiqueta: 'Inicio', icono: 'inicio', ruta: '', disponible: true },
+    { etiqueta: 'Alertas', icono: 'campana', ruta: 'alertas', disponible: true },
     { etiqueta: 'Cobros', icono: 'caja', ruta: 'cobros' },
     { etiqueta: 'Pagos', icono: 'pago', ruta: 'pagos' },
     { etiqueta: 'División de cuenta', icono: 'dividir', ruta: 'division' },

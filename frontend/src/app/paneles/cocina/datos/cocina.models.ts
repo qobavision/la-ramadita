@@ -53,7 +53,17 @@ export function agruparPlatosCocina(platos: readonly PlatoCocina[]): PlatoCocina
   }
   return orden
     .map((clave) => grupos.get(clave)!)
-    .sort((a, b) => Number(a.estadoItem === 'CANCELADO') - Number(b.estadoItem === 'CANCELADO'));
+    .sort((a, b) => rangoPlatoCocina(a) - rangoPlatoCocina(b));
+}
+
+function rangoPlatoCocina(plato: PlatoCocina): number {
+  if (plato.estadoItem === 'CANCELADO') {
+    return 2;
+  }
+  if (plato.estadoCocina === 'PREPARADO') {
+    return 1;
+  }
+  return 0;
 }
 
 export function platosPendientes(pedido: PedidoCocina): number {

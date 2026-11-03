@@ -15,7 +15,9 @@ export class PedidosTiempoReal {
     return u ? [u.id, u.rol, u.funcionActual].join(':') : '';
   });
   private readonly eventos = new Subject<void>();
+  private readonly cierre = new Subject<void>();
   readonly cambios = this.eventos.asObservable();
+  readonly cierrePreparado = this.cierre.asObservable();
   readonly conectado = signal(false);
 
   constructor() {
@@ -44,8 +46,10 @@ export class PedidosTiempoReal {
                 }
               };
               socket.onmessage = (evento) => {
-                if (!cerrado && evento.data === '{"tipo":"PEDIDOS_ACTUALIZADOS"}')
-                  this.eventos.next();
+                if (cerrado) return;
+                const tipo = tipoDeAviso(evento.data);
+                if (tipo === 'TURNO_EN_CIERRE') this.cierre.next();
+                if (tipo === 'PEDIDOS_ACTUALIZADOS' || tipo === 'TURNO_EN_CIERRE') this.eventos.next();
               };
               socket.onclose = () => {
                 if (!cerrado) {
@@ -76,5 +80,15 @@ export class PedidosTiempoReal {
 
   activar(): void {
     this.activo.set(true);
+  }
+}
+
+function tipoDeAviso(dato: unknown): string {
+  if (typeof dato !== 'string') return '';
+  try {
+    const cuerpo = JSON.parse(dato) as { tipo?: string };
+    return cuerpo.tipo ?? '';
+  } catch {
+    return '';
   }
 }

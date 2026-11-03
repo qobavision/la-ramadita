@@ -356,8 +356,8 @@ describe('Cocina conectada', () => {
     const { elemento } = iniciar([pedido]);
     const filas = [...elemento.querySelectorAll('.kc-plato')];
     expect(filas.at(-1)?.classList.contains('kc-plato--cancelado')).toBe(true);
-    expect(filas[0].classList.contains('kc-plato--listo')).toBe(true);
-    expect(filas[1].classList.contains('kc-plato--listo')).toBe(false);
+    expect(filas[0].classList.contains('kc-plato--listo')).toBe(false);
+    expect(filas[1].classList.contains('kc-plato--listo')).toBe(true);
     const nota = elemento.querySelector('.kc-plato__nota')!;
     expect(nota.textContent).toContain('Nota: Con bistec bien cocido');
     expect(nota.querySelector('app-icono')).toBeNull();

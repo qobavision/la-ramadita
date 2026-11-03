@@ -25,10 +25,22 @@ public class PedidosSocket extends TextWebSocketHandler {
 		sesion.close(CloseStatus.SERVER_ERROR);
 	}
 	@TransactionalEventListener
-	public void actualizar(PedidosActualizados evento) { sesiones.values().forEach(this::enviar); }
+	public void actualizar(PedidosActualizados evento) {
+		sesiones.values().forEach(sesion -> enviar(sesion, "{\"tipo\":\"PEDIDOS_ACTUALIZADOS\"}"));
+	}
+
+	@TransactionalEventListener
+	public void turnoEnCierre(TurnoCierrePreparado evento) {
+		sesiones.values().forEach(sesion -> enviar(sesion, "{\"tipo\":\"TURNO_EN_CIERRE\"}"));
+	}
+
 	private void enviar(WebSocketSession sesion) {
+		enviar(sesion, "{\"tipo\":\"PEDIDOS_ACTUALIZADOS\"}");
+	}
+
+	private void enviar(WebSocketSession sesion, String json) {
 		try {
-			if (sesion.isOpen()) sesion.sendMessage(new TextMessage("{\"tipo\":\"PEDIDOS_ACTUALIZADOS\"}"));
+			if (sesion.isOpen()) sesion.sendMessage(new TextMessage(json));
 			else sesiones.remove(sesion.getId());
 		} catch (IOException | RuntimeException e) {
 			sesiones.remove(sesion.getId());

@@ -58,29 +58,37 @@
     </div>
   }
 
-  <div class="ms-rejilla" role="list">
-    @for (mesa of mesas(); track mesa.id) {
-      <button type="button" role="listitem" class="ms-mesa" [class]="'ms-mesa ms-mesa--' + vista(mesa)" (click)="abrir(mesa)">
-        <span class="ms-mesa__icono"><app-icono nombre="mesas" [tamano]="16" /></span>
-        <span class="ms-mesa__num">Mesa {{ numeroMesa(mesa.numero) }}</span>
-        @if (vista(mesa) === 'libre') {
-          <span class="ms-mesa__estado">Libre</span>
-        } @else {
-          <span class="ms-mesa__meta">
-            @if (personas(mesa) !== null) { {{ personas(mesa) }} pers. }
-            @let espera = minutos(mesa);
-            @if (espera !== null) {
-              @if (personas(mesa) !== null) { · }
-              <span title="Desde el primer envío a cocina">{{ espera }} min</span>
+  @if (!turnoAbierto()) {
+    <section class="ms-vacio">
+      <app-icono nombre="reloj" [tamano]="36" />
+      <h3>Sin turno abierto</h3>
+      <p>Cuando el supervisor abra el turno, aquí verás las mesas.</p>
+    </section>
+  } @else {
+    <div class="ms-rejilla" role="list">
+      @for (mesa of mesas(); track mesa.id) {
+        <button type="button" role="listitem" class="ms-mesa" [class]="'ms-mesa ms-mesa--' + vista(mesa)" (click)="abrir(mesa)">
+          <span class="ms-mesa__icono"><app-icono nombre="mesas" [tamano]="16" /></span>
+          <span class="ms-mesa__num">Mesa {{ numeroMesa(mesa.numero) }}</span>
+          @if (vista(mesa) === 'libre') {
+            <span class="ms-mesa__estado">Libre</span>
+          } @else {
+            <span class="ms-mesa__meta">
+              @if (personas(mesa) !== null) { {{ personas(mesa) }} pers. }
+              @let espera = minutos(mesa);
+              @if (espera !== null) {
+                @if (personas(mesa) !== null) { · }
+                <span title="Desde el primer envío a cocina">{{ espera }} min</span>
+              }
+            </span>
+            <span class="ms-mesa__estado">{{ etiquetaVista(vista(mesa)) }}</span>
+            @if (total(mesa) > 0) {
+              <span class="ms-mesa__total">{{ formatoSoles(total(mesa)) }}</span>
             }
-          </span>
-          <span class="ms-mesa__estado">{{ etiquetaVista(vista(mesa)) }}</span>
-          @if (total(mesa) > 0) {
-            <span class="ms-mesa__total">{{ formatoSoles(total(mesa)) }}</span>
           }
-        }
-      </button>
-    }
-  </div>
+        </button>
+      }
+    </div>
+  }
 
 </div>

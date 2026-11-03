@@ -10,7 +10,9 @@ import { MeseroSalon } from './mesero-salon';
 
 describe('Reloj de mesas', () => {
   const atencion = signal<AtencionSalon | undefined>(undefined);
+  const turno = signal({ estado: 'ACTIVO', unidad: 'Restaurante' });
   beforeEach(() => {
+    turno.set({ estado: 'ACTIVO', unidad: 'Restaurante' });
     atencion.set({
       id: 5,
       mesaId: 1,
@@ -34,7 +36,7 @@ describe('Reloj de mesas', () => {
         { provide: AuthService, useValue: { usuario: signal(null) } },
         {
           provide: TurnosService,
-          useValue: { turno: signal({ estado: 'ACTIVO', unidad: 'Restaurante' }) },
+          useValue: { turno },
         },
         {
           provide: Salon,
@@ -66,6 +68,16 @@ describe('Reloj de mesas', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.ms-mesa__meta').textContent).toContain('2 min');
   });
+  it('muestra sin turno abierto en lugar del salón', () => {
+    turno.set({ estado: 'CERRADO', unidad: 'Restaurante' });
+    const fixture = TestBed.createComponent(MeseroSalon);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ms-vacio h3').textContent).toContain('Sin turno abierto');
+    expect(fixture.nativeElement.querySelector('.ms-salon__local').textContent).toContain('—');
+    expect(fixture.nativeElement.querySelector('.ms-kpi')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.ms-rejilla')).toBeNull();
+  });
+
   it('no inventa cero personas ni cero minutos para una atención ajena', () => {
     atencion.set(undefined);
     const fixture = TestBed.createComponent(MeseroSalon);

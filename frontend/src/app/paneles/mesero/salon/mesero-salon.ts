@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { interval } from 'rxjs';
 import { AuthService } from '../../../auth/auth.service';
 import { Icono } from '../../../shared/ui/icono/icono';
-import { TurnosService } from '../../../turnos/turnos.service';
+import { TurnosService, turnoEnCurso } from '../../../turnos/turnos.service';
 import {
   MesaSalon,
   VistaMesa,
@@ -43,16 +43,20 @@ export class MeseroSalon {
       .subscribe(() => this.ahora.set(Date.now()));
   }
 
-  protected readonly unidad = computed(() => this.turnos.turno().unidad);
-  protected readonly turnoAbierto = computed(() => this.turnos.turno().estado === 'ACTIVO');
+  protected readonly turnoAbierto = computed(() => turnoEnCurso(this.turnos.turno().estado));
+  protected readonly unidad = computed(() => (this.turnoAbierto() ? this.turnos.turno().unidad : '—'));
 
   protected readonly mesas = computed(() => this.salon.mesasDeZona());
   protected readonly todas = computed(() => this.salon.mesas());
-  protected readonly activas = computed(() => this.todas().filter((m) => this.vista(m) !== 'libre').length);
-  protected readonly pendientes = computed(
-    () => this.todas().filter((m) => this.vista(m) === 'esperando').length,
+  protected readonly activas = computed(() =>
+    this.turnoAbierto() ? this.todas().filter((m) => this.vista(m) !== 'libre').length : 0,
   );
-  protected readonly porCobrar = computed(() => this.todas().filter((m) => this.vista(m) === 'cuenta').length);
+  protected readonly pendientes = computed(() =>
+    this.turnoAbierto() ? this.todas().filter((m) => this.vista(m) === 'esperando').length : 0,
+  );
+  protected readonly porCobrar = computed(() =>
+    this.turnoAbierto() ? this.todas().filter((m) => this.vista(m) === 'cuenta').length : 0,
+  );
 
   protected readonly nombre = computed(() => {
     const u = this.auth.usuario();

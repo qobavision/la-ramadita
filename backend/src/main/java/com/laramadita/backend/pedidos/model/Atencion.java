@@ -120,15 +120,15 @@ public class Atencion {
 		return fechaFin == null && estado.abierta();
 	}
 
+	public boolean cocinaPendiente() {
+		return cocinaPendienteEn(pedidos);
+	}
+
 	public void sincronizarCobro(List<Pedido> pedidos) {
 		if (!estaAbierta()) {
 			return;
 		}
-		boolean cocinaPendiente = pedidos.stream()
-				.filter(p -> p.getFechaEnvio() != null)
-				.anyMatch(p -> (p.getEstado() == EstadoPedido.ENVIADO_COCINA || p.getEstado() == EstadoPedido.EN_PREPARACION)
-						&& p.getDetalles().stream().anyMatch(d -> d.getEstadoItem() == EstadoItemPedido.ACTIVO));
-		if (cocinaPendiente) {
+		if (cocinaPendienteEn(pedidos)) {
 			reanudarServicio();
 			return;
 		}
@@ -138,6 +138,13 @@ public class Atencion {
 		if (hayConsumoListo) {
 			marcarPorCobrar();
 		}
+	}
+
+	private static boolean cocinaPendienteEn(List<Pedido> pedidos) {
+		return pedidos.stream()
+				.filter(p -> p.getFechaEnvio() != null)
+				.anyMatch(p -> (p.getEstado() == EstadoPedido.ENVIADO_COCINA || p.getEstado() == EstadoPedido.EN_PREPARACION)
+						&& p.getDetalles().stream().anyMatch(d -> d.getEstadoItem() == EstadoItemPedido.ACTIVO));
 	}
 
 	private void reanudarServicio() {
@@ -162,6 +169,25 @@ public class Atencion {
 			return;
 		}
 		this.zonaDespacho = zona;
+	}
+
+	public void cerrarPorTurnoFinalizado() {
+		this.estado = EstadoAtencion.CERRADA;
+		this.fechaFin = LocalDateTime.now(ZoneOffset.UTC);
+		if (mesa != null) {
+			mesa.liberar();
+		}
+	}
+
+	public String etiquetaOperativa() {
+		if (mesa != null && mesa.getNumero() != null && !mesa.getNumero().isBlank()) {
+			return "Mesa " + mesa.getNumero();
+		}
+		if (nombreCliente != null && !nombreCliente.isBlank()) {
+			return "Para llevar " + nombreCliente;
+		}
+		String codigo = codigoVisual();
+		return codigo == null ? "Para llevar" : "Para llevar " + codigo;
 	}
 
 	public void cerrarSinConsumo() {

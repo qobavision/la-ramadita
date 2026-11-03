@@ -1,11 +1,13 @@
 import { Routes } from '@angular/router';
 import { rutasPanel } from '../../core/layout/panel-layout/panel.routes';
 import { rutaProximamente } from '../../shared/paginas/proximamente/proximamente.routes';
+import { MeseroAlertasPagina } from '../mesero/alertas/mesero-alertas';
 import { CajaInicio } from './caja-inicio/caja-inicio';
 import { PANEL_CAJA } from './caja.panel';
 
 export const CAJA_ROUTES: Routes = rutasPanel(PANEL_CAJA, ['CAJA'], [
   { path: '', component: CajaInicio, title: 'Caja · La Ramadita' },
+  { path: 'alertas', component: MeseroAlertasPagina, title: 'Alertas · La Ramadita' },
   rutaProximamente('cobros', {
     titulo: 'Cobros pendientes',
     descripcion: 'Cuentas listas para cobrar enviadas desde el salón.',

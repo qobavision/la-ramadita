@@ -3,6 +3,7 @@ package com.laramadita.backend.turnos.api;
 import com.laramadita.backend.turnos.api.dto.FuncionTurnoRequest;
 import com.laramadita.backend.turnos.api.dto.HorarioRequest;
 import com.laramadita.backend.turnos.api.dto.HorarioResponse;
+import com.laramadita.backend.turnos.api.dto.PendienteCierreResponse;
 import com.laramadita.backend.turnos.api.dto.PersonalTurnoResponse;
 import com.laramadita.backend.turnos.api.dto.TurnoRequest;
 import com.laramadita.backend.turnos.api.dto.TurnoResponse;
@@ -86,6 +87,12 @@ public class TurnoController {
 	@PreAuthorize(ADMIN_SUPER)
 	public TurnoResponse prepararCierre(@PathVariable Integer id) {
 		return service.prepararCierre(id);
+	}
+
+	@GetMapping("/turnos/{id}/impedimentos-cierre")
+	@PreAuthorize(ADMIN_SUPER)
+	public PendienteCierreResponse pendienteCierre(@PathVariable Integer id) {
+		return service.pendienteCierre(id);
 	}
 
 	@PatchMapping("/turnos/{id}/cerrar")

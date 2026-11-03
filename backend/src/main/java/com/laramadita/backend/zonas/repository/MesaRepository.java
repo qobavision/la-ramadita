@@ -1,5 +1,6 @@
 package com.laramadita.backend.zonas.repository;
 
+import com.laramadita.backend.zonas.model.EstadoMesa;
 import com.laramadita.backend.zonas.model.Mesa;
 import java.util.List;
 import java.util.Optional;
@@ -13,4 +14,6 @@ public interface MesaRepository extends JpaRepository<Mesa, Integer> {
 
 	@EntityGraph(attributePaths = "zona")
 	Optional<Mesa> findWithZonaById(Integer id);
+
+	List<Mesa> findByEstadoNot(EstadoMesa estado);
 }

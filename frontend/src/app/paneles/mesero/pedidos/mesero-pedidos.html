@@ -11,33 +11,37 @@
     La Ramadita · {{ unidad() }}
   </p>
 
-  <button type="button" class="ms-pedidos__nuevo" (click)="abrirNuevo()">
+  <button type="button" class="ms-pedidos__nuevo" (click)="abrirNuevo()" [disabled]="!turnoAbierto()">
     <app-icono nombre="mas" [tamano]="16" />
     Nuevo pedido para llevar
   </button>
 
-  @if (todas().length > 0) {
-    <div class="ms-herramientas">
-      <label class="ms-busca">
-        <app-icono nombre="buscar" [tamano]="16" />
-        <input type="search" placeholder="Mesa o cliente" [value]="busqueda()" (input)="buscar($event)" autocomplete="off" />
-      </label>
+  <div class="ms-herramientas">
+    <label class="ms-busca">
+      <app-icono nombre="buscar" [tamano]="16" />
+      <input type="search" placeholder="Mesa o cliente" [value]="busqueda()" (input)="buscar($event)" autocomplete="off" [disabled]="!turnoAbierto()" />
+    </label>
 
-      <div class="ms-pisos ms-pisos--completo" role="tablist" aria-label="Tipo de pedido">
-        <button type="button" role="tab" [class.ms-pisos__boton--activo]="filtro() === 'todos'" [attr.aria-selected]="filtro() === 'todos'" (click)="elegirFiltro('todos')">
-          Todos <span>{{ todas().length }}</span>
-        </button>
-        <button type="button" role="tab" [class.ms-pisos__boton--activo]="filtro() === 'mesas'" [attr.aria-selected]="filtro() === 'mesas'" (click)="elegirFiltro('mesas')">
-          Mesas <span>{{ cantidadMesas() }}</span>
-        </button>
-        <button type="button" role="tab" [class.ms-pisos__boton--activo]="filtro() === 'llevar'" [attr.aria-selected]="filtro() === 'llevar'" (click)="elegirFiltro('llevar')">
-          Llevar <span>{{ cantidadLlevar() }}</span>
-        </button>
-      </div>
+    <div class="ms-pisos ms-pisos--completo" role="tablist" aria-label="Tipo de pedido">
+      <button type="button" role="tab" [class.ms-pisos__boton--activo]="filtro() === 'todos'" [attr.aria-selected]="filtro() === 'todos'" (click)="elegirFiltro('todos')">
+        Todos <span>{{ cantidadTodas() }}</span>
+      </button>
+      <button type="button" role="tab" [class.ms-pisos__boton--activo]="filtro() === 'mesas'" [attr.aria-selected]="filtro() === 'mesas'" (click)="elegirFiltro('mesas')">
+        Mesas <span>{{ cantidadMesas() }}</span>
+      </button>
+      <button type="button" role="tab" [class.ms-pisos__boton--activo]="filtro() === 'llevar'" [attr.aria-selected]="filtro() === 'llevar'" (click)="elegirFiltro('llevar')">
+        Llevar <span>{{ cantidadLlevar() }}</span>
+      </button>
     </div>
-  }
+  </div>
 
-  @if (todas().length === 0) {
+  @if (!turnoAbierto()) {
+    <section class="ms-vacio">
+      <app-icono nombre="reloj" [tamano]="36" />
+      <h3>Sin turno abierto</h3>
+      <p>Cuando el supervisor abra el turno, aquí verás los pedidos.</p>
+    </section>
+  } @else if (todas().length === 0) {
     <p class="ms-pedidos__vacio">Todavía no hay pedidos.</p>
   } @else if (filas().length === 0) {
     <p class="ms-pedidos__vacio">Ningún pedido coincide.</p>
