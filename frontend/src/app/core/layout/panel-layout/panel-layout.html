@@ -1,4 +1,4 @@
-<div class="panel" [class.panel--operativo]="config.compacto" [class.panel--supervision]="config.filtrosCocina">
+<div class="panel" [class.panel--operativo]="config.compacto" [class.panel--supervision]="config.filtrosCocina" [class.panel--admin]="config.nombre === 'Administración'">
   <aside class="panel__lateral">
     <a class="panel__marca" routerLink="./" aria-label="La Ramadita">
       <span class="panel__logo">
@@ -55,8 +55,8 @@
     }
     <header class="panel__superior">
       <div class="panel__contexto">
-        <span class="eyebrow">{{ config.eyebrow }}</span>
-        <strong>{{ config.nombre }}</strong>
+        <span class="eyebrow">{{ cabecera().rotulo }}</span>
+        <strong>{{ cabecera().seccion }}</strong>
       </div>
 
       @if (usuario(); as u) {

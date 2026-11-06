@@ -434,7 +434,7 @@ export function claseEstadoStock(estado: EstadoStock): string {
     return 'lr-estado--activo';
   }
   if (estado === 'STOCK BAJO') {
-    return 'lr-estado--abierta';
+    return 'lr-estado--parcial';
   }
   return 'lr-estado--alerta';
 }
@@ -467,9 +467,9 @@ export function claseEstadoCompra(estado: EstadoCompra | EstadoItemCompra): stri
     return 'lr-estado--activo';
   }
   if (estado === 'Parcial') {
-    return 'lr-estado--abierta';
+    return 'lr-estado--parcial';
   }
-  return 'lr-estado';
+  return 'lr-estado--alerta';
 }
 
 export function totalCompraDe(compra: CompraDemo): number {

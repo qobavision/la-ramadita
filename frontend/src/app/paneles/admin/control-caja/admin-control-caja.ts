@@ -33,10 +33,10 @@ export class AdminControlCaja {
   ];
 
   protected readonly indicadores = [
-    { etiqueta: 'Cajas abiertas', nota: 'En este momento' },
-    { etiqueta: 'Cajas cerradas', nota: 'En el periodo' },
-    { etiqueta: 'Total registrado', nota: 'Suma de pagos del periodo' },
-    { etiqueta: 'Diferencia acumulada', nota: 'Efectivo contado − esperado' },
+    { etiqueta: 'Cajas abiertas', nota: 'En este momento', tono: 'verde' },
+    { etiqueta: 'Cajas cerradas', nota: 'En el periodo', tono: 'ambar' },
+    { etiqueta: 'Total registrado', nota: 'Suma de pagos del periodo', tono: 'azul' },
+    { etiqueta: 'Diferencia acumulada', nota: 'Efectivo contado − esperado', tono: 'rojo' },
   ] as const;
 
   protected readonly columnas: readonly ColumnaTabla[] = [

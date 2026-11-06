@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { debounceTime, fromEvent } from 'rxjs';
 import { mensajeDeError } from '../../../core/errores/api-error';
 import {
   FiltroEstadoInsumo,
@@ -17,6 +19,7 @@ import { Dialogo } from '../../../shared/ui/dialogo/dialogo';
 import { EncabezadoPagina } from '../../../shared/ui/encabezado-pagina/encabezado-pagina';
 import { Icono } from '../../../shared/ui/icono/icono';
 import { OpcionSegmento, Segmento } from '../../../shared/ui/segmento/segmento';
+import { Paginacion, paginaValida, recortePagina, tamanoPaginaDe } from '../../../shared/ui/paginacion/paginacion';
 import { ColumnaTabla, TablaListado } from '../../../shared/ui/tabla-listado/tabla-listado';
 import {
   AmbitoProducto,
@@ -54,8 +57,14 @@ const INSUMOS_EN_TABLA = 2;
 @Component({
   selector: 'app-supervision-inventario',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, EncabezadoPagina, Icono, Segmento, TablaListado, Dialogo],
+  imports: [FormsModule, EncabezadoPagina, Icono, Segmento, TablaListado, Dialogo, Paginacion],
   templateUrl: './supervision-inventario.html',
+  styles: `
+    :host {
+      display: block;
+      margin-top: -3px;
+    }
+  `,
 })
 export class SupervisionInventario {
   private readonly insumosApi = inject(InsumosService);
@@ -63,8 +72,14 @@ export class SupervisionInventario {
   private readonly recetasApi = inject(RecetasService);
   private readonly productosApi = inject(ProductosService);
   private siguienteClave = 1;
+  private readonly ancho = signal(globalThis.innerWidth || 1280);
+  private readonly alto = signal(globalThis.innerHeight || 800);
 
   protected readonly vista = signal<VistaInventario>('insumos');
+  protected readonly paginaInsumos = signal(1);
+  protected readonly paginaRecetas = signal(1);
+  protected readonly paginaCombos = signal(1);
+  protected readonly paginaMovimientos = signal(1);
   protected readonly insumos = this.insumosApi.lista;
   protected readonly movimientos = this.movimientosApi.lista;
   protected readonly recetas = this.recetasApi.lista;
@@ -168,11 +183,46 @@ export class SupervisionInventario {
 
   protected readonly recetasParaCombo = computed(() => this.recetas().filter((r) => r.insumos.length > 0));
 
+  protected readonly tamanoPagina = computed(() => tamanoPaginaDe(this.ancho(), this.alto()));
+  /** Movimientos no tiene buscador ni filtro de estado, así que cabe una fila más. */
+  protected readonly tamanoPaginaMovimientos = computed(() => {
+    const base = this.tamanoPagina();
+    if (this.ancho() < 768) {
+      return base;
+    }
+    const tope = this.ancho() < 1200 ? 10 : 14;
+    return Math.min(tope, base + 1);
+  });
+  protected readonly paginaInsumosVisible = computed(() =>
+    paginaValida(this.paginaInsumos(), this.filtrados().length, this.tamanoPagina()),
+  );
+  protected readonly paginaRecetasVisible = computed(() =>
+    paginaValida(this.paginaRecetas(), this.recetasFiltradas().length, this.tamanoPagina()),
+  );
+  protected readonly paginaCombosVisible = computed(() =>
+    paginaValida(this.paginaCombos(), this.combosFiltrados().length, this.tamanoPagina()),
+  );
+  protected readonly paginaMovimientosVisible = computed(() =>
+    paginaValida(this.paginaMovimientos(), this.movimientos().length, this.tamanoPaginaMovimientos()),
+  );
+  protected readonly insumosPagina = computed(() =>
+    recortePagina(this.filtrados(), this.paginaInsumos(), this.tamanoPagina()),
+  );
+  protected readonly recetasPagina = computed(() =>
+    recortePagina(this.recetasFiltradas(), this.paginaRecetas(), this.tamanoPagina()),
+  );
+  protected readonly combosPagina = computed(() =>
+    recortePagina(this.combosFiltrados(), this.paginaCombos(), this.tamanoPagina()),
+  );
+  protected readonly movimientosPagina = computed(() =>
+    recortePagina(this.movimientos(), this.paginaMovimientos(), this.tamanoPaginaMovimientos()),
+  );
+
   protected readonly columnasInsumos: readonly ColumnaTabla[] = [
     { titulo: 'Insumo' },
     { titulo: 'Unidad' },
-    { titulo: 'Stock actual', numerica: true },
-    { titulo: 'Estado' },
+    { titulo: 'Stock actual' },
+    { titulo: 'Estado', clase: 'sv-col-estado' },
     { titulo: 'Acciones', numerica: true },
   ];
 
@@ -201,6 +251,12 @@ export class SupervisionInventario {
   ];
 
   constructor() {
+    fromEvent(window, 'resize')
+      .pipe(debounceTime(80), takeUntilDestroyed())
+      .subscribe(() => {
+        this.ancho.set(window.innerWidth);
+        this.alto.set(window.innerHeight);
+      });
     this.recargarInsumos();
     this.movimientosApi.cargar().subscribe({ error: () => undefined });
     this.recetasApi.cargar().subscribe({ error: () => undefined });
@@ -209,13 +265,27 @@ export class SupervisionInventario {
 
   protected actualizarBusqueda(evento: Event): void {
     this.busqueda.set((evento.target as HTMLInputElement).value);
+    this.paginaInsumos.set(1);
     this.recargarInsumos();
   }
 
   protected cambiarFiltro(estado: FiltroEstadoInsumo): void {
     this.filtroEstado.set(estado);
+    this.paginaInsumos.set(1);
     this.error.set(null);
     this.recargarInsumos();
+  }
+
+  protected irPagina(lista: VistaInventario, pagina: number): void {
+    if (lista === 'insumos') {
+      this.paginaInsumos.set(pagina);
+    } else if (lista === 'recetas') {
+      this.paginaRecetas.set(pagina);
+    } else if (lista === 'combos') {
+      this.paginaCombos.set(pagina);
+    } else {
+      this.paginaMovimientos.set(pagina);
+    }
   }
 
   protected cambiarVista(vista: VistaInventario): void {
@@ -233,10 +303,12 @@ export class SupervisionInventario {
 
   protected actualizarBusquedaReceta(evento: Event): void {
     this.busquedaReceta.set((evento.target as HTMLInputElement).value);
+    this.paginaRecetas.set(1);
   }
 
   protected actualizarBusquedaCombo(evento: Event): void {
     this.busquedaCombo.set((evento.target as HTMLInputElement).value);
+    this.paginaCombos.set(1);
   }
 
   protected abrirInsumo(insumo?: InsumoDemo): void {

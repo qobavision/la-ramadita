@@ -246,14 +246,18 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  height: 72px;
-  padding: 0 clamp(14px, 3vw, 32px);
+  min-height: 72px;
+  padding: 12px clamp(14px, 3vw, 32px);
   background: color-mix(in srgb, #fff 88%, transparent);
   border-bottom: 1px solid #e2e8f0;
   backdrop-filter: blur(12px);
 }
 
 .panel__contexto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
   .eyebrow {
     font-size: 12px;
     font-weight: 600;
@@ -266,6 +270,7 @@
     font-size: 26px;
     font-weight: 800;
     letter-spacing: -0.04em;
+    line-height: 1.15;
     color: #0f172a;
   }
 }

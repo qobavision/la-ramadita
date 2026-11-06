@@ -14,7 +14,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
         @if (eyebrow()) {
           <span class="eyebrow">{{ eyebrow() }}</span>
         }
-        <h1>{{ titulo() }}</h1>
+        @if (titulo()) {
+          <h1>{{ titulo() }}</h1>
+        }
         @if (descripcion()) {
           <p>{{ descripcion() }}</p>
         }
@@ -65,7 +67,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   `,
 })
 export class EncabezadoPagina {
-  readonly titulo = input.required<string>();
+  readonly titulo = input<string>();
   readonly eyebrow = input<string>();
   readonly descripcion = input<string>();
 }

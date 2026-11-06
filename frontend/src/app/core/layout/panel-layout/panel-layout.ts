@@ -1,7 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { interval } from 'rxjs';
+import {
+  ActivatedRoute,
+  ActivatedRouteSnapshot,
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
+import { filter, interval } from 'rxjs';
 import { Rol, ROL_ETIQUETA } from '../../../auth/auth.models';
 import { AuthService } from '../../../auth/auth.service';
 import { puedeEntrarAlPanel, rutaPanelDe } from '../../../auth/paneles';
@@ -34,6 +42,7 @@ import { ConfiguracionPanel, ItemMenu } from './panel.config';
 export class PanelLayout {
   private readonly auth = inject(AuthService);
   private readonly ruta = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly alertasMesero = inject(MeseroAlertas);
   private readonly tiempoReal = inject(PedidosTiempoReal);
 
@@ -51,7 +60,17 @@ export class PanelLayout {
 
   protected readonly usuario = this.auth.usuario;
 
+  /** El rótulo de la cabecera cambia con la sección cuando la ruta lo indica. */
+  protected readonly cabecera = signal(this.leerCabecera());
+
   constructor() {
+    afterNextRender(() => this.cabecera.set(this.leerCabecera()));
+    this.router.events
+      .pipe(
+        filter((evento): evento is NavigationEnd => evento instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.cabecera.set(this.leerCabecera()));
     this.auth.recargarUsuario().subscribe({ error: () => undefined });
     interval(20_000)
       .pipe(takeUntilDestroyed())
@@ -136,6 +155,23 @@ export class PanelLayout {
     }).format(new Date());
     return texto.charAt(0).toUpperCase() + texto.slice(1).replace(',', '');
   });
+
+  private leerCabecera(): { rotulo: string; seccion: string } {
+    let actual: ActivatedRouteSnapshot | null = this.router.routerState.snapshot.root;
+    let rotulo = this.config.eyebrow;
+    let seccion = this.config.nombre;
+    while (actual) {
+      const datos = actual.data;
+      if (typeof datos['rotulo'] === 'string') {
+        rotulo = datos['rotulo'];
+      }
+      if (typeof datos['seccion'] === 'string') {
+        seccion = datos['seccion'];
+      }
+      actual = actual.firstChild;
+    }
+    return { rotulo, seccion };
+  }
 
   protected avisoDe(item: ItemMenu): number {
     return item.ruta === 'alertas' ? this.alertasMesero.sinLeer() : 0;

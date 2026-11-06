@@ -39,6 +39,10 @@ type FiltroFuncion = RolTemporal | '';
     :host ::ng-deep .encabezado p {
       margin-top: 14px;
     }
+
+    :host ::ng-deep .lr-seccion {
+      margin-top: 0;
+    }
   `,
 })
 export class SupervisionTurnos {

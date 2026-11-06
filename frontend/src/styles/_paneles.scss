@@ -188,8 +188,13 @@
   }
 }
 
-.sv-inicio .lr-tabla,
-.sv-turnos .lr-tabla {
+.panel--supervision .lr-tabla .sv-col-estado,
+.panel--admin .lr-tabla .sv-col-estado {
+  padding-left: 48px;
+}
+
+.panel--supervision .lr-tabla,
+.panel--admin .lr-tabla {
   th {
     background: #faf7f2;
     color: #64748b;
@@ -206,6 +211,32 @@
   td strong {
     color: #0f172a;
     font-weight: 650;
+  }
+}
+
+.panel.panel--admin app-encabezado-pagina .encabezado p {
+  margin-top: 10px;
+}
+
+.panel--admin {
+
+  .lr-seccion {
+    color: #334155;
+    letter-spacing: 0.06em;
+  }
+
+  .lr-herramientas {
+    flex-wrap: nowrap;
+
+    .lr-buscador {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .form-select,
+    .lr-segmento {
+      flex: 0 0 auto;
+    }
   }
 }
 
@@ -352,7 +383,8 @@
   gap: 8px;
 }
 
-.panel--supervision {
+.panel--supervision,
+.panel--admin {
   .lr-segmento {
     background: #dbeafe;
 

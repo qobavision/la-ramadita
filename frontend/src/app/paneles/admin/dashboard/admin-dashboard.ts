@@ -15,6 +15,7 @@ interface Indicador {
   etiqueta: string;
   icono: NombreIcono;
   nota: string;
+  tono: 'azul' | 'verde' | 'ambar' | 'morado';
 }
 
 /**
@@ -42,9 +43,9 @@ export class AdminDashboard {
   });
 
   protected readonly indicadores: readonly Indicador[] = [
-    { etiqueta: 'Ventas del periodo', icono: 'ventas', nota: 'Disponible cuando existan ventas' },
-    { etiqueta: 'Ventas Restaurante', icono: 'productos', nota: 'Disponible cuando existan ventas' },
-    { etiqueta: 'Ventas Pollería', icono: 'llama', nota: 'Disponible cuando existan ventas' },
-    { etiqueta: 'Estado general de caja', icono: 'caja', nota: 'Disponible con control de caja (M10)' },
+    { etiqueta: 'Ventas del periodo', icono: 'ventas', nota: 'Disponible cuando existan ventas', tono: 'azul' },
+    { etiqueta: 'Ventas Restaurante', icono: 'productos', nota: 'Disponible cuando existan ventas', tono: 'verde' },
+    { etiqueta: 'Ventas Pollería', icono: 'llama', nota: 'Disponible cuando existan ventas', tono: 'ambar' },
+    { etiqueta: 'Estado general de caja', icono: 'caja', nota: 'Disponible con control de caja (M10)', tono: 'morado' },
   ];
 }

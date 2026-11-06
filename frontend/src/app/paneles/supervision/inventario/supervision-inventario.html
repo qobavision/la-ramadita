@@ -1,8 +1,4 @@
-<app-encabezado-pagina
-  eyebrow="Gestión"
-  titulo="Inventario"
-  descripcion="El stock cambia con la recepción. El estado (Normal, Stock bajo, Agotado) se calcula con el stock mínimo."
->
+<app-encabezado-pagina descripcion="Aquí ves cuánto queda de cada insumo. El stock sube cuando recibes una compra.">
   @if (vista() === 'insumos') {
     <button acciones type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" (click)="abrirInsumo()">
       <app-icono nombre="mas" [tamano]="16" />
@@ -28,7 +24,7 @@
   @if (vista() === 'insumos') {
     <label class="lr-buscador">
       <app-icono nombre="buscar" [tamano]="16" />
-      <input type="search" placeholder="Buscar insumo" [value]="busqueda()" (input)="actualizarBusqueda($event)" />
+      <input type="search" placeholder="Nombre del insumo" [value]="busqueda()" (input)="actualizarBusqueda($event)" />
     </label>
     <app-segmento
       etiqueta="Estado"
@@ -78,16 +74,16 @@
   } @else {
     <div class="lr-tabla-marco--escritorio">
       <app-tabla-listado [columnas]="columnasInsumos" [total]="filtrados().length">
-        @for (i of filtrados(); track i.id) {
+        @for (i of insumosPagina(); track i.id) {
           <tr filas>
             <td><strong>{{ i.nombre }}</strong></td>
             <td>{{ i.unidad }}</td>
-            <td class="num">{{ formatoCantidad(i.stock) }}</td>
-            <td>
+            <td>{{ formatoCantidad(i.stock) }}</td>
+            <td class="sv-col-estado">
               @if (muestraStock(i)) {
                 <span class="lr-estado {{ claseStock(estadoDe(i)) }}">{{ etiquetaEstado(i) }}</span>
               } @else {
-                <span>{{ etiquetaEstado(i) }}</span>
+                <span class="lr-estado lr-estado--alerta">{{ etiquetaEstado(i) }}</span>
               }
             </td>
             <td class="num lr-tabla__acciones">
@@ -111,7 +107,7 @@
       </app-tabla-listado>
     </div>
     <div class="lr-tarjetas-listado">
-      @for (i of filtrados(); track i.id) {
+      @for (i of insumosPagina(); track i.id) {
         <article class="lr-tarjeta lr-tarjeta-fila">
           <header>
             <div>
@@ -121,7 +117,7 @@
             @if (muestraStock(i)) {
               <span class="lr-estado {{ claseStock(estadoDe(i)) }}">{{ etiquetaEstado(i) }}</span>
             } @else {
-              <span>{{ etiquetaEstado(i) }}</span>
+              <span class="lr-estado lr-estado--alerta">{{ etiquetaEstado(i) }}</span>
             }
           </header>
           <div class="lr-acciones">
@@ -141,6 +137,12 @@
         </article>
       }
     </div>
+    <app-paginacion
+      [pagina]="paginaInsumosVisible()"
+      [total]="filtrados().length"
+      [tamano]="tamanoPagina()"
+      (paginaChange)="irPagina('insumos', $event)"
+    />
   }
 }
 
@@ -153,7 +155,7 @@
       vacioTitulo="Aún no hay movimientos"
       vacioDescripcion="Las recepciones de compra dejarán aquí el historial de entradas."
     >
-      @for (m of movimientos(); track m.id) {
+      @for (m of movimientosPagina(); track m.id) {
         <tr filas>
           <td>{{ m.fecha }}</td>
           <td><strong>{{ m.insumo }}</strong></td>
@@ -170,7 +172,7 @@
     </app-tabla-listado>
   </div>
   <div class="lr-tarjetas-listado">
-    @for (m of movimientos(); track m.id) {
+    @for (m of movimientosPagina(); track m.id) {
       <article class="lr-tarjeta lr-tarjeta-fila">
         <header>
           <div>
@@ -190,6 +192,12 @@
       </article>
     }
   </div>
+  <app-paginacion
+    [pagina]="paginaMovimientosVisible()"
+    [total]="movimientos().length"
+    [tamano]="tamanoPaginaMovimientos()"
+    (paginaChange)="irPagina('movimientos', $event)"
+  />
 }
 
 @if (vista() === 'recetas') {
@@ -211,7 +219,7 @@
   } @else {
     <div class="lr-tabla-marco--escritorio">
       <app-tabla-listado [columnas]="columnasRecetas" [total]="recetasFiltradas().length">
-        @for (r of recetasFiltradas(); track r.id) {
+        @for (r of recetasPagina(); track r.id) {
           <tr filas>
             <td><strong>{{ r.nombre }}</strong></td>
             <td>{{ r.categoria ?? '—' }}</td>
@@ -232,7 +240,7 @@
       </app-tabla-listado>
     </div>
     <div class="lr-tarjetas-listado">
-      @for (r of recetasFiltradas(); track r.id) {
+      @for (r of recetasPagina(); track r.id) {
         <article class="lr-tarjeta lr-tarjeta-fila">
           <header>
             <div>
@@ -255,6 +263,12 @@
         </article>
       }
     </div>
+    <app-paginacion
+      [pagina]="paginaRecetasVisible()"
+      [total]="recetasFiltradas().length"
+      [tamano]="tamanoPagina()"
+      (paginaChange)="irPagina('recetas', $event)"
+    />
   }
 }
 
@@ -277,7 +291,7 @@
   } @else {
     <div class="lr-tabla-marco--escritorio">
       <app-tabla-listado [columnas]="columnasCombos" [total]="combosFiltrados().length">
-        @for (c of combosFiltrados(); track c.id) {
+        @for (c of combosPagina(); track c.id) {
           <tr filas>
             <td><strong>{{ c.nombre }}</strong></td>
             <td>{{ etiquetaAmbito(c.ambito) }}</td>
@@ -297,7 +311,7 @@
       </app-tabla-listado>
     </div>
     <div class="lr-tarjetas-listado">
-      @for (c of combosFiltrados(); track c.id) {
+      @for (c of combosPagina(); track c.id) {
         <article class="lr-tarjeta lr-tarjeta-fila">
           <header>
             <div>
@@ -320,6 +334,12 @@
         </article>
       }
     </div>
+    <app-paginacion
+      [pagina]="paginaCombosVisible()"
+      [total]="combosFiltrados().length"
+      [tamano]="tamanoPagina()"
+      (paginaChange)="irPagina('combos', $event)"
+    />
   }
 }
 

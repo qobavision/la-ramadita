@@ -5,7 +5,6 @@ import { ComprasService } from '../../../inventario/compras.service';
 import { InsumosService } from '../../../inventario/insumos.service';
 import { PedidosTiempoReal } from '../../../pedidos/pedidos-tiempo-real';
 import { Dialogo } from '../../../shared/ui/dialogo/dialogo';
-import { EncabezadoPagina } from '../../../shared/ui/encabezado-pagina/encabezado-pagina';
 import { Icono, NombreIcono } from '../../../shared/ui/icono/icono';
 import { OpcionSegmento, Segmento } from '../../../shared/ui/segmento/segmento';
 import { ColumnaTabla, TablaListado } from '../../../shared/ui/tabla-listado/tabla-listado';
@@ -43,7 +42,7 @@ interface IndicadorInicio {
   selector: 'app-supervision-inicio',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'sv-inicio' },
-  imports: [EncabezadoPagina, Icono, Segmento, TablaListado, Dialogo],
+  imports: [Icono, Segmento, TablaListado, Dialogo],
   templateUrl: './supervision-inicio.html',
 })
 export class SupervisionInicio {

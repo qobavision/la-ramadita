@@ -13,7 +13,7 @@
 
 <section class="lr-rejilla mb-4" aria-label="Resumen de caja">
   @for (kpi of indicadores; track kpi.etiqueta) {
-    <article class="lr-kpi">
+    <article class="lr-kpi lr-kpi--lleno lr-kpi--{{ kpi.tono }}">
       <span>{{ kpi.etiqueta }}</span>
       <strong aria-label="Sin datos">—</strong>
       <small>{{ kpi.nota }}</small>

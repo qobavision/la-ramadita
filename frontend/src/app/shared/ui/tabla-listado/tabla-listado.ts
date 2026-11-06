@@ -7,6 +7,8 @@ export interface ColumnaTabla {
   titulo: string;
   /** Alinea a la derecha (montos, cantidades). */
   numerica?: boolean;
+  /** Clase del encabezado, para alinear esa columna con sus celdas. */
+  clase?: string;
 }
 
 /**
@@ -25,7 +27,7 @@ export interface ColumnaTabla {
       <thead>
         <tr>
           @for (col of columnas(); track col.titulo) {
-            <th scope="col" [class.num]="col.numerica">{{ col.titulo }}</th>
+            <th scope="col" [class.num]="col.numerica" [class.sv-col-estado]="col.clase === 'sv-col-estado'">{{ col.titulo }}</th>
           }
         </tr>
       </thead>

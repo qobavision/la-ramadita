@@ -22,9 +22,9 @@
 @switch (actual().id) {
   @case ('resumen') {
     <section class="lr-rejilla mb-3" aria-label="Indicadores del periodo">
-      @for (k of indicadoresResumen; track k) {
-        <article class="lr-kpi">
-          <span>{{ k }}</span>
+      @for (k of indicadoresResumen; track k.etiqueta) {
+        <article class="lr-kpi lr-kpi--lleno lr-kpi--{{ k.tono }}">
+          <span>{{ k.etiqueta }}</span>
           <strong aria-label="Sin datos">—</strong>
           <small>Disponible cuando existan ventas</small>
         </article>

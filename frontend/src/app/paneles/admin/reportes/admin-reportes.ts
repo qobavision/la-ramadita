@@ -129,9 +129,9 @@ export class AdminReportes {
   ];
 
   protected readonly indicadoresResumen = [
-    'Ventas del periodo',
-    'Pedidos atendidos',
-    'Ticket promedio',
-    'Participación Pollería',
+    { etiqueta: 'Ventas del periodo', tono: 'azul' },
+    { etiqueta: 'Pedidos atendidos', tono: 'verde' },
+    { etiqueta: 'Ticket promedio', tono: 'morado' },
+    { etiqueta: 'Participación Pollería', tono: 'ambar' },
   ] as const;
 }

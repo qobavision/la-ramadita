@@ -1,8 +1,4 @@
-<app-encabezado-pagina
-  eyebrow="Gestión"
-  titulo="Compras y recepción"
-  descripcion="La compra no sube el stock. El inventario aumenta al confirmar cada recepción."
->
+<app-encabezado-pagina descripcion="Registras lo que compras y confirmas lo que llega. El stock sube al recibir.">
   @if (vista() === 'compras') {
     <button acciones type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" (click)="abrirCompra()">
       <app-icono nombre="mas" [tamano]="16" />
@@ -19,31 +15,72 @@
 
 <div class="lr-herramientas">
   <app-segmento etiqueta="Sección" [opciones]="vistas" [(valor)]="vista" />
+  @if (vista() === 'compras') {
+    <label class="lr-buscador">
+      <app-icono nombre="buscar" [tamano]="16" />
+      <input
+        type="search"
+        placeholder="Proveedor, contenido o código"
+        [value]="busquedaCompra()"
+        (input)="actualizarBusquedaCompra($event)"
+      />
+    </label>
+  }
   @if (vista() === 'recepcion') {
-    <app-segmento etiqueta="Recepciones" [opciones]="filtrosRecepcion" [(valor)]="filtroRecepcion" />
+    <label class="lr-buscador">
+      <app-icono nombre="buscar" [tamano]="16" />
+      <input
+        type="search"
+        placeholder="Proveedor, producto o número"
+        [value]="busquedaRecepcion()"
+        (input)="actualizarBusquedaRecepcion($event)"
+      />
+    </label>
+    <app-segmento
+      class="lr-herramientas__derecha"
+      etiqueta="Recepciones"
+      [opciones]="filtrosRecepcion"
+      [valor]="filtroRecepcion()"
+      (valorChange)="cambiarRecepcion($event)"
+    />
+  }
+  @if (vista() === 'proveedores') {
+    <label class="lr-buscador">
+      <app-icono nombre="buscar" [tamano]="16" />
+      <input
+        type="search"
+        placeholder="Nombre, documento, celular o contacto"
+        [value]="busquedaProveedor()"
+        (input)="actualizarBusquedaProveedor($event)"
+      />
+    </label>
   }
 </div>
 
 @if (vista() === 'compras') {
-  @if (compras().length === 0) {
+  @if (comprasFiltradas().length === 0) {
     <app-tabla-listado
       [columnas]="columnasCompras"
       [total]="0"
       vacioIcono="compras"
-      vacioTitulo="Todavía no hay compras"
-      vacioDescripcion="Registra un proveedor y los insumos. Luego arma la compra con varios ítems."
+      [vacioTitulo]="vacioCompraPorFiltro() ? 'Ninguna compra coincide con la búsqueda' : 'Todavía no hay compras'"
+      [vacioDescripcion]="
+        vacioCompraPorFiltro()
+          ? 'Prueba con otro proveedor, contenido o código.'
+          : 'Registra un proveedor y los insumos. Luego arma la compra con varios ítems.'
+      "
     />
   } @else {
     <div class="lr-tabla-marco--escritorio">
-      <app-tabla-listado [columnas]="columnasCompras" [total]="compras().length">
-        @for (c of compras(); track c.id) {
+      <app-tabla-listado [columnas]="columnasCompras" [total]="comprasFiltradas().length">
+        @for (c of comprasPagina(); track c.id) {
           <tr filas>
             <td><strong>{{ c.codigo }}</strong></td>
             <td>{{ c.proveedor }}</td>
             <td>{{ resumenDe(c.lineas) }}</td>
             <td>{{ c.fecha }}</td>
             <td class="num">{{ soles(totalDe(c)) }}</td>
-            <td><span class="lr-estado {{ claseCompra(estadoDe(c)) }}">{{ estadoDe(c) }}</span></td>
+            <td class="sv-col-estado"><span class="lr-estado {{ claseCompra(estadoDe(c)) }}">{{ estadoDe(c) }}</span></td>
             <td class="num lr-tabla__acciones">
               <div class="lr-acciones">
                 <button type="button" class="lr-accion" title="Ver detalle" (click)="ver(c)">
@@ -66,7 +103,7 @@
       </app-tabla-listado>
     </div>
     <div class="lr-tarjetas-listado">
-      @for (c of compras(); track c.id) {
+      @for (c of comprasPagina(); track c.id) {
         <article class="lr-tarjeta lr-tarjeta-fila">
           <header>
             <div>
@@ -99,22 +136,38 @@
         </article>
       }
     </div>
+    <app-paginacion
+      [pagina]="paginaComprasVisible()"
+      [total]="comprasFiltradas().length"
+      [tamano]="tamanoPagina()"
+      (paginaChange)="irPagina('compras', $event)"
+    />
   }
 }
 
 @if (vista() === 'recepcion') {
-  @if (listaRecepcion().length === 0) {
+  @if (recepcionFiltrada().length === 0) {
     <app-tabla-listado
       [columnas]="columnasRecepcion"
       [total]="0"
       vacioIcono="compras"
-      [vacioTitulo]="filtroRecepcion() === 'recibidas' ? 'Aún no hay compras recibidas' : 'No hay compras por recibir'"
-      vacioDescripcion="Cuando registres una compra aparecerá aquí para recibirla por insumo."
+      [vacioTitulo]="
+        vacioRecepcionPorFiltro()
+          ? 'Ninguna recepción coincide con la búsqueda'
+          : filtroRecepcion() === 'recibidas'
+            ? 'Aún no hay compras recibidas'
+            : 'No hay compras por recibir'
+      "
+      [vacioDescripcion]="
+        vacioRecepcionPorFiltro()
+          ? 'Prueba con otro proveedor, producto o número de compra.'
+          : 'Cuando registres una compra aparecerá aquí para recibirla por insumo.'
+      "
     />
   } @else {
     <div class="lr-tabla-marco--escritorio">
-      <app-tabla-listado [columnas]="columnasRecepcion" [total]="listaRecepcion().length">
-        @for (c of listaRecepcion(); track c.id) {
+      <app-tabla-listado [columnas]="columnasRecepcion" [total]="recepcionFiltrada().length">
+        @for (c of recepcionPagina(); track c.id) {
           <tr filas>
             <td><strong>{{ c.codigo }}</strong></td>
             <td>{{ c.proveedor }}</td>
@@ -136,7 +189,7 @@
       </app-tabla-listado>
     </div>
     <div class="lr-tarjetas-listado">
-      @for (c of listaRecepcion(); track c.id) {
+      @for (c of recepcionPagina(); track c.id) {
         <article class="lr-tarjeta lr-tarjeta-fila">
           <header>
             <div>
@@ -157,29 +210,39 @@
         </article>
       }
     </div>
+    <app-paginacion
+      [pagina]="paginaRecepcionVisible()"
+      [total]="recepcionFiltrada().length"
+      [tamano]="tamanoPagina()"
+      (paginaChange)="irPagina('recepcion', $event)"
+    />
   }
 }
 
 @if (vista() === 'proveedores') {
-  @if (proveedores().length === 0) {
+  @if (proveedoresFiltrados().length === 0) {
     <app-tabla-listado
       [columnas]="columnasProv"
       [total]="0"
       vacioIcono="compras"
-      vacioTitulo="Todavía no hay proveedores"
-      vacioDescripcion="Registra el proveedor antes de armar una compra."
+      [vacioTitulo]="vacioProveedorPorFiltro() ? 'Ningún proveedor coincide con la búsqueda' : 'Todavía no hay proveedores'"
+      [vacioDescripcion]="
+        vacioProveedorPorFiltro()
+          ? 'Prueba con otro nombre, documento, celular o contacto.'
+          : 'Registra el proveedor antes de armar una compra.'
+      "
     />
   } @else {
     <div class="lr-tabla-marco--escritorio">
-      <app-tabla-listado [columnas]="columnasProv" [total]="proveedores().length">
-        @for (p of proveedores(); track p.id) {
+      <app-tabla-listado [columnas]="columnasProv" [total]="proveedoresFiltrados().length">
+        @for (p of proveedoresPagina(); track p.id) {
           <tr filas>
             <td><strong>{{ p.nombre }}</strong></td>
             <td>{{ documentoDe(p) }}</td>
             <td>{{ p.telefono || '—' }}</td>
             <td>{{ p.contacto || '—' }}</td>
             <td>
-              <span class="lr-estado" [class.lr-estado--activo]="p.activo" [class.lr-estado--inactivo]="!p.activo">
+              <span class="lr-estado" [class.lr-estado--activo]="p.activo" [class.lr-estado--alerta]="!p.activo">
                 {{ p.activo ? 'Activo' : 'Inactivo' }}
               </span>
             </td>
@@ -198,14 +261,14 @@
       </app-tabla-listado>
     </div>
     <div class="lr-tarjetas-listado">
-      @for (p of proveedores(); track p.id) {
+      @for (p of proveedoresPagina(); track p.id) {
         <article class="lr-tarjeta lr-tarjeta-fila">
           <header>
             <div>
               <strong>{{ p.nombre }}</strong>
               <small>{{ documentoDe(p) }}</small>
             </div>
-            <span class="lr-estado" [class.lr-estado--activo]="p.activo">{{ p.activo ? 'Activo' : 'Inactivo' }}</span>
+            <span class="lr-estado" [class.lr-estado--activo]="p.activo" [class.lr-estado--alerta]="!p.activo">{{ p.activo ? 'Activo' : 'Inactivo' }}</span>
           </header>
           <dl>
             <dt>Celular</dt>
@@ -224,6 +287,12 @@
         </article>
       }
     </div>
+    <app-paginacion
+      [pagina]="paginaProveedoresVisible()"
+      [total]="proveedoresFiltrados().length"
+      [tamano]="tamanoPagina()"
+      (paginaChange)="irPagina('proveedores', $event)"
+    />
   }
 }
 
