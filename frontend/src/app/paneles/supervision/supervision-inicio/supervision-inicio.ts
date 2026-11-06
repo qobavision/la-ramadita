@@ -1,24 +1,24 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { interval } from 'rxjs';
 import { ComprasService } from '../../../inventario/compras.service';
 import { InsumosService } from '../../../inventario/insumos.service';
+import { PedidosTiempoReal } from '../../../pedidos/pedidos-tiempo-real';
 import { Dialogo } from '../../../shared/ui/dialogo/dialogo';
 import { EncabezadoPagina } from '../../../shared/ui/encabezado-pagina/encabezado-pagina';
 import { Icono, NombreIcono } from '../../../shared/ui/icono/icono';
 import { OpcionSegmento, Segmento } from '../../../shared/ui/segmento/segmento';
 import { ColumnaTabla, TablaListado } from '../../../shared/ui/tabla-listado/tabla-listado';
 import { TurnosService } from '../../../turnos/turnos.service';
-import { ZonasService } from '../../../zonas/zonas.service';
-import { SupervisionDemo } from '../datos/supervision.demo';
 import { PersonalTurno, estadoStockDe, formatoSoles } from '../datos/supervision.models';
+import { OperacionService } from './operacion.service';
 import {
   CajaMonitoreo,
   FiltroMesasInicio,
+  MesaMonitoreo,
   PedidoCocinaMonitoreo,
-  cajasMonitoreoIniciales,
   claseEstadoCocinaInicio,
-  cocinaMonitoreoInicial,
   filtrarMesasMonitoreo,
-  mesasMonitoreoDe,
   resumenProductos,
   textoOpcional,
   totalMesa,
@@ -38,22 +38,28 @@ interface IndicadorInicio {
   templateUrl: './supervision-inicio.html',
 })
 export class SupervisionInicio {
-  private readonly demo = inject(SupervisionDemo);
   private readonly turnosApi = inject(TurnosService);
   private readonly comprasApi = inject(ComprasService);
   private readonly insumosApi = inject(InsumosService);
-  private readonly zonasApi = inject(ZonasService);
+  private readonly operacionApi = inject(OperacionService);
+  private readonly tiempoReal = inject(PedidosTiempoReal);
 
   constructor() {
-    this.turnosApi.cargarPersonal().subscribe({ error: () => undefined });
-    this.comprasApi.cargar().subscribe({ error: () => undefined });
-    this.insumosApi.cargar().subscribe({ error: () => undefined });
-    this.zonasApi.cargarMesas().subscribe({ error: () => undefined });
+    this.tiempoReal.activar();
+    this.cargarCatalogos();
+    this.cargarOperacion();
+    this.tiempoReal.cambios.pipe(takeUntilDestroyed()).subscribe(() => this.cargarOperacion());
+    interval(30_000)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.cargarOperacion());
   }
 
-  protected readonly cajas = signal<CajaMonitoreo[]>(cajasMonitoreoIniciales());
-  protected readonly cocina = signal<PedidoCocinaMonitoreo[]>(cocinaMonitoreoInicial());
-  protected readonly mesas = computed(() => mesasMonitoreoDe(this.zonasApi.mesas()));
+  protected readonly pedidosEnCurso = signal(0);
+  protected readonly pedidosAtendidos = signal(0);
+  protected readonly ventas = signal(0);
+  protected readonly cajas = signal<CajaMonitoreo[]>([]);
+  protected readonly cocina = signal<PedidoCocinaMonitoreo[]>([]);
+  protected readonly mesas = signal<MesaMonitoreo[]>([]);
   protected readonly filtroMesas = signal<FiltroMesasInicio>('Todas');
   protected readonly pedidoDetalle = signal<PedidoCocinaMonitoreo | null>(null);
 
@@ -82,12 +88,12 @@ export class SupervisionInicio {
     return [
       {
         etiqueta: 'Pedidos en curso',
-        valor: String(this.demo.pedidosEnCurso()),
+        valor: String(this.pedidosEnCurso()),
         icono: 'pedidos',
       },
       {
         etiqueta: 'Pedidos atendidos hoy',
-        valor: '0',
+        valor: String(this.pedidosAtendidos()),
         icono: 'historial',
       },
       {
@@ -110,7 +116,7 @@ export class SupervisionInicio {
       },
       {
         etiqueta: 'Ventas del día',
-        valor: formatoSoles(0),
+        valor: formatoSoles(this.ventas()),
         icono: 'ventas',
       },
     ];
@@ -153,6 +159,26 @@ export class SupervisionInicio {
 
   protected cerrarDetalle(): void {
     this.pedidoDetalle.set(null);
+  }
+
+  private cargarCatalogos(): void {
+    this.turnosApi.cargarPersonal().subscribe({ error: () => undefined });
+    this.comprasApi.cargar().subscribe({ error: () => undefined });
+    this.insumosApi.cargar().subscribe({ error: () => undefined });
+  }
+
+  private cargarOperacion(): void {
+    this.operacionApi.cargar().subscribe({
+      next: (operacion) => {
+        this.pedidosEnCurso.set(operacion.pedidosEnCurso);
+        this.pedidosAtendidos.set(operacion.pedidosAtendidos);
+        this.ventas.set(Number(operacion.ventas) || 0);
+        this.cajas.set(operacion.cajas);
+        this.cocina.set(operacion.cocina);
+        this.mesas.set(operacion.mesas);
+      },
+      error: () => undefined,
+    });
   }
 }
 

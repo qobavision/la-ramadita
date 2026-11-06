@@ -129,7 +129,8 @@ public class Pedido {
 	}
 
 	public void cancelarSiEstaVacio() {
-		if (estado == EstadoPedido.ENVIADO_COCINA && detalles.stream().noneMatch(d -> d.getEstadoItem() == EstadoItemPedido.ACTIVO)) {
+		if ((estado == EstadoPedido.ENVIADO_COCINA || estado == EstadoPedido.EN_PREPARACION || estado == EstadoPedido.PREPARADO)
+				&& detalles.stream().noneMatch(d -> d.getEstadoItem() == EstadoItemPedido.ACTIVO)) {
 			estado = EstadoPedido.CANCELADO;
 		}
 	}

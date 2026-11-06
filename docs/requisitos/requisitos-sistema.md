@@ -244,6 +244,8 @@ El rol DUEÑO de los documentos originales equivale oficialmente a ADMINISTRADOR
 
 \- SUPERVISOR no puede asignar SUPERVISOR ni gestionar (asignar o expulsar) a un ADMINISTRADOR.
 
+\- En Turnos y personal, no se muestran acciones sobre la propia fila del usuario conectado. Tampoco puede cambiar su propia función temporal ni quitarse del turno mediante la API, incluido ADMINISTRADOR.
+
 \- La función temporal no cambia el rol permanente ni el JWT. `/auth/me` expone `funcionActual`. Esa función otorga el panel operativo correspondiente, además del panel del rol permanente.
 
 \- ADMINISTRADOR conserva acceso a todos los paneles aunque no tenga función temporal.

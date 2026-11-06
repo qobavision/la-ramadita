@@ -103,6 +103,7 @@ describe('Cocina conectada', () => {
     const plato = elemento.querySelector<HTMLButtonElement>('.kc-plato')!;
     const boton = elemento.querySelector<HTMLButtonElement>('.kc-ticket__completar')!;
     expect(plato.disabled).toBe(true);
+    expect(plato.querySelector('.kc-plato__marca')).toBeNull();
     expect(boton.textContent).toContain('Iniciar preparación');
     boton.click();
     boton.click();
@@ -127,6 +128,7 @@ describe('Cocina conectada', () => {
     });
     fixture.detectChanges();
     expect(plato.disabled).toBe(false);
+    expect(plato.querySelector('.kc-plato__marca')).not.toBeNull();
     expect(elemento.querySelector('.kc-estado')?.textContent).toContain('En proceso');
     expect(boton.textContent).toContain('Pedido terminado');
   });
@@ -156,6 +158,7 @@ describe('Cocina conectada', () => {
     });
     fixture.detectChanges();
     expect(elemento.querySelector('.kc-ticket--listo')).not.toBeNull();
+    expect(elemento.querySelector('.kc-plato__marca')).not.toBeNull();
     expect(elemento.querySelector('.kc-resumen .ms-kpi__card--verde strong')?.textContent).toBe(
       '1',
     );

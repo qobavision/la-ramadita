@@ -2,7 +2,7 @@
 
 Fuente de verdad para rediseñar paneles. El referente aprobado es el **panel Mesero** (sidebar navy, contenido slate, acento azul). No copiar pantallas ajenas ni inventar módulos.
 
-Cocina (M08) usa pedidos reales. Vista normal: paleta Mesero, KPI de cuatro tarjetas, comandas ~430 px, botones Iniciar / Pedido terminado en rojo y naranja suaves, notas moradas. Pantalla completa: monitor navy `#1a2744`, tres indicadores (sin Total), tarjetas 4×2, botones fuertes. Caja (M09/M10) mantiene el armazón vacío.
+Cocina (M08) usa pedidos reales. Vista normal: paleta Mesero, KPI de cuatro tarjetas, comandas ~430 px, botones Iniciar / Pedido terminado en rojo y naranja suaves, notas moradas. Pantalla completa: monitor navy `#1a2744`, tres indicadores (sin Total), tarjetas 4×2, botones fuertes. Caja (M09/M10) conserva el diseño aprobado y está conectada a Spring Boot y SQL: Mi caja, Cobros y Comprobantes, en ese orden. Precuenta antes de pagar, cobro completo habitual y pago por productos en desplegable. La boleta sigue siendo simulada, sin SUNAT.
 
 ## Dónde aplica
 
@@ -104,11 +104,11 @@ Hojas del mesero (pedido, ticket) en móvil: panel inferior redondeado; en deskt
 | Admin empleados/usuarios/accesos | APIs reales. Dashboard sin cifras inventadas. |
 | Supervisor zonas, carta, compras, inventario, turnos | APIs reales. Inicio: cajas/cocina de monitoreo vacíos hasta M08/M09. |
 | Cocina | API y WebSocket reales. Zonas en píldoras, combo de estados, una pestaña Cocina. |
-| Caja | Aún no implementada: solo armazón vacío, sin cobros ficticios. |
+| Caja | Integrada con SQL: precuenta, cobro completo/por productos, medios combinados, boleta simulada imprimible, arqueo y control de caja. El pago completo cierra atención y libera mesa. |
 
 ## Prompt corto para un agente
 
-> Rediseña esta pantalla con `docs/manuales/sistema-visual.md`. Sidebar y tokens ya están en `PanelLayout` y `.panel`. Usa `#f8fafc`, tarjetas blancas, primario `#2563eb`, diálogos `app-dialogo`, tablas `app-tabla-listado`. No inventes módulos. Cocina está conectada a la API. Caja conserva el armazón vacío. No cambies migraciones Flyway ni pongas credenciales.
+> Rediseña esta pantalla con `docs/manuales/sistema-visual.md`. Sidebar y tokens ya están en `PanelLayout` y `.panel`. Usa `#f8fafc`, tarjetas blancas, primario `#2563eb`, diálogos `app-dialogo`, tablas `app-tabla-listado`. No inventes módulos. Cocina y Caja están conectadas a la API y SQL. Caja emite boletas simuladas y conserva historial; no rellenar con cuentas ficticias ni enviar a SUNAT. No cambies migraciones Flyway ejecutadas ni pongas credenciales.
 
 ## Archivos ancla
 
@@ -116,5 +116,6 @@ Hojas del mesero (pedido, ticket) en móvil: panel inferior redondeado; en deskt
 - Sidebar: `frontend/src/app/core/layout/panel-layout/`
 - Mesero: `frontend/src/styles/_mesero.scss`
 - Cocina: `frontend/src/styles/_cocina.scss`
+- Caja: `frontend/src/styles/_caja.scss`, `docs/manuales/panel-caja.md`
 - Diálogos y tablas: `frontend/src/styles/_datos.scss`
 - Login (naranja): `frontend/src/styles.scss` `:root`

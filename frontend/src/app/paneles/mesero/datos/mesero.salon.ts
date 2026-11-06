@@ -18,6 +18,7 @@ import {
 } from 'rxjs';
 import { CartasService } from '../../../carta/cartas.service';
 import { mensajeDeError } from '../../../core/errores/api-error';
+import { normalizarTextoDescriptivo } from '../../../shared/texto/texto-descriptivo';
 import {
   AtencionApi,
   AtencionesService,
@@ -36,6 +37,7 @@ import {
   MesaSalon,
   PlatoCarta,
   pendientesDeEnvio,
+  puedeAnularLinea,
   resumenPorComensal,
   totalDe,
 } from './mesero.models';
@@ -215,7 +217,7 @@ export class MeseroSalon {
   }
 
   nombrarLlevar(atencionId: number, nombre: string): Observable<boolean> {
-    const cliente = nombre.trim();
+    const cliente = normalizarTextoDescriptivo(nombre);
     const atencion = this.atencionDe(atencionId);
     if (!atencion?.paraLlevar || !cliente) {
       return of(false);
@@ -436,7 +438,7 @@ export class MeseroSalon {
       this.persistirBorrador(linea.atencionId);
       return 'quitado';
     }
-    if (linea.estado === 'PREPARADO' || linea.estado === 'EN_PREPARACION') {
+    if (!puedeAnularLinea(linea)) {
       this.avisar('El pedido ya está en preparación o listo y no se puede anular');
       return null;
     }
@@ -767,6 +769,7 @@ function lineasDePedido(atencionId: number, pedido: PedidoApi): LineaPedido[] {
         observacion: detalle.observacion ?? '',
         estado: estadoLineaDe(pedido.estado, detalle),
         pedidoConfirmado: pedido.estado === 'PREPARADO',
+        bebida: detalle.bebida ?? false,
       } satisfies LineaPedido;
     });
 }

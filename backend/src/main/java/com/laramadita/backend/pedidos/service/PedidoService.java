@@ -1,5 +1,6 @@
 package com.laramadita.backend.pedidos.service;
 
+import com.laramadita.backend.caja.repository.CajaPagoDetalleRepository;
 import com.laramadita.backend.pedidos.api.dto.AtencionPatchRequest;
 import com.laramadita.backend.pedidos.api.dto.AtencionRequest;
 import com.laramadita.backend.pedidos.api.dto.AtencionResponse;
@@ -65,6 +66,7 @@ public class PedidoService {
 	private final CartaRepository cartas;
 	private final PedidoHistorialRepository historial;
 	private final ApplicationEventPublisher eventos;
+	private final CajaPagoDetalleRepository pagosDetalle;
 
 	public PedidoService(
 			AtencionRepository atenciones,
@@ -73,7 +75,8 @@ public class PedidoService {
 			TurnoRepository turnos,
 			UsuarioRepository usuarios,
 			CartaRepository cartas,
-			PedidoHistorialRepository historial, ApplicationEventPublisher eventos) {
+			PedidoHistorialRepository historial, ApplicationEventPublisher eventos,
+			CajaPagoDetalleRepository pagosDetalle) {
 		this.atenciones = atenciones;
 		this.pedidos = pedidos;
 		this.mesas = mesas;
@@ -82,6 +85,7 @@ public class PedidoService {
 		this.cartas = cartas;
 		this.historial = historial;
 		this.eventos = eventos;
+		this.pagosDetalle = pagosDetalle;
 	}
 
 	public AtencionResponse crearAtencion(AtencionRequest request, String username) {
@@ -140,7 +144,7 @@ public class PedidoService {
 		return responder(atencion);
 	}
 
-	/** Salida sin consumo: borradores vacíos y envíos anulados antes de empezar a preparar. */
+	/** Salida sin consumo: borradores vacíos y envíos anulados; bebidas admiten anulación tras preparar. */
 	public AtencionResponse salirDeMesa(Integer id, String username) {
 		Atencion atencion = atenciones.findLockedById(id)
 				.orElseThrow(() -> new RecursoNoEncontradoException("No se encontró la atención"));
@@ -150,11 +154,11 @@ public class PedidoService {
 			return responder(atencion);
 		}
 		List<Pedido> existentes = pedidos.findByAtencion_IdOrderByFechaCreacionAsc(id);
-		boolean sinConsumo = existentes.stream().allMatch(p -> p.getFechaInicioPreparacion() == null
-				&& (p.getEstado() == EstadoPedido.BORRADOR && p.getFechaEnvio() == null && p.getDetalles().isEmpty()
+		boolean sinConsumo = existentes.stream().allMatch(p ->
+				(p.getEstado() == EstadoPedido.BORRADOR && p.getFechaEnvio() == null && p.getDetalles().isEmpty()
 				|| (p.getEstado() == EstadoPedido.ENVIADO_COCINA || p.getEstado() == EstadoPedido.CANCELADO)
 				&& p.getDetalles().stream().allMatch(d -> d.getEstadoItem() == EstadoItemPedido.CANCELADO
-						&& d.getEstadoCocina() == EstadoCocinaItem.PENDIENTE)));
+						&& (d.esBebida() || d.getEstadoCocina() == EstadoCocinaItem.PENDIENTE))));
 		if (sinConsumo) {
 			atencion.cerrarSinConsumo();
 			eventos.publishEvent(new PedidosActualizados());
@@ -207,23 +211,29 @@ public class PedidoService {
 
 	public PedidoResponse cancelarLinea(Integer pedidoId, Integer detalleId, String motivo, String username) {
 		Pedido pedido = pedidoParaEscritura(pedidoId, username);
-		if (pedido.getEstado() != EstadoPedido.ENVIADO_COCINA) {
+		PedidoDetalle detalle = pedido.getDetalles().stream().filter(d -> Objects.equals(d.getId(), detalleId))
+				.findFirst().orElseThrow(() -> new RecursoNoEncontradoException("No se encontró la línea en el pedido"));
+		boolean bebidaEnCocina = detalle.esBebida() && pedido.getEstado() == EstadoPedido.EN_PREPARACION;
+		if (pedido.getEstado() != EstadoPedido.ENVIADO_COCINA && !bebidaEnCocina) {
 			throw new ConflictoException(pedido.getEstado() == EstadoPedido.EN_PREPARACION || pedido.getEstado() == EstadoPedido.PREPARADO
 					? "El pedido ya está en preparación o listo y no se puede anular"
 					: "Solo se pueden cancelar líneas de pedidos pendientes de preparación");
 		}
-		PedidoDetalle detalle = pedido.getDetalles().stream().filter(d -> Objects.equals(d.getId(), detalleId))
-				.findFirst().orElseThrow(() -> new RecursoNoEncontradoException("No se encontró la línea en el pedido"));
 		List<PedidoDetalle> afectadas = pedido.getDetalles().stream()
 				.filter(d -> d == detalle || d.getPadre() == detalle).toList();
 		// Una entrada preparada también impide anular el menú completo.
 		afectadas.forEach(PedidoDetalle::exigirCancelable);
+		if (afectadas.stream().anyMatch(d -> pagosDetalle.existsByProducto_IdAndPago_Estado(d.getId(), "CONFIRMADO"))) {
+			throw new ConflictoException("El producto ya tiene un cobro registrado y no se puede anular desde Mesero");
+		}
 		Usuario usuario = exigirUsuario(username);
 		for (PedidoDetalle linea : afectadas) {
 			historial.save(PedidoHistorial.cancelacion(linea, usuario, motivo));
 			linea.cancelar();
 		}
 		pedido.cancelarSiEstaVacio();
+		Atencion atencion = pedido.getAtencion();
+		sincronizarCobro(atencion);
 		eventos.publishEvent(new PedidosActualizados());
 		return PedidoResponse.de(pedido);
 	}

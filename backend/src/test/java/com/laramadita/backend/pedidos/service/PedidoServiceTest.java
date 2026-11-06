@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 
 import com.laramadita.backend.pedidos.api.dto.AtencionRequest;
 import com.laramadita.backend.pedidos.api.dto.AtencionResponse;
@@ -45,6 +46,8 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -70,6 +73,8 @@ class PedidoServiceTest {
 	CartaRepository cartas;
 	@Mock
 	com.laramadita.backend.pedidos.repository.PedidoHistorialRepository historial;
+	@Mock
+	com.laramadita.backend.caja.repository.CajaPagoDetalleRepository pagosDetalle;
 
 	PedidoService service;
 	Usuario mesero;
@@ -84,7 +89,7 @@ class PedidoServiceTest {
 
 	@BeforeEach
 	void preparar() {
-		service = new PedidoService(atenciones, pedidosRepo, mesas, turnos, usuarios, cartas, historial, evento -> {});
+		service = new PedidoService(atenciones, pedidosRepo, mesas, turnos, usuarios, cartas, historial, evento -> {}, pagosDetalle);
 		mesero = UsuariosFixture.usuario(7, "mesero.uno", RolNombre.MESERO, true);
 		turno = turnoAbierto();
 		mesa = mesaLibre(5, "5", "Segundo Piso");
@@ -171,7 +176,7 @@ class PedidoServiceTest {
 
 	@Test
 	void paraLlevarCreaAtencionSinMesa() {
-		AtencionResponse r = service.crearAtencion(new AtencionRequest("PARA_LLEVAR", null, "Juan Pérez", 1), "mesero.uno");
+		AtencionResponse r = service.crearAtencion(new AtencionRequest("PARA_LLEVAR", null, "  jUaN   pÉREZ  ", 1), "mesero.uno");
 		assertThat(r.tipo()).isEqualTo("PARA_LLEVAR");
 		assertThat(r.mesa()).isNull();
 		assertThat(r.nombreCliente()).isEqualTo("Juan Pérez");
@@ -259,6 +264,86 @@ class PedidoServiceTest {
 				new LineaPedidoRequest(12, 1, null, 1, null))), "mesero.uno");
 		assertThat(r.detalles().getFirst().productoId()).isEqualTo(12);
 		assertThat(r.detalles().getFirst().precioUnitario()).isEqualByComparingTo("18.00");
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "Inca Kola,EN_PREPARACION", "Coca-Cola,EN_PREPARACION", "Chicha morada,EN_PREPARACION", "Limonada frozen,EN_PREPARACION" })
+	void permiteAnularCualquierBebidaYConservaElBloqueoDelPlato(String nombre, EstadoPedido estado) {
+		Pedido pedido = pedidoConBebida(nombre, estado, true);
+		PedidoResponse cancelado = service.cancelarLinea(50, 51, "Cambio de bebida", mesero.getUsername());
+		assertThat(cancelado.detalles().getFirst().bebida()).isTrue();
+		assertThat(cancelado.detalles().getFirst().estadoItem()).isEqualTo("CANCELADO");
+		assertThat(cancelado.detalles().get(1).bebida()).isFalse();
+		assertThat(cancelado.detalles().get(1).estadoItem()).isEqualTo("ACTIVO");
+		assertThat(cancelado.estado()).isEqualTo(estado.name());
+		assertThatThrownBy(() -> service.cancelarLinea(50, 52, "Cambio de plato", mesero.getUsername()))
+				.isInstanceOf(ConflictoException.class);
+		assertThatThrownBy(() -> service.cancelarLinea(50, 51, "Reintento", mesero.getUsername()))
+				.isInstanceOf(ConflictoException.class);
+		assertThat(pedido.getDetalles().get(1).getEstadoItem().name()).isEqualTo("ACTIVO");
+		verify(historial).save(any(com.laramadita.backend.pedidos.model.PedidoHistorial.class));
+	}
+
+	@Test
+	void bebidaConCobroRegistradoNoSeAnula() {
+		Pedido pedido = pedidoConBebida("Inca Kola", EstadoPedido.EN_PREPARACION, true);
+		when(pagosDetalle.existsByProducto_IdAndPago_Estado(51, "CONFIRMADO")).thenReturn(true);
+		assertThatThrownBy(() -> service.cancelarLinea(50, 51, "Cambio", mesero.getUsername()))
+				.isInstanceOf(ConflictoException.class).hasMessageContaining("cobro registrado");
+		assertThat(pedido.getDetalles().getFirst().getEstadoItem().name()).isEqualTo("ACTIVO");
+	}
+
+	@Test
+	void anularLaUnicaBebidaEnPreparacionPermiteCerrarSinConsumoAlSalir() {
+		Pedido pedido = pedidoConBebida("Limonada", EstadoPedido.EN_PREPARACION, false);
+		assertThat(service.cancelarLinea(50, 51, "Cambio", mesero.getUsername()).estado()).isEqualTo("CANCELADO");
+		assertThat(service.salirDeMesa(15, mesero.getUsername()).estado()).isEqualTo("CERRADA");
+		assertThat(pedido.getAtencion().getMesa().getEstado()).isEqualTo(EstadoMesa.DISPONIBLE);
+	}
+
+	@Test
+	void bebidaConCheckIndividualSeAnulaHastaConfirmarElPedidoCompleto() {
+		Pedido pedido = pedidoConBebida("Chicha", EstadoPedido.EN_PREPARACION, true);
+		pedido.getDetalles().getFirst().preparar(9);
+		assertThat(service.cancelarLinea(50, 51, "Cambio de bebida", mesero.getUsername()).detalles().getFirst().estadoItem())
+				.isEqualTo("CANCELADO");
+	}
+
+	@Test
+	void confirmarElPedidoCompletoBloqueaLaBebidaSinNecesitarUnCobro() {
+		Pedido pedido = pedidoConBebida("Limonada", EstadoPedido.PREPARADO, true);
+		assertThatThrownBy(() -> service.cancelarLinea(50, 51, "Cambio tardío", mesero.getUsername()))
+				.isInstanceOf(ConflictoException.class);
+		assertThatThrownBy(() -> pedido.getDetalles().getFirst().cancelar()).isInstanceOf(ConflictoException.class);
+		assertThat(pedido.getDetalles().getFirst().getEstadoItem().name()).isEqualTo("ACTIVO");
+	}
+
+	private Pedido pedidoConBebida(String nombre, EstadoPedido estado, boolean conPlato) {
+		mesa.ocupar();
+		Atencion atencion = newAtencionMesa();
+		ReflectionTestUtils.setField(atencion, "id", 15);
+		Pedido pedido = new Pedido(atencion, mesero);
+		ReflectionTestUtils.setField(pedido, "id", 50);
+		pedido.agregar(new com.laramadita.backend.pedidos.model.PedidoDetalle(
+				producto(60, nombre, CategoriaProducto.BEBIDA, "5.00"), 1, new BigDecimal("5.00"), null, 1));
+		ReflectionTestUtils.setField(pedido.getDetalles().getFirst(), "id", 51);
+		if (conPlato) {
+			pedido.agregar(new com.laramadita.backend.pedidos.model.PedidoDetalle(lomo, 1, new BigDecimal("28.00"), null, 1));
+			ReflectionTestUtils.setField(pedido.getDetalles().get(1), "id", 52);
+		}
+		pedido.enviarACocina();
+		pedido.iniciarPreparacion(9);
+		pedido.getDetalles().forEach(d -> {
+			d.iniciarPreparacion();
+			if (estado == EstadoPedido.PREPARADO) d.preparar(9);
+		});
+		if (estado == EstadoPedido.PREPARADO) pedido.completarSiEstaListo();
+		atencion.sincronizarCobro(List.of(pedido));
+		when(atenciones.findLockedById(15)).thenReturn(Optional.of(atencion));
+		when(pedidosRepo.findAtencionIdById(50)).thenReturn(Optional.of(15));
+		when(pedidosRepo.findWithDetallesById(50)).thenReturn(Optional.of(pedido));
+		when(pedidosRepo.findByAtencion_IdOrderByFechaCreacionAsc(15)).thenReturn(List.of(pedido));
+		return pedido;
 	}
 
 	private Atencion newAtencionMesa() {

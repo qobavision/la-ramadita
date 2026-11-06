@@ -1,6 +1,7 @@
 package com.laramadita.backend.pedidos.model;
 
 import com.laramadita.backend.shared.error.ReglaNegocioException;
+import com.laramadita.backend.shared.texto.TextoDescriptivo;
 import com.laramadita.backend.turnos.model.Turno;
 import com.laramadita.backend.usuarios.model.Usuario;
 import com.laramadita.backend.zonas.model.Mesa;
@@ -106,7 +107,7 @@ public class Atencion {
 			this.nombreCliente = null;
 			return;
 		}
-		this.nombreCliente = nombre.trim();
+		this.nombreCliente = TextoDescriptivo.normalizar(nombre);
 	}
 
 	public void cambiarComensales(int comensales) {
@@ -137,6 +138,8 @@ public class Atencion {
 						&& p.getDetalles().stream().anyMatch(d -> d.getEstadoItem() == EstadoItemPedido.ACTIVO));
 		if (hayConsumoListo) {
 			marcarPorCobrar();
+		} else {
+			reanudarServicio();
 		}
 	}
 
@@ -177,6 +180,16 @@ public class Atencion {
 		if (mesa != null) {
 			mesa.liberar();
 		}
+	}
+
+	/** Caja invoca esto dentro de la misma transacción que confirma saldo cero. */
+	public void cerrarPorPago() {
+		if (!estaAbierta() || estado != EstadoAtencion.PENDIENTE_PAGO) {
+			throw new ReglaNegocioException("La atención todavía no está lista para cobrar");
+		}
+		this.estado = EstadoAtencion.CERRADA;
+		this.fechaFin = LocalDateTime.now(ZoneOffset.UTC);
+		if (mesa != null) mesa.liberar();
 	}
 
 	public String etiquetaOperativa() {

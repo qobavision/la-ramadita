@@ -7,7 +7,7 @@ No incluye los paneles de Cocina ni Caja.
 
 1. El Mesero consulta el turno actual, las zonas/mesas reales y la carta vigente del ámbito del turno (RESTAURANTE o POLLERIA). No elige otra carta.
 2. Mesa libre: crea una atención `MESA` con `mesaId` y `cantidadComensales`. El mesero sale del JWT. La mesa pasa a `OCUPADA`. No puede haber dos atenciones abiertas en la misma mesa.
-3. Para llevar: atención `PARA_LLEVAR` con `mesa_id` NULL. El nombre del cliente se guarda al enviar.
+3. Para llevar: atención `PARA_LLEVAR` con `mesa_id` NULL. El nombre del cliente se guarda al enviar, con inicial mayúscula por palabra y el resto en minúsculas (p. ej. `jUaN péREZ` → `Juan Pérez`). Se normaliza en frontend y backend.
 4. Código visual `#015`: se deriva de `atencion_id`. No hay columna de código.
 5. P1, P2, P3… son `comensal_numero` en cada línea. No hay entidad cliente.
 6. Una atención tiene muchos pedidos. Cada envío a cocina es un pedido distinto de la misma cuenta.
@@ -15,6 +15,8 @@ No incluye los paneles de Cocina ni Caja.
 8. Menú criollo: segundo + entrada (`padre_id`). El precio conjunto sale de la sección `MENU_CRIOLLO`.
 9. Producto `AGOTADO`: no seleccionable en pantalla y rechazado en backend.
 10. Total de la atención: solo líneas `ACTIVO` de pedidos no `CANCELADO`.
+
+Los apartados corresponden a la carta vigente del turno: Restaurante usa Criollo, Ejecutivo, Marinos y Bebidas; Pollería usa Brasa, Chifa, Combos y Bebidas. Se muestran los apartados que tienen productos en esa carta, incluidos los agotados (que no se pueden añadir). Si la carta está vacía, se conservan los apartados de su unidad. Los platos de Pollería se cobran con su propio precio de carta.
 
 ## Borrador persistente
 
@@ -72,7 +74,8 @@ Otro mesero recibe 403 si intenta leer o modificar una atención ajena. La cuadr
 Nunca se borra físicamente un detalle enviado.
 
 - `estado_cocina = PENDIENTE` y `estado_item = ACTIVO`: el Mesero puede anular con confirmación. Pasa a `CANCELADO`. Si hay entrada hija, se cancela también.
-- `EN_PREPARACION` o `PREPARADO`: no se ofrece Anular. El backend responde HTTP 409 aunque la pantalla esté desactualizada. No hay autorización excepcional implementada.
+- Platos en `EN_PREPARACION` o `PREPARADO`: no se ofrece Anular. El backend responde HTTP 409 aunque la pantalla esté desactualizada. No hay autorización excepcional implementada para platos.
+- Bebidas: todas las de categoría `BEBIDA`, incluidas botellas, chicha y limonadas, conservan Anular mientras su envío esté pendiente o en preparación, incluso con check individual. Al confirmar Pedido terminado desaparece Anular también para bebidas y el envío queda bloqueado aunque haya adicionales posteriores. Se usa la misma confirmación. La atención debe seguir abierta y la línea no puede tener cobros registrados. El backend informa `bebida` y el frontend conserva si el envío ya fue confirmado para aplicar el límite sin depender del nombre ni de la agrupación visual.
 - El reemplazo (p. ej. Ají de Gallina) entra al borrador actual o a uno nuevo si el pedido ya se envió.
 
 Cada cancelación escribe en `dbo.pedido_historial` (tabla de V1):
@@ -83,6 +86,8 @@ Cada cancelación escribe en `dbo.pedido_historial` (tabla de V1):
 - cantidades anterior y nueva (sin cambiar cantidad)
 
 El total deja de incluir esa línea.
+
+Al anular todas las bebidas de un envío pendiente o en preparación, este queda cancelado. Si no queda ningún consumo activo ni borrador, la salida conserva el cierre sin consumo y libera la mesa. Con otros productos activos, la atención continúa. Los envíos confirmados como terminados conservan su consumo para Caja.
 
 ## Endpoints (`/api/v1`)
 

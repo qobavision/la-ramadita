@@ -2,6 +2,7 @@ package com.laramadita.backend.pedidos.repository;
 
 import com.laramadita.backend.pedidos.model.EstadoPedido;
 import com.laramadita.backend.pedidos.model.Pedido;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -37,4 +38,14 @@ public interface PedidoRepository extends JpaRepository<Pedido, Integer> {
 			  and d.estadoItem = 'ACTIVO'
 			""")
 	List<Integer> idsConCocinaPendiente(@Param("ids") Collection<Integer> ids);
+
+	@Query("""
+			select count(p) from Pedido p
+			where p.estado = :estado
+			  and p.fechaPreparado >= :desde and p.fechaPreparado < :hasta
+			""")
+	long contarPreparadosEntre(
+			@Param("estado") EstadoPedido estado,
+			@Param("desde") LocalDateTime desde,
+			@Param("hasta") LocalDateTime hasta);
 }

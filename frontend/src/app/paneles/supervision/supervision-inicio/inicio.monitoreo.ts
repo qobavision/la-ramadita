@@ -1,7 +1,7 @@
 import { EstadoMesaOp, MesaDemo, formatoSoles } from '../datos/supervision.models';
 
 export type FiltroMesasInicio = 'Ocupada' | 'Libre' | 'Por cobrar' | 'Todas';
-export type EstadoCocinaInicio = 'En preparación' | 'Preparado';
+export type EstadoCocinaInicio = 'Nuevo' | 'En preparación' | 'Preparado';
 
 export interface CajaMonitoreo {
   id: number;
@@ -92,5 +92,8 @@ export function totalMesa(mesa: MesaMonitoreo): string {
 }
 
 export function claseEstadoCocinaInicio(estado: EstadoCocinaInicio): string {
-  return estado === 'Preparado' ? 'lr-estado--activo' : 'lr-estado--alerta';
+  if (estado === 'Preparado') {
+    return 'lr-estado--activo';
+  }
+  return estado === 'Nuevo' ? 'lr-estado--inactivo' : 'lr-estado--alerta';
 }

@@ -30,12 +30,14 @@ Platos:
 
 Acciones:
 
-- **Iniciar preparación**: toma los envíos **nuevos** de esa atención (no vuelve a abrir los ya listos). Registra cocinero, bloquea anulación directa.
+- **Iniciar preparación**: toma los envíos **nuevos** de esa atención (no vuelve a abrir los ya listos). Registra cocinero y bloquea la anulación directa de platos. Las bebidas (`BEBIDA`) se pueden anular desde Mesero mientras su envío esté pendiente o en preparación, incluso si tienen check individual. Confirmar Pedido terminado bloquea también las bebidas. Cocina recibe la actualización y conserva la línea cancelada en el historial.
 - Checks opcionales: marcan el plato (y su entrada) y avisan al mesero. El último check **no** cierra la tarjeta.
 - **Pedido terminado**: confirma el conjunto y marca lo activo que faltaba. Pasa a **Listo para recoger**.
 - Tras Listo, un adicional vuelve la tarjeta a **Nuevo** sin borrar lo preparado ni reiniciar el reloj. Hay que iniciar de nuevo solo el envío nuevo; los envíos ya `PREPARADO` no bloquean ese inicio.
 
 No hay botón de entrega del mesero. No se revierten checks. Las bebidas (agua, gaseosa, jugos) se marcan a mano; no hay auto-listo por categoría.
+
+Los cuadrados de check no se muestran antes de Iniciar preparación. En preparación y en Listo para recoger se muestran con su comportamiento habitual.
 
 ## Filtros
 

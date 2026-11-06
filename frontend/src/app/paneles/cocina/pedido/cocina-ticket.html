@@ -53,13 +53,15 @@
           "
           (click)="prepararPlato.emit(plato.id)"
         >
-          <span class="kc-plato__marca" aria-hidden="true">
-            @if (plato.estadoItem === 'CANCELADO') {
-              <app-icono nombre="cerrar" [tamano]="14" />
-            } @else if (plato.estadoCocina === 'PREPARADO') {
-              <app-icono nombre="listo" [tamano]="15" />
-            }
-          </span>
+          @if (enPreparacion() || listo()) {
+            <span class="kc-plato__marca" aria-hidden="true">
+              @if (plato.estadoItem === 'CANCELADO') {
+                <app-icono nombre="cerrar" [tamano]="14" />
+              } @else if (plato.estadoCocina === 'PREPARADO') {
+                <app-icono nombre="listo" [tamano]="15" />
+              }
+            </span>
+          }
           <span class="kc-plato__texto">
             <strong
               ><span class="kc-plato__cantidad">{{ plato.cantidad }}×</span>

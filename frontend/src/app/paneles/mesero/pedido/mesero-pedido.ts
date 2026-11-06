@@ -23,6 +23,7 @@ import {
   etiquetaEstadoLinea,
   formatoSoles,
   pendientesDeEnvio,
+  puedeAnularLinea,
   totalDe,
 } from '../datos/mesero.models';
 import { MeseroSalon } from '../datos/mesero.salon';
@@ -42,6 +43,7 @@ export class MeseroPedido {
   private readonly apertura = new ReplaySubject<AtencionSalon | null>(1);
   protected readonly formatoSoles = formatoSoles;
   protected readonly etiquetaLinea = etiquetaEstadoLinea;
+  protected readonly puedeAnular = puedeAnularLinea;
   protected readonly aviso = this.salon.aviso;
   protected readonly guardando = this.salon.guardando;
   protected readonly enviando = this.salon.enviando;
@@ -119,16 +121,10 @@ export class MeseroPedido {
     if (this.categoria() === 'criollo' && this.entrada()) {
       return 'Segundos';
     }
-    switch (this.categoria()) {
-      case 'criollo':
-        return 'Entrada';
-      case 'ejecutivo':
-        return 'Menú ejecutivo';
-      case 'marino':
-        return 'Platos marinos';
-      case 'bebidas':
-        return 'Bebidas';
+    if (this.categoria() === 'criollo') {
+      return 'Entrada';
     }
+    return ETIQUETA_CATEGORIA[this.categoria()];
   });
 
   protected volver(): string {
@@ -293,11 +289,11 @@ export class MeseroPedido {
   }
 
   protected pedirAnular(linea: LineaPedido): void {
-    if (linea.estado === 'PREPARADO') {
+    if (linea.estado === 'PREPARADO' && !linea.bebida) {
       this.salon.avisar('El plato ya está preparado; requiere autorización de supervisión');
       return;
     }
-    if (linea.estado === 'EN_COCINA') {
+    if (linea.estado !== 'BORRADOR' && puedeAnularLinea(linea)) {
       this.confirmarAnular.set(linea);
       return;
     }

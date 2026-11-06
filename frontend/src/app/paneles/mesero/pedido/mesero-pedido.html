@@ -234,7 +234,7 @@
                           <button type="button" class="ms-item__boton" (click)="cambiarCantidad(linea, 1)" [disabled]="enviando()" [attr.aria-label]="'Aumentar cantidad de ' + linea.nombre">+</button>
                           <button type="button" class="ms-item__boton" (click)="abrirNota(linea)">Nota</button>
                         }
-                        @if (linea.estado === 'BORRADOR' || linea.estado === 'EN_COCINA') {
+                        @if (puedeAnular(linea)) {
                           <button type="button" class="ms-item__boton ms-item__boton--peligro" (click)="pedirAnular(linea)">{{ linea.estado === 'BORRADOR' ? 'Quitar' : 'Anular' }}</button>
                         }
                       </span>
@@ -266,7 +266,7 @@
         <div class="ms-hoja__asa" aria-hidden="true"></div>
         <div class="ms-confirma__cuerpo">
           <h2 id="ms-confirma-titulo">¿Anular {{ plato.nombre }}?</h2>
-          <p>Se cancelará el plato pendiente y quedará registrado.</p>
+          <p>{{ plato.bebida ? 'Se cancelará la bebida y quedará registrado.' : 'Se cancelará el plato pendiente y quedará registrado.' }}</p>
         </div>
         <div class="ms-confirma__acciones">
           <button type="button" class="ms-barra__cuenta" (click)="confirmarAnular.set(null)">No</button>

@@ -74,6 +74,8 @@ class TurnoServiceTest {
 	PedidoRepository pedidos;
 	@Mock
 	com.laramadita.backend.zonas.repository.MesaRepository mesasSalon;
+	@Mock
+	com.laramadita.backend.caja.repository.CajaSesionRepository cajas;
 
 	TurnoService service;
 	UnidadNegocio restaurante;
@@ -291,6 +293,28 @@ class TurnoServiceTest {
 	}
 
 	@Test
+	void supervisorYAdministradorNoPuedenCambiarSuPropiaFuncionNiQuitarseDelTurno() {
+		for (RolNombre rol : List.of(RolNombre.SUPERVISOR, RolNombre.ADMINISTRADOR)) {
+			Usuario actor = UsuariosFixture.usuario(7, "cuenta.actual", rol, true);
+			Turno abierto = new Turno(restaurante, actor);
+			TurnoAsistencia fila = new TurnoAsistencia(abierto, actor);
+			fila.asignarFuncion(RolNombre.COCINA);
+			when(usuarios.findByUsername("cuenta.actual")).thenReturn(Optional.of(actor));
+			when(usuarios.findById(7)).thenReturn(Optional.of(actor));
+			when(turnos.findFirstByEstadoInOrderByFechaAperturaDesc(any())).thenReturn(Optional.of(abierto));
+			when(asistencias.findByTurnoAndUsuario(abierto, actor)).thenReturn(Optional.of(fila));
+			assertThatThrownBy(() -> service.asignarFuncion(7, new FuncionTurnoRequest("CAJA"), "cuenta.actual"))
+					.isInstanceOf(ReglaNegocioException.class).hasMessageContaining("tu propia función");
+			assertThatThrownBy(() -> service.asignarFuncion(7, new FuncionTurnoRequest(null), "cuenta.actual"))
+					.isInstanceOf(ReglaNegocioException.class).hasMessageContaining("tu propia función");
+			assertThatThrownBy(() -> service.expulsar(7, "cuenta.actual"))
+					.isInstanceOf(ReglaNegocioException.class).hasMessageContaining("quitarte del turno");
+			assertThat(fila.funcionActual()).isEqualTo(RolNombre.COCINA);
+			verify(asistencias, never()).delete(fila);
+		}
+	}
+
+	@Test
 	void reingresarAlMismoTurnoNoDuplicaAsistencia() {
 		Turno abierto = new Turno(restaurante, supervisor);
 		ReflectionTestUtils.setField(abierto, "id", 9);
@@ -378,7 +402,7 @@ class TurnoServiceTest {
 
 	private TurnoService servicio(Clock reloj) {
 		return new TurnoService(
-				turnos, asistencias, horarios, unidades, usuarios, reloj, eventos, atenciones, pedidos, mesasSalon);
+				turnos, asistencias, horarios, unidades, usuarios, reloj, eventos, atenciones, pedidos, mesasSalon, cajas);
 	}
 
 	private static <T> T nueva(Class<T> tipo) {

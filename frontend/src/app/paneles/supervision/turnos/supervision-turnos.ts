@@ -128,7 +128,9 @@ export class SupervisionTurnos {
   });
 
   protected puedeGestionar(persona: PersonalTurno): boolean {
-    return this.esAdministrador() || persona.rolPermanente !== 'ADMINISTRADOR';
+    const actual = this.auth.usuario();
+    return actual != null && persona.id !== actual.id
+      && (this.esAdministrador() || persona.rolPermanente !== 'ADMINISTRADOR');
   }
 
   protected actualizarBusqueda(evento: Event): void {

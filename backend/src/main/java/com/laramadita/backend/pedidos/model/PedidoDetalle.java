@@ -1,6 +1,7 @@
 package com.laramadita.backend.pedidos.model;
 
 import com.laramadita.backend.productos.model.Producto;
+import com.laramadita.backend.productos.model.CategoriaProducto;
 import com.laramadita.backend.shared.error.ReglaNegocioException;
 import com.laramadita.backend.shared.error.ConflictoException;
 import jakarta.persistence.Column;
@@ -105,15 +106,21 @@ public class PedidoDetalle {
 	}
 
 	public void exigirCancelable() {
+		if (estadoItem != EstadoItemPedido.ACTIVO) {
+			throw new ConflictoException("El plato ya está cancelado");
+		}
+		if (esBebida() && pedido != null
+				&& (pedido.getEstado() == EstadoPedido.ENVIADO_COCINA || pedido.getEstado() == EstadoPedido.EN_PREPARACION)) return;
 		if ((pedido != null && pedido.getEstado() == EstadoPedido.EN_PREPARACION) || estadoCocina == EstadoCocinaItem.EN_PREPARACION) {
 			throw new ConflictoException("El pedido ya está en preparación y no se puede anular");
 		}
 		if (estadoCocina != EstadoCocinaItem.PENDIENTE) {
 			throw new ConflictoException("El plato ya está preparado; requiere autorización de supervisión");
 		}
-		if (estadoItem != EstadoItemPedido.ACTIVO) {
-			throw new ConflictoException("El plato ya está cancelado");
-		}
+	}
+
+	public boolean esBebida() {
+		return producto.getCategoria() == CategoriaProducto.BEBIDA;
 	}
 
 	public void cancelar() {

@@ -20,6 +20,7 @@ export interface PedidoDetalleApi {
   estadoItem: string;
   estadoCocina: string;
   padreId: number | null;
+  bebida?: boolean;
 }
 
 export interface PedidoApi {

@@ -216,13 +216,14 @@ describe('MeseroSalon', () => {
 
   it('actualizar nombre para llevar no sobrescribe productos con una respuesta anterior', () => {
     cargar([{ ...atencionApi(), tipo: 'PARA_LLEVAR', mesa: null }]);
-    salon.nombrarLlevar(15, 'Ana').subscribe();
+    salon.nombrarLlevar(15, '  aNA   mARÍA  ').subscribe();
     const nombre = http.expectOne(`${base}/atenciones/15`);
+    expect(nombre.request.body).toEqual({ nombreCliente: 'Ana María' });
     salon.agregarPlato(15, lomo, 'Ejecutivo');
     http.expectOne(`${base}/atenciones/15/pedidos`).flush(pedidoApi());
     // La respuesta del nombre no contenía el producto recién guardado.
-    nombre.flush({ ...atencionApi(), tipo: 'PARA_LLEVAR', mesa: null, nombreCliente: 'Ana' });
-    expect(salon.atencionDe(15)?.cliente).toBe('Ana');
+    nombre.flush({ ...atencionApi(), tipo: 'PARA_LLEVAR', mesa: null, nombreCliente: 'Ana María' });
+    expect(salon.atencionDe(15)?.cliente).toBe('Ana María');
     expect(salon.lineasDe(15)).toHaveLength(1);
     expect(salon.lineasDe(15)[0].pedidoId).toBe(1);
   });
@@ -341,6 +342,30 @@ describe('MeseroSalon', () => {
     salon.anular(salon.lineasDe(15)[0].id);
     http.expectNone(`${base}/pedidos/1/detalles/1/cancelacion`);
     expect(salon.aviso()).toContain('no se puede anular');
+  });
+
+  it.each(['EN_PREPARACION', 'PREPARADO'])('anula una bebida en %s mientras el pedido completo sigue en preparación', (estado) => {
+    const pedido = pedidoApi(1, 'EN_PREPARACION');
+    pedido.detalles[0] = { ...pedido.detalles[0], bebida: true, nombre: 'Inca Kola', estadoCocina: estado };
+    cargar([atencionApi([pedido])]);
+    expect(salon.lineasDe(15)[0].bebida).toBe(true);
+    salon.anular('p-1');
+    http.expectOne(`${base}/pedidos/1/detalles/1/cancelacion`).flush({
+      ...pedido,
+      estado: 'CANCELADO',
+      detalles: [{ ...pedido.detalles[0], estadoItem: 'CANCELADO' }],
+    });
+    expect(salon.lineasDe(15)[0].estado).toBe('ANULADO');
+    expect(salon.totalDe(15)).toBe(0);
+  });
+
+  it('rechaza anular una bebida cuando cocina confirmó el pedido completo', () => {
+    const pedido = pedidoApi(1, 'PREPARADO');
+    pedido.detalles[0] = { ...pedido.detalles[0], bebida: true, nombre: 'Inca Kola', estadoCocina: 'PREPARADO' };
+    cargar([atencionApi([pedido])]);
+    salon.anular('p-1');
+    http.expectNone(`${base}/pedidos/1/detalles/1/cancelacion`);
+    expect(salon.lineasDe(15)[0].estado).toBe('PREPARADO');
   });
 
   it('actualización de cocina espera los guardados y avisa un plato listo una sola vez', () => {

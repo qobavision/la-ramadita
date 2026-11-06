@@ -387,7 +387,7 @@ class PedidoSqlServerTest {
 		recargar();
 		assertThat(em.find(Pedido.class, p.id()).getEstado()).isEqualTo(EstadoPedido.PREPARADO);
 		assertThat(em.find(Pedido.class, p.id()).getFechaPreparado()).isNotNull();
-		assertThat(service.salirDeMesa(atencionId, mesero.getUsername()).estado()).isEqualTo("ABIERTA");
+		assertThat(service.salirDeMesa(atencionId, mesero.getUsername()).estado()).isEqualTo("PENDIENTE_PAGO");
 	}
 
 	@Test
@@ -577,6 +577,59 @@ class PedidoSqlServerTest {
 		recargar();
 		assertThat(em.find(Pedido.class, bebidas.id()).getEstado()).isEqualTo(EstadoPedido.PREPARADO);
 		assertThat(em.find(Atencion.class, id).getEstado()).isEqualTo(EstadoAtencion.PENDIENTE_PAGO);
+	}
+
+	@Test
+	void anulaBebidasDurantePreparacionInclusoConCheckIndividualSinHabilitarLaAnulacionDelPlato() {
+		Producto gaseosa = agregarBebida("Inca Kola prueba", "5.00");
+		Producto limonada = agregarBebida("Limonada prueba", "8.00");
+		Usuario chef = usuario(RolNombre.COCINA);
+		PedidoResponse pedido = service.crearPedido(atencionId, new PedidoRequest(true, List.of(
+				new LineaPedidoRequest(lomo.getId(), 1, null, 1, null),
+				new LineaPedidoRequest(gaseosa.getId(), 1, null, 1, null),
+				new LineaPedidoRequest(limonada.getId(), 1, null, 1, null))), mesero.getUsername());
+		Integer gaseosaId = pedido.detalles().stream().filter(d -> d.productoId().equals(gaseosa.getId())).findFirst().orElseThrow().id();
+		Integer limonadaId = pedido.detalles().stream().filter(d -> d.productoId().equals(limonada.getId())).findFirst().orElseThrow().id();
+		Integer platoId = pedido.detalles().stream().filter(d -> d.productoId().equals(lomo.getId())).findFirst().orElseThrow().id();
+		cocina.iniciar(atencionId, chef.getUsername(), null);
+		recargar();
+		PedidoResponse cambio = service.cancelarLinea(pedido.id(), gaseosaId, "Cambio a otra bebida", mesero.getUsername());
+		assertThat(cambio.detalles().stream().filter(d -> d.id().equals(gaseosaId)).findFirst().orElseThrow().bebida()).isTrue();
+		assertThat(service.obtener(atencionId, mesero.getUsername()).total()).isEqualByComparingTo("34.00");
+		assertThatThrownBy(() -> service.cancelarLinea(pedido.id(), platoId, "No permitido", mesero.getUsername()))
+				.isInstanceOf(ConflictoException.class);
+		cocina.preparar(atencionId, limonadaId, chef.getUsername());
+		recargar();
+		service.cancelarLinea(pedido.id(), limonadaId, "Cambio de limonada", mesero.getUsername());
+		cocina.preparar(atencionId, null, chef.getUsername());
+		recargar();
+		assertThat(service.obtener(atencionId, mesero.getUsername()).total()).isEqualByComparingTo("26.00");
+		assertThat(em.find(PedidoDetalle.class, platoId).getEstadoItem()).isEqualTo(EstadoItemPedido.ACTIVO);
+		assertThat(sql.queryForObject("select count(*) from dbo.pedido_historial where pedido_detalle_id in (?, ?) and tipo_evento = 'CANCELACION'", Integer.class, gaseosaId, limonadaId)).isEqualTo(2);
+	}
+
+	@Test
+	void unaBebidaEnPedidoTerminadoNoSeAnulaYContinuaPorCobrar() {
+		Producto bebida = agregarBebida("Chicha prueba", "8.00");
+		Usuario chef = usuario(RolNombre.COCINA);
+		AtencionResponse mesa = nuevaAtencionMesa();
+		Integer id = mesa.atencionId();
+		PedidoResponse pedido = service.crearPedido(id, new PedidoRequest(true, request(bebida, 1, null).lineas()), mesero.getUsername());
+		cocina.iniciar(id, chef.getUsername(), null);
+		cocina.preparar(id, null, chef.getUsername());
+		recargar();
+		assertThatThrownBy(() -> service.cancelarLinea(pedido.id(), pedido.detalles().getFirst().id(), "Cambio", mesero.getUsername()))
+				.isInstanceOf(ConflictoException.class);
+		assertThat(service.obtener(id, mesero.getUsername()).total()).isEqualByComparingTo("8.00");
+		assertThat(em.find(Mesa.class, mesa.mesa().id()).getEstado()).isEqualTo(EstadoMesa.PENDIENTE_PAGO);
+	}
+
+	private Producto agregarBebida(String nombre, String precio) {
+		Producto bebida = producto(nombre + " " + UUID.randomUUID(), CategoriaProducto.BEBIDA, precio);
+		Carta carta = em.createQuery("select c from Carta c where c.ambito = :ambito and c.vigente = true", Carta.class)
+				.setParameter("ambito", AmbitoCarta.desde(turno.getUnidad().getNombre().name()).orElseThrow()).getSingleResult();
+		carta.agregarDetalle(new CartaDetalle(bebida, SeccionCarta.BEBIDA, new BigDecimal(precio), EstadoProductoCarta.DISPONIBLE));
+		return bebida;
 	}
 
 	private PedidoResponse enviarLomo() {

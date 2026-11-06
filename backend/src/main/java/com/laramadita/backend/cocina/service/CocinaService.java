@@ -76,7 +76,11 @@ public class CocinaService {
                 .filter(p -> p.getEstado() == EstadoPedido.ENVIADO_COCINA)
                 .flatMap(p -> p.getDetalles().stream())
                 .anyMatch(d -> d.getEstadoItem() == EstadoItemPedido.ACTIVO && d.getEstadoCocina() != EstadoCocinaItem.PREPARADO);
-        if (!hayPendientes) throw new ConflictoException("No hay platos nuevos para preparar");
+        if (!hayPendientes) {
+            // Un reintento del mismo responsable no vuelve a tomar ni duplica el historial.
+            if (envios.stream().anyMatch(p -> p.getEstado() == EstadoPedido.EN_PREPARACION)) return;
+            throw new ConflictoException("No hay platos nuevos para preparar");
+        }
         for (Pedido pedido : envios) {
             if (pedido.getEstado() != EstadoPedido.ENVIADO_COCINA) continue;
             if (pedido.getDetalles().stream().noneMatch(

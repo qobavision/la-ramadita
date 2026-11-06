@@ -1,6 +1,7 @@
 package com.laramadita.backend.turnos.service;
 
 import com.laramadita.backend.pedidos.model.Atencion;
+import com.laramadita.backend.caja.repository.CajaSesionRepository;
 import com.laramadita.backend.pedidos.model.EstadoAtencion;
 import com.laramadita.backend.pedidos.repository.AtencionRepository;
 import com.laramadita.backend.pedidos.repository.PedidoRepository;
@@ -64,6 +65,7 @@ public class TurnoService {
 	private final AtencionRepository atenciones;
 	private final PedidoRepository pedidos;
 	private final MesaRepository mesas;
+	private final CajaSesionRepository cajas;
 
 	public TurnoService(
 			TurnoRepository turnos,
@@ -75,7 +77,7 @@ public class TurnoService {
 			ApplicationEventPublisher eventos,
 			AtencionRepository atenciones,
 			PedidoRepository pedidos,
-			MesaRepository mesas) {
+			MesaRepository mesas, CajaSesionRepository cajas) {
 		this.turnos = turnos;
 		this.asistencias = asistencias;
 		this.horarios = horarios;
@@ -86,6 +88,7 @@ public class TurnoService {
 		this.atenciones = atenciones;
 		this.pedidos = pedidos;
 		this.mesas = mesas;
+		this.cajas = cajas;
 	}
 
 	@Transactional(readOnly = true)
@@ -150,6 +153,9 @@ public class TurnoService {
 
 	public TurnoResponse cerrar(Integer id, String username) {
 		Turno turno = buscar(id);
+		if (cajas.existsByTurno_IdAndEstado(id, "ABIERTA")) {
+			throw new ReglaNegocioException("Hay cajas abiertas. Registra su cierre antes de finalizar el turno");
+		}
 		PendienteCierreResponse pendiente = resumenCierre(turno);
 		if (pendiente.bloquea()) {
 			throw new ReglaNegocioException(pendiente.mensaje());
@@ -236,6 +242,9 @@ public class TurnoService {
 	}
 
 	private static void exigirPuedeGestionar(Usuario actor, Usuario objetivo) {
+		if (actor.getId() != null && actor.getId().equals(objetivo.getId())) {
+			throw new ReglaNegocioException("No puedes cambiar tu propia función ni quitarte del turno");
+		}
 		if (objetivo.esAdministrador() && !actor.esAdministrador()) {
 			throw new ReglaNegocioException("El supervisor no puede modificar a un administrador");
 		}

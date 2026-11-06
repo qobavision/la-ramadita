@@ -7,7 +7,7 @@ export type VistaMesa = 'libre' | 'ocupada' | 'esperando' | 'cuenta';
 
 export type EstadoLinea = 'BORRADOR' | 'EN_COCINA' | 'EN_PREPARACION' | 'PREPARADO' | 'ANULADO';
 
-export type CategoriaMesero = 'criollo' | 'ejecutivo' | 'marino' | 'bebidas';
+export type CategoriaMesero = 'criollo' | 'ejecutivo' | 'marino' | 'brasa' | 'chifa' | 'combos' | 'bebidas';
 
 export interface MesaSalon {
   id: number;
@@ -50,6 +50,7 @@ export interface LineaPedido {
   observacion: string;
   estado: EstadoLinea;
   pedidoConfirmado?: boolean;
+  bebida?: boolean;
 }
 
 export interface PlatoCarta {
@@ -211,6 +212,12 @@ export function resumenProductos(lineas: readonly LineaPedido[]): string {
 
 export function horaCorta(inicio: number): string {
   return new Date(inicio).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false });
+}
+
+export function puedeAnularLinea(linea: Pick<LineaPedido, 'estado' | 'bebida' | 'pedidoConfirmado'>): boolean {
+  if (linea.pedidoConfirmado) return false;
+  return linea.estado === 'BORRADOR' || linea.estado === 'EN_COCINA'
+    || !!linea.bebida && (linea.estado === 'EN_PREPARACION' || linea.estado === 'PREPARADO' && linea.pedidoConfirmado === false);
 }
 
 export function etiquetaEstadoLinea(estado: EstadoLinea): string {

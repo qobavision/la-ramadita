@@ -16,10 +16,20 @@ export const CATEGORIAS: readonly { id: CategoriaMesero; etiqueta: string }[] = 
   { id: 'bebidas', etiqueta: 'Bebidas' },
 ];
 
+const CATEGORIAS_POLLERIA: readonly { id: CategoriaMesero; etiqueta: string }[] = [
+  { id: 'brasa', etiqueta: 'Brasa' },
+  { id: 'chifa', etiqueta: 'Chifa' },
+  { id: 'combos', etiqueta: 'Combos' },
+  { id: 'bebidas', etiqueta: 'Bebidas' },
+];
+
 export const ETIQUETA_CATEGORIA: Record<CategoriaMesero, string> = {
   criollo: 'Menú criollo',
   ejecutivo: 'Menú ejecutivo',
   marino: 'Platos marinos',
+  brasa: 'Platos a la brasa',
+  chifa: 'Platos chifa',
+  combos: 'Combos',
   bebidas: 'Bebidas',
 };
 
@@ -27,6 +37,9 @@ const SECCIONES: Record<CategoriaMesero, readonly SeccionCarta[]> = {
   criollo: ['MENU_CRIOLLO_SEGUNDO'],
   ejecutivo: ['MENU_EJECUTIVO'],
   marino: ['A_LA_CARTA'],
+  brasa: ['BRASA'],
+  chifa: ['CHIFA'],
+  combos: ['COMBO'],
   bebidas: ['BEBIDA', 'EXTRA', 'POSTRE', 'OTRO'],
 };
 
@@ -92,11 +105,12 @@ export function categoriasDe(carta: CartaDia | null): readonly { id: CategoriaMe
   if (!carta) {
     return CATEGORIAS;
   }
-  const visibles = CATEGORIAS.filter((cat) => {
+  const categorias = carta.unidad === 'Pollería' ? CATEGORIAS_POLLERIA : CATEGORIAS;
+  const visibles = categorias.filter((cat) => {
     if (cat.id === 'criollo') {
       return entradasCriollo(carta).length > 0 || platosDe(carta, 'criollo').length > 0;
     }
     return platosDe(carta, cat.id).length > 0;
   });
-  return visibles.length > 0 ? visibles : CATEGORIAS;
+  return visibles.length > 0 ? visibles : categorias;
 }

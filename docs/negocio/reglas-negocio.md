@@ -925,6 +925,8 @@ Solo ADMINISTRADOR puede asignar SUPERVISOR como función temporal.
 
 SUPERVISOR no puede asignar SUPERVISOR ni gestionar (asignar o expulsar) a un ADMINISTRADOR.
 
+En Turnos y personal, la propia fila del usuario autenticado no ofrece asignar función ni quitar del turno. Ningún usuario, incluido ADMINISTRADOR, puede realizar esas acciones sobre sí mismo; el backend lo valida por ID.
+
 
 
 La función temporal no cambia el rol permanente. Otorga el panel operativo de esa función, además del panel del rol permanente. ADMINISTRADOR conserva todos los paneles.

@@ -13,7 +13,8 @@ public record PedidoDetalleResponse(
 		Integer comensalNumero,
 		String estadoItem,
 		String estadoCocina,
-		Integer padreId) {
+		Integer padreId,
+		boolean bebida) {
 
 	public static PedidoDetalleResponse de(PedidoDetalle detalle) {
 		return new PedidoDetalleResponse(
@@ -26,6 +27,7 @@ public record PedidoDetalleResponse(
 				detalle.getComensalNumero(),
 				detalle.getEstadoItem().name(),
 				detalle.getEstadoCocina().name(),
-				detalle.getPadre() == null ? null : detalle.getPadre().getId());
+				detalle.getPadre() == null ? null : detalle.getPadre().getId(),
+				detalle.esBebida());
 	}
 }
