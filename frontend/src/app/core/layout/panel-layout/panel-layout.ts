@@ -99,6 +99,11 @@ export class PanelLayout {
     return u ? [u.nombre, u.apellido].filter(Boolean).join(' ') : '';
   });
 
+  protected readonly correo = computed(() => {
+    const u = this.usuario();
+    return u?.empleado?.correoPersonal || u?.username || '';
+  });
+
   protected readonly rolEtiqueta = computed(() => {
     const u = this.usuario();
     return u ? (ROL_ETIQUETA[u.rol] ?? u.rolNombre) : '';

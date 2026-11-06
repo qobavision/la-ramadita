@@ -19,4 +19,6 @@ export interface ConfiguracionPanel {
   menu: ItemMenu[];
   /** Oculta la cabecera general: el panel operativo presenta su propia barra. */
   compacto?: boolean;
+  /** Filtros con el azul del monitor de cocina. Solo supervisión. */
+  filtrosCocina?: boolean;
 }

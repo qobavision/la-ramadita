@@ -64,7 +64,10 @@ export class MeseroSalon {
     return nombre || 'Mesero';
   });
 
-  protected readonly correo = computed(() => this.auth.usuario()?.username ?? '');
+  protected readonly correo = computed(() => {
+    const u = this.auth.usuario();
+    return u?.empleado?.correoPersonal || u?.username || '';
+  });
 
   protected readonly fechaHoy = computed(() => {
     this.ahora();

@@ -14,26 +14,35 @@ import { PersonalTurno, estadoStockDe, formatoSoles } from '../datos/supervision
 import { OperacionService } from './operacion.service';
 import {
   CajaMonitoreo,
+  FiltroCajasInicio,
+  FiltroCocinaInicio,
   FiltroMesasInicio,
   MesaMonitoreo,
   PedidoCocinaMonitoreo,
+  claseEstadoCajaInicio,
   claseEstadoCocinaInicio,
+  filtrarCajasMonitoreo,
+  filtrarCocinaMonitoreo,
   filtrarMesasMonitoreo,
   resumenProductos,
   textoOpcional,
   totalMesa,
 } from './inicio.monitoreo';
 
+type TonoIndicador = 'ambar' | 'verde' | 'morado' | 'azul' | 'rojo';
+
 interface IndicadorInicio {
   etiqueta: string;
   valor: string;
   nota?: string;
   icono: NombreIcono;
+  tono: TonoIndicador;
 }
 
 @Component({
   selector: 'app-supervision-inicio',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'sv-inicio' },
   imports: [EncabezadoPagina, Icono, Segmento, TablaListado, Dialogo],
   templateUrl: './supervision-inicio.html',
 })
@@ -60,14 +69,33 @@ export class SupervisionInicio {
   protected readonly cajas = signal<CajaMonitoreo[]>([]);
   protected readonly cocina = signal<PedidoCocinaMonitoreo[]>([]);
   protected readonly mesas = signal<MesaMonitoreo[]>([]);
+  protected readonly filtroCajas = signal<FiltroCajasInicio>('Todas');
+  protected readonly filtroCocina = signal<FiltroCocinaInicio>('Todos');
   protected readonly filtroMesas = signal<FiltroMesasInicio>('Todas');
+  protected readonly busquedaCajas = signal('');
+  protected readonly busquedaCocina = signal('');
+  protected readonly busquedaMesas = signal('');
   protected readonly pedidoDetalle = signal<PedidoCocinaMonitoreo | null>(null);
 
   protected readonly formatoSoles = formatoSoles;
   protected readonly resumenProductos = resumenProductos;
   protected readonly textoOpcional = textoOpcional;
   protected readonly totalMesa = totalMesa;
+  protected readonly claseEstadoCajaInicio = claseEstadoCajaInicio;
   protected readonly claseEstadoCocinaInicio = claseEstadoCocinaInicio;
+
+  protected readonly filtrosCajas: readonly OpcionSegmento<FiltroCajasInicio>[] = [
+    { valor: 'Todas', etiqueta: 'Todas' },
+    { valor: 'Abierta', etiqueta: 'Abiertas' },
+    { valor: 'Cerrada', etiqueta: 'Cerradas' },
+  ];
+
+  protected readonly filtrosCocina: readonly OpcionSegmento<FiltroCocinaInicio>[] = [
+    { valor: 'Todos', etiqueta: 'Todos' },
+    { valor: 'Nuevo', etiqueta: 'Nuevos' },
+    { valor: 'En preparación', etiqueta: 'En preparación' },
+    { valor: 'Preparado', etiqueta: 'Preparados' },
+  ];
 
   protected readonly filtrosMesas: readonly OpcionSegmento<FiltroMesasInicio>[] = [
     { valor: 'Todas', etiqueta: 'Todas' },
@@ -90,43 +118,59 @@ export class SupervisionInicio {
         etiqueta: 'Pedidos en curso',
         valor: String(this.pedidosEnCurso()),
         icono: 'pedidos',
+        tono: 'verde',
       },
       {
         etiqueta: 'Pedidos atendidos hoy',
         valor: String(this.pedidosAtendidos()),
         icono: 'historial',
+        tono: 'verde',
       },
       {
         etiqueta: 'Personal activo',
         valor: String(personal.length),
         nota: detallePersonal(personal),
         icono: 'empleados',
+        tono: 'morado',
       },
       {
         etiqueta: 'Compras por recibir',
         valor: String(pendientes + parciales),
         nota: pendientes + parciales > 0 ? detalleCompras(pendientes, parciales) : undefined,
         icono: 'compras',
+        tono: 'ambar',
       },
       {
         etiqueta: 'Alertas de stock',
         valor: String(bajos + agotados),
         nota: bajos + agotados > 0 ? detalleStock(bajos, agotados) : undefined,
         icono: 'alerta',
+        tono: 'rojo',
       },
       {
         etiqueta: 'Ventas del día',
         valor: formatoSoles(this.ventas()),
         icono: 'ventas',
+        tono: 'azul',
       },
     ];
   });
 
-  protected readonly mesasVisibles = computed(() => filtrarMesasMonitoreo(this.mesas(), this.filtroMesas()));
+  protected readonly cajasVisibles = computed(() =>
+    filtrarCajasMonitoreo(this.cajas(), this.filtroCajas(), this.busquedaCajas()),
+  );
+  protected readonly vacioCajas = computed(() => this.cajasVisibles().length === 0);
+  protected readonly cocinaVisible = computed(() =>
+    filtrarCocinaMonitoreo(this.cocina(), this.filtroCocina(), this.busquedaCocina()),
+  );
+  protected readonly vacioCocina = computed(() => this.cocinaVisible().length === 0);
+  protected readonly mesasVisibles = computed(() =>
+    filtrarMesasMonitoreo(this.mesas(), this.filtroMesas(), this.busquedaMesas()),
+  );
   protected readonly vacioMesas = computed(() => this.mesasVisibles().length === 0);
 
   protected readonly columnasCajas: readonly ColumnaTabla[] = [
-    { titulo: 'Caja' },
+    { titulo: 'Sesión' },
     { titulo: 'Zona' },
     { titulo: 'Responsable' },
     { titulo: 'Hora de apertura' },
@@ -141,7 +185,7 @@ export class SupervisionInicio {
     { titulo: 'Contenido' },
     { titulo: 'Estado' },
     { titulo: 'Tiempo' },
-    { titulo: 'Acciones', numerica: true },
+    { titulo: 'Detalle', numerica: true },
   ];
 
   protected readonly columnasMesas: readonly ColumnaTabla[] = [
@@ -152,6 +196,18 @@ export class SupervisionInicio {
     { titulo: 'Tiempo' },
     { titulo: 'Total actual', numerica: true },
   ];
+
+  protected buscarCajas(evento: Event): void {
+    this.busquedaCajas.set((evento.target as HTMLInputElement).value);
+  }
+
+  protected buscarCocina(evento: Event): void {
+    this.busquedaCocina.set((evento.target as HTMLInputElement).value);
+  }
+
+  protected buscarMesas(evento: Event): void {
+    this.busquedaMesas.set((evento.target as HTMLInputElement).value);
+  }
 
   protected abrirDetalle(pedido: PedidoCocinaMonitoreo): void {
     this.pedidoDetalle.set(pedido);

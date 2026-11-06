@@ -255,11 +255,18 @@
 
 .panel__contexto {
   .eyebrow {
-    font-size: 9px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: #94a3b8;
   }
 
   strong {
-    font-size: 16px;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    color: #0f172a;
   }
 }
 
@@ -267,31 +274,64 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .panel__avatar {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: #eff6ff;
-  color: #2563eb;
-  font-size: 12px;
-  font-weight: 800;
+  position: relative;
+  display: block;
+  width: 44px;
+  height: 44px;
   flex-shrink: 0;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 0 0 2px #fff;
+
+  span {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+  }
+
+  i {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 12px;
+    height: 12px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: #10b981;
+  }
 }
 
 .panel__quien {
+  min-width: 0;
+  max-width: min(42vw, 220px);
+
   b,
   small {
     display: block;
-    line-height: 1.2;
+    overflow: hidden;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  b {
+    font-size: 13px;
+    font-weight: 800;
+    color: #0f172a;
   }
 
   small {
+    color: #64748b;
     font-size: 11px;
-    color: var(--lr-gris);
+    font-weight: 600;
   }
 }
 

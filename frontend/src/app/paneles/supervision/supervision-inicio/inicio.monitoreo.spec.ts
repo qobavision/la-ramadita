@@ -1,4 +1,5 @@
 import {
+  filtrarCajasMonitoreo,
   filtrarMesasMonitoreo,
   mesasMonitoreoDe,
   mesasMonitoreoIniciales,
@@ -10,6 +11,17 @@ describe('inicio.monitoreo', () => {
   it('resume el contenido de cocina sin listar todo', () => {
     expect(resumenProductos(['Pollo', 'arroz', 'ensalada', 'papa', 'gaseosa'])).toBe('Pollo + arroz +3 más');
     expect(resumenProductos(['Lomo saltado'])).toBe('Lomo saltado');
+  });
+
+  it('filtra las sesiones de caja por estado', () => {
+    const cajas = [
+      { id: 99, nombre: 'Caja 99', zona: 'Restaurante', responsable: 'Ana', horaApertura: '08:00', estado: 'Abierta' as const, monto: 10 },
+      { id: 100, nombre: 'Caja 100', zona: 'Restaurante', responsable: 'Luis', horaApertura: '09:00', estado: 'Cerrada' as const, monto: 0 },
+    ];
+    expect(filtrarCajasMonitoreo(cajas, 'Abierta')).toHaveLength(1);
+    expect(filtrarCajasMonitoreo(cajas, 'Cerrada')).toHaveLength(1);
+    expect(filtrarCajasMonitoreo(cajas, 'Todas')).toHaveLength(2);
+    expect(filtrarCajasMonitoreo(cajas, 'Todas', '99')).toHaveLength(1);
   });
 
   it('parte sin mesas de ejemplo y filtra por estado', () => {

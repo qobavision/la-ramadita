@@ -1,4 +1,4 @@
-<div class="panel" [class.panel--operativo]="config.compacto">
+<div class="panel" [class.panel--operativo]="config.compacto" [class.panel--supervision]="config.filtrosCocina">
   <aside class="panel__lateral">
     <a class="panel__marca" routerLink="./" aria-label="La Ramadita">
       <span class="panel__logo">
@@ -73,10 +73,10 @@
               <span>Volver a {{ rolEtiqueta() }}</span>
             </a>
           }
-          <span class="panel__avatar" aria-hidden="true">{{ iniciales() }}</span>
+          <span class="panel__avatar" aria-hidden="true"><span>{{ iniciales() }}</span><i></i></span>
           <span class="panel__quien">
             <b>{{ nombreCompleto() }}</b>
-            <small>{{ rolEtiqueta() }}@if (etiquetaFuncion(); as funcion) { · {{ funcion }}}</small>
+            <small>{{ correo() }}</small>
           </span>
         </div>
       }

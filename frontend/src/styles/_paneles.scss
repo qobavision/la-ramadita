@@ -74,6 +74,141 @@
   }
 }
 
+.sv-inicio .sv-bloque {
+  margin-top: 0;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px #0f172a0a;
+
+  app-tabla-listado {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .lr-tarjetas-listado {
+    padding: 12px;
+  }
+}
+
+.sv-inicio .sv-herramientas {
+  flex-wrap: nowrap;
+  margin-top: 0;
+  margin-bottom: 10px;
+
+  .lr-buscador {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .lr-segmento {
+    flex: 0 0 auto;
+  }
+}
+
+.sv-inicio .sv-seccion {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin: 22px 0 10px;
+  padding: 0 2px;
+
+  h2 {
+    margin: 0;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  > span {
+    margin-top: 1px;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+}
+
+.sv-inicio .sv-estado {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+
+  &--abierta,
+  &--listo {
+    background: #d1fae5;
+    color: #047857;
+  }
+
+  &--cerrada {
+    background: #f1f5f9;
+    color: #64748b;
+  }
+
+  &--nuevo {
+    background: #ffe4e6;
+    color: #be123c;
+  }
+
+  &--proceso {
+    background: #fef3c7;
+    color: #92400e;
+  }
+}
+
+.sv-inicio .sv-pedido__platos {
+  max-height: 360px;
+  margin: 0;
+  padding: 4px 0;
+  overflow: auto;
+  list-style: none;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+
+  li {
+    padding: 6px 14px;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 650;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+
+    & + li {
+      border-top: 1px solid #f1f5f9;
+    }
+  }
+}
+
+.sv-inicio .lr-tabla,
+.sv-turnos .lr-tabla {
+  th {
+    background: #faf7f2;
+    color: #64748b;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+
+  td {
+    font-size: 12px;
+    color: #334155;
+  }
+
+  td strong {
+    color: #0f172a;
+    font-weight: 650;
+  }
+}
+
 // Título de sección dentro de un panel
 .lr-seccion {
   margin: 32px 0 12px;
@@ -137,6 +272,73 @@
   color: var(--lr-tinta);
 }
 
+.lr-kpi--ambar,
+.lr-kpi--verde,
+.lr-kpi--morado,
+.lr-kpi--azul,
+.lr-kpi--rojo {
+  span,
+  strong,
+  small {
+    color: inherit;
+  }
+}
+
+.lr-kpi--ambar {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #78350f;
+
+  > app-icono {
+    background: #f59e0b1a;
+    color: #d97706;
+  }
+}
+
+.lr-kpi--verde {
+  background: #ecfdf5b3;
+  border-color: #d1fae5;
+  color: #064e3b;
+
+  > app-icono {
+    background: #10b9811a;
+    color: #059669;
+  }
+}
+
+.lr-kpi--morado {
+  background: #faf5ff;
+  border-color: #e9d5ff;
+  color: #581c87;
+
+  > app-icono {
+    background: #a855f726;
+    color: #9333ea;
+  }
+}
+
+.lr-kpi--azul {
+  background: #eff6ff;
+  border-color: #dbeafe;
+  color: #1e3a8a;
+
+  > app-icono {
+    background: #2563eb1a;
+    color: #2563eb;
+  }
+}
+
+.lr-kpi--rojo {
+  background: #fff1f2;
+  border-color: #fecdd3;
+  color: #881337;
+
+  > app-icono {
+    background: #ffe4e6;
+    color: #e11d48;
+  }
+}
+
 .lr-kpi + .lr-dashboard-fila {
   margin-top: 14px;
 }
@@ -148,6 +350,45 @@
 
 .lr-segmento.lr-carta-filtro {
   gap: 8px;
+}
+
+.panel--supervision {
+  .lr-segmento {
+    background: #dbeafe;
+
+    button {
+      color: #64748b;
+
+      &:hover {
+        color: #2563eb;
+      }
+
+      &[aria-pressed='true'] {
+        background: #2563eb;
+        color: #fff;
+        box-shadow: 0 1px 4px #2563eb14;
+      }
+    }
+  }
+
+  .lr-herramientas .lr-carta-filtro .form-select {
+    border-color: transparent;
+    color: #64748b;
+
+    &:hover,
+    &:focus {
+      border-color: transparent;
+      color: #2563eb;
+    }
+
+    &.lr-carta-filtro__menu--activo,
+    &.lr-carta-filtro__menu--activo:focus {
+      border-color: transparent;
+      background: #2563eb;
+      color: #fff;
+      box-shadow: 0 1px 4px #2563eb14;
+    }
+  }
 }
 
 .lr-herramientas .lr-carta-filtro .form-select {

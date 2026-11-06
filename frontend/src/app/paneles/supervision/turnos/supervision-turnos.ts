@@ -32,8 +32,14 @@ type FiltroFuncion = RolTemporal | '';
 @Component({
   selector: 'app-supervision-turnos',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'sv-turnos' },
   imports: [FormsModule, EncabezadoPagina, Icono, Segmento, TablaListado, Dialogo],
   templateUrl: './supervision-turnos.html',
+  styles: `
+    :host ::ng-deep .encabezado p {
+      margin-top: 14px;
+    }
+  `,
 })
 export class SupervisionTurnos {
   private readonly turnosApi = inject(TurnosService);

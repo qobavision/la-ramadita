@@ -7,6 +7,7 @@ import { ConfiguracionPanel } from '../../core/layout/panel-layout/panel.config'
 export const PANEL_SUPERVISION: ConfiguracionPanel = {
   nombre: 'Supervisión',
   eyebrow: 'Control operativo',
+  filtrosCocina: true,
   menu: [
     { etiqueta: 'Inicio', icono: 'inicio', ruta: '', disponible: true },
     { etiqueta: 'Turnos y personal', icono: 'reloj', ruta: 'turnos', disponible: true },
