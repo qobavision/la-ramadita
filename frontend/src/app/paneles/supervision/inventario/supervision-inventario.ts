@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { debounceTime, fromEvent, of, switchMap, tap } from 'rxjs';
 import { mensajeDeError } from '../../../core/errores/api-error';
+import { coincideBusqueda } from '../../../shared/texto/busqueda';
 import {
   FiltroEstadoInsumo,
   convertirCantidadUnidad,
@@ -152,12 +153,10 @@ export class SupervisionInventario {
   });
 
   protected readonly recetasFiltradas = computed(() => {
-    const texto = this.busquedaReceta().trim().toLowerCase();
+    const texto = this.busquedaReceta();
     return this.recetas().filter(
       (r) =>
-        !texto ||
-        r.nombre.toLowerCase().includes(texto) ||
-        r.insumos.some((i) => i.insumo.toLowerCase().includes(texto)),
+        coincideBusqueda(r.nombre, texto) || r.insumos.some((i) => coincideBusqueda(i.insumo, texto)),
     );
   });
 
@@ -170,12 +169,11 @@ export class SupervisionInventario {
   );
 
   protected readonly combosFiltrados = computed(() => {
-    const texto = this.busquedaCombo().trim().toLowerCase();
+    const texto = this.busquedaCombo();
     return this.combos().filter(
       (c) =>
-        !texto ||
-        c.nombre.toLowerCase().includes(texto) ||
-        (c.componentes ?? []).some((p) => p.nombre.toLowerCase().includes(texto)),
+        coincideBusqueda(c.nombre, texto) ||
+        (c.componentes ?? []).some((p) => coincideBusqueda(p.nombre, texto)),
     );
   });
 

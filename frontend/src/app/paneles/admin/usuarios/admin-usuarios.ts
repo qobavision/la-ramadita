@@ -16,6 +16,7 @@ import {
   nombreCompletoDe,
 } from '../../../personal/personal.models';
 import { EmpleadosService } from '../../../personal/empleados.service';
+import { coincideBusqueda } from '../../../shared/texto/busqueda';
 import { UsuariosAdminService } from '../../../personal/usuarios-admin.service';
 import { EncabezadoPagina } from '../../../shared/ui/encabezado-pagina/encabezado-pagina';
 import { Dialogo } from '../../../shared/ui/dialogo/dialogo';
@@ -80,15 +81,12 @@ export class AdminUsuarios {
   });
 
   protected readonly filtrados = computed(() => {
-    const texto = this.busqueda().trim().toLowerCase();
+    const texto = this.busqueda();
     const rol = this.rol();
     const estado = this.estado();
     const lista = this.usuarios().filter((acceso) => {
       const nombre = acceso.empleado ? nombreCompletoDe(acceso.empleado) : '';
-      const coincideTexto =
-        !texto ||
-        nombre.toLowerCase().includes(texto) ||
-        acceso.username.toLowerCase().includes(texto);
+      const coincideTexto = coincideBusqueda(nombre, texto) || coincideBusqueda(acceso.username, texto);
       const coincideRol = !rol || acceso.rol === rol;
       return coincideTexto && coincideRol && coincideFiltroEstado(acceso, estado);
     });

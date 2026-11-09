@@ -1,3 +1,4 @@
+import { coincideBusqueda } from '../../../shared/texto/busqueda';
 import { EstadoMesaOp, MesaDemo, formatoSoles } from '../datos/supervision.models';
 
 export type FiltroMesasInicio = 'Ocupada' | 'Libre' | 'Por cobrar' | 'Todas';
@@ -83,15 +84,13 @@ export function filtrarMesasMonitoreo(
   filtro: FiltroMesasInicio,
   busqueda = '',
 ): MesaMonitoreo[] {
-  const texto = busqueda.trim().toLowerCase();
   return mesas.filter((m) => {
     const estado = filtro === 'Todas' || m.estado === filtro;
     const coincide =
-      !texto ||
-      m.nombre.toLowerCase().includes(texto) ||
-      m.zona.toLowerCase().includes(texto) ||
-      (m.mesero ?? '').toLowerCase().includes(texto) ||
-      (m.pedido ?? '').toLowerCase().includes(texto);
+      coincideBusqueda(m.nombre, busqueda) ||
+      coincideBusqueda(m.zona, busqueda) ||
+      coincideBusqueda(m.mesero, busqueda) ||
+      coincideBusqueda(m.pedido, busqueda);
     return estado && coincide;
   });
 }
@@ -101,15 +100,13 @@ export function filtrarCajasMonitoreo(
   filtro: FiltroCajasInicio,
   busqueda = '',
 ): CajaMonitoreo[] {
-  const texto = busqueda.trim().toLowerCase();
   return cajas.filter((c) => {
     const estado = filtro === 'Todas' || c.estado === filtro;
     const coincide =
-      !texto ||
-      String(c.id).includes(texto) ||
-      `#${c.id}`.includes(texto) ||
-      c.responsable.toLowerCase().includes(texto) ||
-      c.zona.toLowerCase().includes(texto);
+      coincideBusqueda(String(c.id), busqueda) ||
+      coincideBusqueda(`#${c.id}`, busqueda) ||
+      coincideBusqueda(c.responsable, busqueda) ||
+      coincideBusqueda(c.zona, busqueda);
     return estado && coincide;
   });
 }
@@ -119,15 +116,13 @@ export function filtrarCocinaMonitoreo(
   filtro: FiltroCocinaInicio,
   busqueda = '',
 ): PedidoCocinaMonitoreo[] {
-  const texto = busqueda.trim().toLowerCase();
   return pedidos.filter((p) => {
     const estado = filtro === 'Todos' || p.estado === filtro;
     const coincide =
-      !texto ||
-      p.id.toLowerCase().includes(texto) ||
-      p.origen.toLowerCase().includes(texto) ||
-      p.mesero.toLowerCase().includes(texto) ||
-      p.productos.some((item) => item.toLowerCase().includes(texto));
+      coincideBusqueda(p.id, busqueda) ||
+      coincideBusqueda(p.origen, busqueda) ||
+      coincideBusqueda(p.mesero, busqueda) ||
+      p.productos.some((item) => coincideBusqueda(item, busqueda));
     return estado && coincide;
   });
 }

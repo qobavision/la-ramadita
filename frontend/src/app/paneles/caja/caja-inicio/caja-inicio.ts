@@ -12,6 +12,7 @@ import { Observable, finalize } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../auth/auth.service';
+import { coincideBusqueda } from '../../../shared/texto/busqueda';
 import { mensajeDeError } from '../../../core/errores/api-error';
 import { Dialogo } from '../../../shared/ui/dialogo/dialogo';
 import { Icono } from '../../../shared/ui/icono/icono';
@@ -108,7 +109,7 @@ export class CajaInicio {
           (this.filtro() === 'todas' ||
             (this.filtro() === 'mesas' && c.mesa !== null) ||
             (this.filtro() === 'llevar' && c.mesa === null)) &&
-          coincide([c.mesa ? 'Mesa ' + c.mesa : '', c.cliente].join(' '), this.busqueda()),
+          coincideBusqueda([c.mesa ? 'Mesa ' + c.mesa : '', c.cliente].join(' '), this.busqueda()),
       ),
   );
   protected readonly elegidaId = signal<number | null>(this.cajaApi.pendientes()[0]?.id ?? null);
@@ -167,7 +168,7 @@ export class CajaInicio {
     [...this.cajaApi.boletas()]
       .reverse()
       .filter((b) =>
-        coincide(
+        coincideBusqueda(
           [
             b.numero,
             b.cliente,
@@ -424,8 +425,4 @@ export class CajaInicio {
       soles(Math.abs(diferencia))
     );
   }
-}
-function coincide(texto: string, busqueda: string): boolean {
-  const normalizar = (v: string) => v.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
-  return normalizar(texto).includes(normalizar(busqueda));
 }

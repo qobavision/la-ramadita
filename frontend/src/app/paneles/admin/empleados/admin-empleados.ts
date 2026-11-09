@@ -12,6 +12,7 @@ import {
   nombreCompletoDe,
 } from '../../../personal/personal.models';
 import { EmpleadosService } from '../../../personal/empleados.service';
+import { coincideBusqueda } from '../../../shared/texto/busqueda';
 import { ordenarCargos } from '../admin.catalogos';
 import { EncabezadoPagina } from '../../../shared/ui/encabezado-pagina/encabezado-pagina';
 import { Dialogo } from '../../../shared/ui/dialogo/dialogo';
@@ -61,14 +62,12 @@ export class AdminEmpleados {
   ];
 
   protected readonly filtrados = computed(() => {
-    const texto = this.busqueda().trim().toLowerCase();
+    const texto = this.busqueda();
     const cargo = this.cargo();
     const estado = this.estado();
     const lista = this.empleados().filter((empleado) => {
       const coincideTexto =
-        !texto ||
-        nombreCompletoDe(empleado).toLowerCase().includes(texto) ||
-        (empleado.dni ?? '').includes(texto);
+        coincideBusqueda(nombreCompletoDe(empleado), texto) || coincideBusqueda(empleado.dni, texto);
       const coincideCargo = !cargo || empleado.cargo.nombre === cargo;
       return coincideTexto && coincideCargo && coincideFiltroEstado(empleado, estado);
     });

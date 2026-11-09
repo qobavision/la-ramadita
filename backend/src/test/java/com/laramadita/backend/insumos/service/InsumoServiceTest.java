@@ -282,12 +282,13 @@ class InsumoServiceTest {
 	void buscaCombinandoTextoYFiltroInactivos() {
 		Insumo inactivo = insumoActivo(2, "Papa Huayro");
 		inactivo.desactivar();
-		when(insumos.findByActivoFalseAndNombreContainingIgnoreCaseOrderByNombreAsc("papa"))
-				.thenReturn(List.of(inactivo));
+		Insumo aji = insumoActivo(3, "Ají amarillo");
+		aji.desactivar();
+		when(insumos.findByActivoFalseOrderByNombreAsc()).thenReturn(List.of(inactivo, aji));
 
-		List<InsumoResponse> lista = service.listar("papa", "INACTIVOS");
+		List<InsumoResponse> lista = service.listar("aji", "INACTIVOS");
 
-		assertThat(lista).extracting(InsumoResponse::nombre).containsExactly("Papa Huayro");
+		assertThat(lista).extracting(InsumoResponse::nombre).containsExactly("Ají amarillo");
 		assertThat(lista).allMatch(r -> !r.activo());
 	}
 

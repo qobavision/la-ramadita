@@ -1,4 +1,4 @@
-@if (error() && !dialogo(); as texto) {
+@if (!dialogo() && error(); as texto) {
   <div class="alert alert-danger py-2 small" role="alert">{{ texto }}</div>
 }
 
@@ -190,9 +190,6 @@
       <section class="lr-receta-datos">
         @if (pendienteCierre()?.bloquea) {
           <p class="mb-0">{{ textoImpedimento() }}</p>
-          <p class="mb-0 text-secondary">
-            El mesero atiende las mesas ocupadas, cocina termina los pedidos en curso y caja cobra las cuentas pendientes.
-          </p>
         } @else {
           <p class="mb-0">¿Seguro de finalizar el turno de {{ turno().unidad }}?</p>
         }

@@ -71,26 +71,22 @@ public record PendienteCierreResponse(
 			List<String> llevarAbiertos,
 			List<String> llevarCobrar) {
 		List<String> partes = new ArrayList<>();
-		agregar(partes, ocupadas, "mesa ocupada", "mesas ocupadas", "mesero");
-		agregar(partes, llevarAbiertos, "pedido para llevar abierto", "pedidos para llevar abiertos", "mesero");
-		agregar(partes, cocina, "pedido en cocina", "pedidos en cocina", null);
-		agregar(partes, cobrar, "mesa por cobrar", "mesas por cobrar", "caja");
-		agregar(partes, llevarCobrar, "pedido para llevar por cobrar", "pedidos para llevar por cobrar", "caja");
+		agregar(partes, ocupadas, "ocupada", "ocupadas");
+		agregar(partes, llevarAbiertos, "para llevar sin cerrar", "para llevar sin cerrar");
+		agregar(partes, cocina, "en cocina", "en cocina");
+		agregar(partes, cobrar, "por cobrar", "por cobrar");
+		agregar(partes, llevarCobrar, "para llevar por cobrar", "para llevar por cobrar");
 		if (partes.isEmpty()) {
 			return "";
 		}
-		return "Hay " + unir(partes) + ". Hay que terminar esa atención antes de finalizar el turno.";
+		return "No se puede finalizar: " + unir(partes) + ".";
 	}
 
-	private static void agregar(List<String> partes, List<String> etiquetas, String uno, String varios, String quien) {
+	private static void agregar(List<String> partes, List<String> etiquetas, String uno, String varios) {
 		if (etiquetas.isEmpty()) {
 			return;
 		}
-		String cuenta = etiquetas.size() + " " + (etiquetas.size() == 1 ? uno : varios);
-		if (quien != null) {
-			cuenta += " (" + quien + ")";
-		}
-		partes.add(cuenta + ": " + unir(etiquetas));
+		partes.add(unir(etiquetas) + " " + (etiquetas.size() == 1 ? uno : varios));
 	}
 
 	private static String unir(List<String> partes) {

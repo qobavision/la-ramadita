@@ -198,7 +198,7 @@ export class SupervisionTurnos {
     const texto = this.pendienteCierre()?.mensaje;
     return typeof texto === 'string' && texto.trim() && texto.trim() !== 'true'
       ? texto
-      : 'Hay mesas ocupadas, pedidos en cocina o cuentas por cobrar. Hay que terminar esa atención antes de finalizar el turno.';
+      : 'No se puede finalizar: hay mesas ocupadas, pedidos en cocina o cuentas por cobrar.';
   }
 
   protected pedirFinalizar(): void {
@@ -288,6 +288,7 @@ export class SupervisionTurnos {
     this.horarioEditando.set(null);
     this.seleccionado.set(null);
     this.pendienteCierre.set(null);
+    this.error.set(null);
   }
 
   private refrescar(): void {

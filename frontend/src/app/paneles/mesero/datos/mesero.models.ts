@@ -1,5 +1,7 @@
 /** Contratos del panel Mesero. Los IDs siguen las tablas reales. */
 
+import { coincideBusqueda, sinTilde } from '../../../shared/texto/busqueda';
+
 export type EstadoMesaSalon = 'LIBRE' | 'OCUPADA' | 'CUENTA';
 
 /** Cómo se pinta la mesa en el salón. */
@@ -80,16 +82,11 @@ export function minutosDesde(inicio: number, ahora = Date.now()): number {
 }
 
 export function normalizarBusqueda(texto: string): string {
-  return texto
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .trim();
+  return sinTilde(texto);
 }
 
 export function coincidePlato(plato: Pick<PlatoCarta, 'nombre'>, busqueda: string): boolean {
-  const q = normalizarBusqueda(busqueda);
-  return q.length === 0 || normalizarBusqueda(plato.nombre).includes(q);
+  return coincideBusqueda(plato.nombre, busqueda);
 }
 
 export function totalDe(lineas: readonly LineaPedido[]): number {

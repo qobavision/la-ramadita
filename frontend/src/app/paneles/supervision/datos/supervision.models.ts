@@ -1,4 +1,5 @@
 import { Rol, ROL_ETIQUETA } from '../../../auth/auth.models';
+import { coincideBusqueda } from '../../../shared/texto/busqueda';
 
 export type UnidadNegocio = 'Restaurante' | 'Pollería';
 export type EstadoTurno = 'ACTIVO' | 'EN CIERRE' | 'CERRADO';
@@ -409,11 +410,8 @@ export function coincidePersonalTurno(
   busqueda: string,
   funcion: RolTemporal | '',
 ): boolean {
-  const texto = busqueda.trim().toLowerCase();
   const coincideTexto =
-    !texto ||
-    persona.empleado.toLowerCase().includes(texto) ||
-    persona.username.toLowerCase().includes(texto);
+    coincideBusqueda(persona.empleado, busqueda) || coincideBusqueda(persona.username, busqueda);
   const rol = funcionOperativaDe(persona);
   return coincideTexto && (!funcion || rol === funcion);
 }

@@ -1,3 +1,4 @@
+import { coincideBusqueda } from '../../../shared/texto/busqueda';
 import { crearConsultaAdmin } from '../analitica/admin-consulta';
 import { ChangeDetectionStrategy, Component, computed, effect, signal } from '@angular/core';
 import { Dialogo } from '../../../shared/ui/dialogo/dialogo';
@@ -51,12 +52,12 @@ export class AdminControlCaja {
   protected readonly metodos = computed(() => this.datos().metodos);
   protected readonly arqueos = computed(() => gruposCierre(this.datos().cajas, this.periodo(), this.datos().rango));
   protected readonly filtradas = computed(() => {
-    const q = this.busqueda().trim().toLocaleLowerCase('es');
+    const q = this.busqueda();
     return this.datos().cajas.filter((c) => {
       const estado = this.filtroCaja();
       const coincide = estado === 'todas' || estado === 'abiertas' && !c.cierre || estado === 'cerradas' && !!c.cierre
         || estado === 'diferencias' && c.diferencia != null && c.diferencia !== 0;
-      return coincide && ('Caja ' + c.id + ' ' + c.cajero + ' ' + UNIDAD_NOMBRE[c.unidad]).toLocaleLowerCase('es').includes(q);
+      return coincide && coincideBusqueda('Caja ' + c.id + ' ' + c.cajero + ' ' + UNIDAD_NOMBRE[c.unidad], q);
     });
   });
   protected readonly paginaActual = computed(() => Math.max(0, Math.min(this.pagina(), Math.ceil(this.filtradas().length / 8) - 1)));

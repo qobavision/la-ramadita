@@ -29,7 +29,7 @@ export function validarArchivoImagen(archivo: File): string | null {
           <input type="file" accept="image/webp,image/jpeg,image/png,.webp,.jpg,.jpeg,.png"
             aria-label="Seleccionar imagen del producto" [disabled]="ocupado()" (change)="seleccionar($event)" />
         </label>
-        @if (previa() || error()) { <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="ocupado()" (click)="quitar()">{{ previa() ? 'Quitar foto' : 'Continuar sin foto' }}</button> }
+        @if (previa()) { <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="ocupado()" (click)="quitar()">Quitar foto</button> }
         @if (validando()) { <small role="status">Comprobando imagen…</small> }
         @if (error(); as mensaje) { <p class="foto-editor__error" role="alert">{{ mensaje }}</p> }
         @if (pendiente() && !error()) { <small>La foto se guarda junto con la receta. No puede pasar de 1600 × 1600 px.</small> }
@@ -46,7 +46,7 @@ export function validarArchivoImagen(archivo: File): string | null {
               <input type="file" accept="image/webp,image/jpeg,image/png,.webp,.jpg,.jpeg,.png"
                 aria-label="Seleccionar imagen del producto" [disabled]="ocupado()" (change)="seleccionar($event)" />
             </label>
-            @if (previa() || error()) { <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="ocupado()" (click)="quitar()">{{ previa() ? 'Quitar foto' : 'Continuar sin foto' }}</button> }
+            @if (previa()) { <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="ocupado()" (click)="quitar()">Quitar foto</button> }
             @if (independiente() && pendiente()) {
               <button type="button" class="btn btn-sm btn-primary" [disabled]="ocupado()" (click)="aplicar()">Guardar foto</button>
             }
@@ -111,22 +111,21 @@ export class EditorImagenProducto implements OnDestroy {
     const revision = ++this.revision;
     this.validando.set(false);
     const error = validarArchivoImagen(archivo);
-    this.errorValidacion = !!error;
     this.error.set(error ?? ''); this.guardada.set(false);
-    if (error) return;
+    if (error) { this.errorValidacion = false; return; }
     this.validando.set(true);
     const url = URL.createObjectURL(archivo), foto = new Image();
     const terminar = () => { URL.revokeObjectURL(url); if (revision === this.revision) this.validando.set(false); };
     foto.onload = () => {
       if (revision !== this.revision) { terminar(); return; }
-      if (foto.naturalWidth > 1600 || foto.naturalHeight > 1600) { this.errorValidacion = true; this.error.set('La resolución máxima es 1600 × 1600 px.'); }
+      if (foto.naturalWidth > 1600 || foto.naturalHeight > 1600) { this.errorValidacion = false; this.error.set('La resolución máxima es 1600 × 1600 px.'); }
       else {
         this.liberarPrevia(); this.archivo = archivo;
         this.local.set(URL.createObjectURL(archivo)); this.borrada.set(false);
       }
       terminar();
     };
-    foto.onerror = () => { if (revision === this.revision) { this.errorValidacion = true; this.error.set('No se pudo leer la imagen. Selecciona un archivo válido.'); } terminar(); };
+    foto.onerror = () => { if (revision === this.revision) { this.errorValidacion = false; this.error.set('No se pudo leer la imagen. Selecciona un archivo válido.'); } terminar(); };
     foto.src = url;
   }
   protected quitar(): void {

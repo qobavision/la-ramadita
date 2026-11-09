@@ -58,8 +58,8 @@ describe('editor de imagen real', () => {
   it('rechaza dimensiones superiores a 1600 px sin subir nada', () => {
     const fixture = abrir(); elegir(fixture);
     ImagenPrueba.ultima.naturalWidth = 1601; ImagenPrueba.ultima.onload?.(); fixture.detectChanges();
-    expect(fixture.componentInstance.comprobar()).toContain('1600');
     expect(fixture.nativeElement.querySelector('[role=alert]')?.textContent).toContain('1600');
+    expect(fixture.componentInstance.comprobar()).toBeNull();
     http.expectNone(base + '/productos/7/imagen');
   });
   it('permite reintentar una subida fallida y limpia el error al completarse', () => {
@@ -80,11 +80,12 @@ describe('editor de imagen real', () => {
     const req = http.expectOne(base + '/productos/7/imagen');
     expect(req.request.method).toBe('DELETE'); req.flush({ imagenUrl: null });
   });
-  it('una foto opcional inválida se puede descartar y continuar sin subir ni borrar', () => {
+  it('una foto opcional inválida avisa y permite guardar sin subir ni borrar', () => {
     const fixture = abrir();
     fixture.componentRef.setInput('imagen', undefined); fixture.detectChanges();
     elegir(fixture, new File(['svg'], 'x.svg', { type: 'image/svg+xml' })); fixture.detectChanges();
-    [...fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>].find(b => b.textContent?.includes('Continuar sin foto'))!.click();
+    expect(fixture.nativeElement.textContent).not.toContain('Continuar sin foto');
+    expect(fixture.nativeElement.querySelector('[role=alert]')?.textContent).toContain('WebP');
     expect(fixture.componentInstance.comprobar()).toBeNull();
     fixture.componentInstance.guardar(7).subscribe();
     http.expectNone(base + '/productos/7/imagen');

@@ -153,7 +153,7 @@ function mapearPendienteCierre(api: PendienteCierreApi | null | undefined): Pend
     typeof crudo === 'string' && crudo.trim().length > 4 && crudo.trim() !== 'true'
       ? crudo.trim()
       : bloquea
-        ? 'Hay mesas ocupadas, pedidos en cocina o cuentas por cobrar. Hay que terminar esa atención antes de finalizar el turno.'
+        ? 'No se puede finalizar: hay mesas ocupadas, pedidos en cocina o cuentas por cobrar.'
         : '';
   return {
     mesasOcupadas,

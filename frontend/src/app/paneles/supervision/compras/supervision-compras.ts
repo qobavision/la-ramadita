@@ -7,6 +7,7 @@ import { ComprasService } from '../../../inventario/compras.service';
 import { InsumosService } from '../../../inventario/insumos.service';
 import { MovimientosService } from '../../../inventario/movimientos.service';
 import { ProveedoresService } from '../../../inventario/proveedores.service';
+import { coincideBusqueda } from '../../../shared/texto/busqueda';
 import { LONGITUD_CELULAR, longitudDocumento, recortarDigitos } from '../../../shared/texto/documento-peru';
 import { Dialogo } from '../../../shared/ui/dialogo/dialogo';
 import { EncabezadoPagina } from '../../../shared/ui/encabezado-pagina/encabezado-pagina';
@@ -35,11 +36,11 @@ type VistaCompras = 'compras' | 'recepcion' | 'proveedores';
 type FiltroRecepcion = 'pendientes' | 'recibidas';
 
 function textoBusqueda(valor: string): string {
-  return valor.trim().toLowerCase();
+  return valor.trim();
 }
 
 function contiene(campo: string | null | undefined, texto: string): boolean {
-  return (campo ?? '').toLowerCase().includes(texto);
+  return coincideBusqueda(campo, texto);
 }
 
 function coincideCompra(compra: CompraDemo, texto: string): boolean {

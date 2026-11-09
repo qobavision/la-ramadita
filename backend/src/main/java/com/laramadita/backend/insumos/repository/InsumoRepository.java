@@ -15,15 +15,9 @@ public interface InsumoRepository extends JpaRepository<Insumo, Integer> {
 
 	List<Insumo> findByActivoTrueOrderByNombreAsc();
 
-	List<Insumo> findByActivoTrueAndNombreContainingIgnoreCaseOrderByNombreAsc(String nombre);
-
 	List<Insumo> findByActivoFalseOrderByNombreAsc();
 
-	List<Insumo> findByActivoFalseAndNombreContainingIgnoreCaseOrderByNombreAsc(String nombre);
-
 	List<Insumo> findAllByOrderByNombreAsc();
-
-	List<Insumo> findByNombreContainingIgnoreCaseOrderByNombreAsc(String nombre);
 
 	boolean existsByNombreIgnoreCase(String nombre);
 
