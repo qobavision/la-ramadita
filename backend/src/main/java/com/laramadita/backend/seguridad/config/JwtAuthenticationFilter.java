@@ -55,6 +55,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 			if (!detalles.isEnabled()) {
 				throw new JwtException("Usuario inactivo");
 			}
+            Object valorVersion=jwt.getClaim("mfaVersion");
+            if(!(detalles instanceof UsuarioDetailsService.CuentaDetalles cuenta) || !cuenta.mfaActivo()
+                    || !Boolean.TRUE.equals(jwt.getClaim("mfa")) || !(valorVersion instanceof Number version) || version.intValue()!=cuenta.mfaVersion())
+                throw new JwtException("Segundo factor no vigente");
 			var autenticacion = new UsernamePasswordAuthenticationToken(detalles, null, detalles.getAuthorities());
 			autenticacion.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 			SecurityContextHolder.getContext().setAuthentication(autenticacion);

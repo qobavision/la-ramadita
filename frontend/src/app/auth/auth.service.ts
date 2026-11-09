@@ -3,7 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { LoginRequest, LoginResponse, Usuario } from './auth.models';
+import { LoginRequest, LoginResponse, PasoMfa, Usuario } from './auth.models';
 
 /** Motivo con el que se redirige al login al cerrar la sesión. */
 export type MotivoCierre = 'manual' | 'expirada';
@@ -34,13 +34,17 @@ export class AuthService {
     return sessionStorage.getItem(AuthService.CLAVE_TOKEN);
   }
 
-  login(credenciales: LoginRequest): Observable<Usuario> {
-    return this.http.post<LoginResponse>(`${this.baseUrl}/login`, credenciales).pipe(
+  login(credenciales: LoginRequest): Observable<PasoMfa> {
+    this.limpiarSesion();
+    return this.http.post<PasoMfa>(`${this.baseUrl}/login`, credenciales);
+  }
+
+  verificarMfa(desafio: string, codigo: string, recuperacion: boolean): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>(`${this.baseUrl}/mfa/verificar`, { desafio, codigo, recuperacion }).pipe(
       tap((respuesta) => {
         sessionStorage.setItem(AuthService.CLAVE_TOKEN, respuesta.token);
         this.usuarioActual.set(conFuncion(respuesta.usuario));
       }),
-      map((respuesta) => conFuncion(respuesta.usuario)),
     );
   }
 

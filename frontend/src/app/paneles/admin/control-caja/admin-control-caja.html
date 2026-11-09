@@ -32,26 +32,126 @@
 <p class="ad-caption">Aquí ves el historial de los cajeros y si el efectivo cuadró. Cobrar y cerrar se hace en el panel de Caja.</p>
 
 @if (detalle(); as c) {
-  <app-dialogo ancho="ancho" [titulo]="'Caja #' + c.id + ' · ' + c.cajero" [descripcion]="nombres[c.unidad] + ' · ' + fecha(c.fecha) + ' · ' + estado(c)" (cerrar)="detalle.set(null)">
-    <dl class="ad-detail">
-      <div><dt>Fondo de apertura</dt><dd>{{ soles(c.fondo) }}</dd></div>
-      <div><dt>Ventas en efectivo</dt><dd>{{ soles(c.metodos[0].valor) }}</dd></div>
-      <div><dt>Entradas de efectivo</dt><dd>+ {{ soles(c.ingresos) }}</dd></div>
-      <div><dt>Salidas de efectivo</dt><dd>− {{ soles(c.egresos) }}</dd></div>
-    </dl>
-    <div class="ad-summary"><span>Efectivo esperado</span><strong>{{ soles(c.esperado) }}</strong></div>
-    <div class="ad-summary"><span>Efectivo contado</span><strong>{{ c.contado == null ? 'Por cerrar' : soles(c.contado) }}</strong></div>
-    <div class="ad-summary"><span>Diferencia</span><strong [class.ad-negative]="c.diferencia != null && c.diferencia < 0">{{ c.diferencia == null ? '—' : soles(c.diferencia) }}</strong></div>
-    <p class="ad-caption">Esperado = fondo + ventas en efectivo + entradas − salidas.</p>
-    <h3 class="h6 mt-4">Movimientos de esta sesión</h3>
-    <div class="ad-scroll"><table class="ad-table"><thead><tr><th>Hora / tipo</th><th>Motivo / responsable</th><th class="num">Importe</th></tr></thead><tbody>
-      @for (m of c.movimientos; track $index) { <tr><td>{{ m.hora }}<small>{{ m.tipo }}</small></td><td>{{ m.motivo }}<small>{{ m.responsable }}</small></td><td class="num" [class.ad-negative]="m.tipo === 'Egreso'">{{ m.tipo === 'Ingreso' ? '+' : '−' }} {{ soles(m.importe) }}</td></tr> }
-    </tbody></table></div>
-    @if (c.cerradaPor) { <p class="ad-caption">Cerrada por: {{ c.cerradaPor }}</p> }
-    @if (c.observacion) { <p class="ad-caption">Observación: {{ c.observacion }}</p> }
-    <h3 class="h6 mt-4">Cobros por método</h3>
-    @for (m of c.metodos; track m.etiqueta) { <div class="d-flex justify-content-between small text-secondary py-1"><span>{{ m.etiqueta }}</span><strong>{{ soles(m.valor) }}</strong></div> }
-    <div class="ad-summary"><span>Total recaudado</span><strong>{{ soles(c.cobrado) }}</strong></div>
-    <div class="lr-formulario__pie"><button type="button" class="btn btn-outline-secondary" (click)="detalle.set(null)">Cerrar detalle</button></div>
+  <app-dialogo
+    eyebrow="Control de caja"
+    [titulo]="'Caja #' + c.id"
+    (cerrar)="detalle.set(null)"
+  >
+    <div class="lr-alta-ficha lr-receta-modal lr-caja-detalle">
+      <section class="lr-caja-turno">
+        <div>
+          <app-icono nombre="reloj" [tamano]="16" />
+          <div>
+            <span>Apertura</span>
+            <strong>{{ c.apertura }}</strong>
+          </div>
+        </div>
+        <div>
+          <app-icono nombre="historial" [tamano]="16" />
+          <div>
+            <span>Cierre</span>
+            <strong>{{ c.cierre ?? 'En curso' }}</strong>
+          </div>
+        </div>
+        <div>
+          <app-icono nombre="usuario" [tamano]="16" />
+          <div>
+            <span>Cerrada por</span>
+            <strong>{{ c.cerradaPor || '—' }}</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="lr-caja-flujo">
+        <div class="lr-caja-metricas">
+          <article>
+            <span>Fondo de apertura</span>
+            <strong>{{ soles(c.fondo) }}</strong>
+          </article>
+          <article>
+            <span>Ventas en efectivo</span>
+            <strong>{{ soles(c.metodos[0]?.valor ?? 0) }}</strong>
+          </article>
+          <article>
+            <span>Entradas</span>
+            <strong class="lr-caja-mas">+ {{ soles(c.ingresos) }}</strong>
+          </article>
+          <article>
+            <span>Salidas</span>
+            <strong>− {{ soles(c.egresos) }}</strong>
+          </article>
+        </div>
+      </section>
+
+      <section class="lr-receta-datos">
+        <header class="lr-caja-tope">
+          <h3>Resultado</h3>
+          <span
+            class="lr-estado"
+            [class.lr-estado--abierta]="c.cierre == null"
+            [class.lr-estado--alerta]="c.diferencia != null && c.diferencia < 0"
+            [class.lr-estado--parcial]="c.diferencia != null && c.diferencia > 0"
+          >{{ estado(c) }}</span>
+        </header>
+        <p class="lr-compra-total"><span>Esperado</span><strong>{{ soles(c.esperado) }}</strong></p>
+        <p class="lr-compra-total"><span>Contado</span><strong>{{ c.contado == null ? 'Por cerrar' : soles(c.contado) }}</strong></p>
+        <p class="lr-compra-total">
+          <span>Diferencia</span>
+          <strong
+            [class.lr-caja-dif--falta]="c.diferencia != null && c.diferencia < 0"
+            [class.lr-caja-dif--sobra]="c.diferencia != null && c.diferencia > 0"
+            [class.lr-caja-dif--ok]="c.diferencia === 0"
+          >{{ c.diferencia == null ? '—' : soles(c.diferencia) }}</strong>
+        </p>
+      </section>
+      @if (c.observacion || (c.diferencia != null && c.diferencia !== 0)) {
+        <section class="lr-receta-datos">
+          <h3>Observación</h3>
+          <p class="lr-caja-mensaje">
+            @if (c.diferencia != null && c.diferencia < 0) {
+              <strong>Faltó efectivo{{ c.observacion ? ':' : '' }}</strong>
+            } @else if (c.diferencia != null && c.diferencia > 0) {
+              <strong>Sobró efectivo{{ c.observacion ? ':' : '' }}</strong>
+            } @else if (c.diferencia === 0) {
+              <strong>El efectivo cuadró{{ c.observacion ? ':' : '' }}</strong>
+            }
+            @if (c.observacion) {
+              <em>{{ c.observacion }}</em>
+            }
+          </p>
+        </section>
+      }
+
+      <div class="lr-caja-columnas">
+        <section class="lr-receta-datos">
+          <h3>Cobros</h3>
+          @for (m of c.metodos; track m.etiqueta) {
+            <p class="lr-compra-total">
+              <span><i [style.background]="m.color"></i>{{ m.etiqueta }}</span>
+              <strong>{{ soles(m.valor) }}</strong>
+            </p>
+          }
+          <p class="lr-compra-total"><span>Total recaudado</span><strong>{{ soles(c.cobrado) }}</strong></p>
+        </section>
+        <section class="lr-receta-datos">
+          <h3>Movimientos</h3>
+          @for (m of c.movimientos; track $index) {
+            <article class="lr-compra-linea">
+              <header>
+                <strong>{{ m.hora }} · {{ m.tipo }}</strong>
+                <span [class.ad-negative]="m.tipo === 'Egreso'">{{ m.tipo === 'Ingreso' ? '+' : '−' }} {{ soles(m.importe) }}</span>
+              </header>
+              <p>{{ m.motivo }} · {{ m.responsable }}</p>
+            </article>
+          } @empty {
+            <p>Sin movimientos.</p>
+          }
+        </section>
+      </div>
+
+      <div class="lr-formulario__pie">
+        <button type="button" class="btn btn-outline-secondary" (click)="detalle.set(null)">Cerrar</button>
+      </div>
+    </div>
   </app-dialogo>
 }

@@ -10,6 +10,10 @@ import org.springframework.data.repository.query.Param;
 
 public interface UsuarioRepository extends JpaRepository<Usuario, Integer> {
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from Usuario u where u.id=:id")
+    Optional<Usuario> findParaMfa(@Param("id") Integer id);
+
 	Optional<Usuario> findByUsername(String username);
 
 	boolean existsByUsername(String username);

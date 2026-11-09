@@ -1,5 +1,7 @@
 # Ampliación futura: web, clientes y pedidos
 
+**DESCARTADA POR AHORA.** Por decisión actual del usuario, web pública, clientes, Google Sign-In, pedidos web y delivery están fuera del alcance. Este archivo se conserva solo como antecedente histórico, no como requisito ni funcionalidad actual. El requisito vigente del profesor es 2FA/MFA TOTP para usuarios internos; véase [autenticación 2FA](../manuales/autenticacion-2fa.md). Las imágenes de Producto sí se implementaron por una solicitud independiente.
+
 **Propuesta técnica de ampliación web, no implementada.** Auditoría de La Ramadita, 9 de noviembre de 2026. Actualización posterior aprobada: las imágenes de Producto se implementaron por separado con V19; véase el [manual de imágenes](../manuales/imagenes-productos.md). Web/clientes/pagos web siguen siendo propuesta.
 
 ## Base real revisada

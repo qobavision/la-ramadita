@@ -1,5 +1,9 @@
 \# Requisitos del Sistema - La Ramadita
 
+Decisión actual M01: 2FA/MFA TOTP obligatorio para usuarios internos de los cinco roles. La propuesta de web pública, clientes, Google Sign-In, pedidos web y delivery queda descartada por ahora. No confundir Google Authenticator con iniciar sesión mediante una cuenta Google.
+
+RF-M01-2FA: contraseña correcta devuelve solo desafío temporal; configuración inicial por QR y confirmación TOTP; accesos posteriores por contraseña + TOTP; JWT/asistencia/último acceso únicamente tras ambos factores. Generar diez códigos de recuperación de un uso al activar, guardar solo hash y permitir restablecimiento por Administrador con estado Activo/Pendiente y revocación de sesiones/desafíos/códigos. Cifrar el secreto TOTP con clave externa independiente, limitar intentos y no registrar códigos/QR en logs. Los empleados sin usuario no requieren MFA. Contratos, límites y operación en docs/manuales/autenticacion-2fa.md.
+
 
 
 \## 1. Objetivo

@@ -40,12 +40,11 @@ class JwtAuthenticationFilterTest {
 
 	private static Jwt jwtPara(String username) {
 		return new Jwt("token", Instant.now(), Instant.now().plusSeconds(60), Map.of("alg", "HS256"),
-				Map.of("sub", username, "iss", "la-ramadita"));
+				Map.of("sub", username, "iss", "la-ramadita","mfa",true,"mfaVersion",0));
 	}
 
 	private static UserDetails detalles(String username, String rolAuthority, boolean activo) {
-		return User.withUsername(username).password("hash").authorities(new SimpleGrantedAuthority(rolAuthority))
-				.disabled(!activo).build();
+        return new UsuarioDetailsService.CuentaDetalles(username,"hash",rolAuthority,activo,true,0);
 	}
 
 	private static MockHttpServletRequest peticionCon(String authorization) {
@@ -66,6 +65,15 @@ class JwtAuthenticationFilterTest {
 		assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
 		assertThat(res.getStatus()).isEqualTo(200);
 	}
+
+    @Test void jwtAnteriorSinMfaNoEsUnaSesionValida()throws Exception {
+        var viejo=new Jwt("token",Instant.now(),Instant.now().plusSeconds(60),Map.of("alg","HS256"),Map.of("sub","admin"));
+        when(decoder.decode("abc")).thenReturn(viejo);
+        when(usuarios.loadUserByUsername("admin")).thenReturn(detalles("admin","ROLE_ADMINISTRADOR",true));
+        var res=new MockHttpServletResponse();filtro.doFilter(peticionCon("Bearer abc"),res,chain);
+        assertThat(res.getStatus()).isEqualTo(401);
+        verify(chain,never()).doFilter(any(),any());
+    }
 
 	@Test
 	void conTokenValidoYUsuarioActivoAutenticaConElRolActual() throws Exception {

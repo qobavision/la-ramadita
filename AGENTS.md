@@ -592,6 +592,10 @@ Actualmente existen:
 
 `V19__producto_imagen.sql`
 
+`V20__usuarios_mfa_totp.sql`
+
+El acceso interno requiere contraseña y TOTP (M01), también para ADMINISTRADOR. POST /auth/login devuelve únicamente un desafío opaco de cinco minutos (configuración o verificación), nunca JWT. Solo POST /auth/mfa/verificar entrega JWT después del segundo factor y registra último acceso/asistencia. El secreto TOTP se cifra con AES-256-GCM y MFA_ENCRYPTION_KEY, separada de JWT_SECRET; los códigos de recuperación se guardan como hash y se consumen una sola vez. El Administrador ve solo Activo/Pendiente y puede restablecer 2FA, invalidando sesiones, desafíos y recuperación anteriores. No exponer secretos ni códigos en listados/logs. Web pública, clientes, Google Sign-In y delivery quedan descartados por ahora; Google Authenticator es una aplicación TOTP, no autenticación con una cuenta Google. Véase docs/manuales/autenticacion-2fa.md.
+
 Las imágenes pertenecen a Producto (`imagen_clave`), no a receta_detalle. Se cargan desde Inventario (Recetas/Combos) o Carta; solo Supervisor/Administrador pueden modificarlas. Se admiten WebP/JPG/JPEG/PNG de hasta 1 MiB y 1600 px por lado, normalizadas a JPEG de hasta 800 px sin recortar. El adaptador local usa `CARTA_ARCHIVOS_DIR/productos`; no versionar imágenes de usuarios. La API expone una URL estable de catálogo para Mesero y conserva placeholder si falta. No añadir imágenes a Cocina ni Caja. Véase `docs/manuales/imagenes-productos.md`.
 
 

@@ -22,6 +22,15 @@ public class ApiExceptionHandler {
 
 	private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
+    @ExceptionHandler(com.laramadita.backend.seguridad.mfa.MfaInvalidoException.class)
+    ProblemDetail segundoFactor(com.laramadita.backend.seguridad.mfa.MfaInvalidoException e) {
+        return problema(HttpStatus.UNAUTHORIZED, "Segundo factor no verificado", e.getMessage());
+    }
+    @ExceptionHandler(com.laramadita.backend.seguridad.mfa.LimiteAccesoException.class)
+    ProblemDetail demasiadosIntentos(com.laramadita.backend.seguridad.mfa.LimiteAccesoException e) {
+        return problema(HttpStatus.TOO_MANY_REQUESTS, "Demasiados intentos", e.getMessage());
+    }
+
     @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
     ProblemDetail archivoGrande(org.springframework.web.multipart.MaxUploadSizeExceededException e) {
         return problema(HttpStatus.PAYLOAD_TOO_LARGE, "Imagen demasiado grande", "La imagen debe pesar como máximo 1 MB.");

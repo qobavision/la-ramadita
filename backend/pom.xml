@@ -30,6 +30,12 @@
 		<java.version>21</java.version>
 	</properties>
 	<dependencies>
+        <!-- QR de enrolamiento TOTP generado localmente, sin servicios externos. -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>3.5.4</version>
+        </dependency>
         <!-- Lector WebP en Java. Las imágenes se normalizan antes de almacenarse. -->
         <dependency>
             <groupId>com.twelvemonkeys.imageio</groupId>

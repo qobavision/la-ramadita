@@ -22,6 +22,17 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class UsuarioDetailsService implements UserDetailsService {
 
+    public static final class CuentaDetalles extends User {
+        private final boolean mfaActivo;
+        private final int mfaVersion;
+        public CuentaDetalles(String username,String hash,String authority,boolean habilitado,boolean mfaActivo,int mfaVersion) {
+            super(username,hash,habilitado,true,true,true,List.of(new SimpleGrantedAuthority(authority)));
+            this.mfaActivo=mfaActivo;this.mfaVersion=mfaVersion;
+        }
+        public boolean mfaActivo() { return mfaActivo; }
+        public int mfaVersion() { return mfaVersion; }
+    }
+
 	private final UsuarioRepository usuarios;
 
 	public UsuarioDetailsService(UsuarioRepository usuarios) {
@@ -33,10 +44,7 @@ public class UsuarioDetailsService implements UserDetailsService {
 	public UserDetails loadUserByUsername(String username) {
 		Usuario u = usuarios.findByUsername(Usuario.normalizarUsername(username))
 				.orElseThrow(() -> new UsernameNotFoundException("Credenciales inválidas"));
-		return User.withUsername(u.getUsername())
-				.password(u.getPasswordHash())
-				.authorities(List.of(new SimpleGrantedAuthority(u.getRol().getNombre().authority())))
-				.disabled(!u.puedeIniciarSesion())
-				.build();
+        return new CuentaDetalles(u.getUsername(),u.getPasswordHash(),u.getRol().getNombre().authority(),
+            u.puedeIniciarSesion(),u.isMfaActivo(),u.getMfaVersion());
 	}
 }

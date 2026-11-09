@@ -43,13 +43,17 @@ class JwtServiceTest {
 		JwtProperties props = new JwtProperties(secreto, 30);
 		JwtService service = new JwtService(new NimbusJwtEncoder(new ImmutableSecret<>(clave(secreto))), props);
 
-		JwtService.Token token = service.emitir(usuario(7, "cocina1", RolNombre.COCINA, true));
+        var cuenta=usuario(7,"cocina1",RolNombre.COCINA,true);cuenta.activarMfa(0);
+		JwtService.Token token = service.emitir(cuenta);
 
 		NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(clave(secreto)).macAlgorithm(MacAlgorithm.HS256)
 				.build();
 		Jwt jwt = decoder.decode(token.valor());
 
 		assertThat(jwt.getSubject()).isEqualTo("cocina1");
+        assertThat(jwt.getClaimAsBoolean("mfa")).isTrue();
+        Number version=jwt.getClaim("mfaVersion");
+        assertThat(version.intValue()).isEqualTo(1);
 		// El emisor no es una URL, por eso se lee como texto y no con getIssuer().
 		assertThat(jwt.getClaimAsString(JwtClaimNames.ISS)).isEqualTo(JwtService.EMISOR);
 		assertThat(jwt.getClaimAsString(JwtService.CLAIM_ROL)).isEqualTo("COCINA");
@@ -65,7 +69,8 @@ class JwtServiceTest {
 		String secretoB = claveAleatoria();
 		JwtService service = new JwtService(new NimbusJwtEncoder(new ImmutableSecret<>(clave(secretoA))),
 				new JwtProperties(secretoA, 30));
-		String token = service.emitir(usuario(1, "admin", RolNombre.ADMINISTRADOR, true)).valor();
+        var cuenta=usuario(1,"admin",RolNombre.ADMINISTRADOR,true);cuenta.activarMfa(0);
+		String token = service.emitir(cuenta).valor();
 
 		NimbusJwtDecoder decoderB = NimbusJwtDecoder.withSecretKey(clave(secretoB)).macAlgorithm(MacAlgorithm.HS256)
 				.build();
@@ -84,4 +89,10 @@ class JwtServiceTest {
 		assertThatThrownBy(() -> new JwtProperties(claveAleatoria(), 0))
 				.isInstanceOf(IllegalStateException.class);
 	}
+
+    @Test void noEmiteJwtParaUnaCuentaPendienteDeSegundoFactor() {
+        String secreto=claveAleatoria();
+        var service=new JwtService(new NimbusJwtEncoder(new ImmutableSecret<>(clave(secreto))),new JwtProperties(secreto,30));
+        assertThatThrownBy(()->service.emitir(usuario(7,"pendiente",RolNombre.MESERO,true))).isInstanceOf(IllegalStateException.class);
+    }
 }

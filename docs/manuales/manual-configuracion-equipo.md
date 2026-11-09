@@ -270,6 +270,7 @@ Nombres reales leídos desde `application.properties`:
 | `DB_USERNAME` | Sí | Usuario de la base. |
 | `DB_PASSWORD` | Sí | Contraseña de la base. |
 | `JWT_SECRET` | Sí | Firma de los tokens. Mínimo 32 caracteres. Si falta, el backend no arranca. |
+| `MFA_ENCRYPTION_KEY` | Sí | Clave AES-256 en Base64 (32 bytes), distinta de JWT_SECRET. Protege secretos TOTP. setup-dev.ps1 la genera sin mostrarla; conservar respaldo seguro junto con la instalación, fuera de Git. |
 | `JWT_EXPIRATION_MINUTES` | No | Duración del token. Si no se define, se usan 480 minutos. |
 | `APP_ADMIN_USERNAME` | Solo la primera vez | Usuario del ADMINISTRADOR inicial. |
 | `APP_ADMIN_PASSWORD` | Solo la primera vez | Contraseña del ADMINISTRADOR inicial (mínimo 8 caracteres). |

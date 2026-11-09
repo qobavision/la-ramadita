@@ -17,6 +17,10 @@ export class UsuariosAdminService {
     return this.http.get<UsuarioAdmin>(`${this.base}/${id}`);
   }
 
+  restablecerMfa(id: number): Observable<UsuarioAdmin> {
+    return this.http.patch<UsuarioAdmin>(`${this.base}/${id}/mfa/restablecer`, {});
+  }
+
   crear(datos: UsuarioAltaRequest): Observable<UsuarioAdmin> {
     return this.http.post<UsuarioAdmin>(this.base, datos);
   }

@@ -57,6 +57,7 @@
           <span class="lr-estado {{ claseEstado(acceso) }}">{{ etiquetaEstado(acceso) }}</span>
         </td>
         <td>{{ ultimoAccesoDe(acceso.fechaUltimoAcceso) }}</td>
+        <td><span class="lr-estado" [class.lr-estado--activo]="acceso.mfaActivo" [class.lr-estado--parcial]="!acceso.mfaActivo">{{ acceso.mfaActivo ? 'Activo' : 'Pendiente' }}</span></td>
         <td class="num lr-tabla__acciones">
           @if (!acceso.archivado) {
             <div class="lr-acciones">
@@ -69,6 +70,7 @@
               <button type="button" class="lr-accion" title="Restablecer contraseña" (click)="abrirClave(acceso)">
                 <app-icono nombre="clave" [tamano]="16" />
               </button>
+              <button type="button" class="lr-accion" title="Restablecer 2FA" (click)="abrirMfa(acceso)"><app-icono nombre="escudo" [tamano]="16" /></button>
             </div>
           }
         </td>
@@ -88,6 +90,7 @@
           <span class="lr-estado {{ claseEstado(acceso) }}">{{ etiquetaEstado(acceso) }}</span>
         </header>
         <dl>
+          <dt>2FA</dt><dd>{{ acceso.mfaActivo ? 'Activo' : 'Pendiente' }}</dd>
           <dt>Último acceso</dt>
           <dd>{{ ultimoAccesoDe(acceso.fechaUltimoAcceso) }}</dd>
         </dl>
@@ -102,6 +105,7 @@
             <button type="button" class="lr-accion" title="Restablecer contraseña" (click)="abrirClave(acceso)">
               <app-icono nombre="clave" [tamano]="16" />
             </button>
+              <button type="button" class="lr-accion" title="Restablecer 2FA" (click)="abrirMfa(acceso)"><app-icono nombre="escudo" [tamano]="16" /></button>
           </div>
         }
       </article>
@@ -176,6 +180,19 @@
         <button type="button" class="btn btn-outline-secondary" (click)="cerrarDialogo()">Cancelar</button>
         <button type="button" class="btn btn-primary" (click)="confirmarEliminar()">Eliminar</button>
       </div>
+    </div>
+  </app-dialogo>
+}
+
+
+@if (dialogo() === 'mfa' && seleccionado(); as acceso) {
+  <app-dialogo eyebrow="Seguridad" titulo="Restablecer 2FA" (cerrar)="cerrarDialogo()">
+    <p>Se quitará el autenticador de <strong>{{ acceso.username }}</strong> y se invalidarán sus sesiones y códigos de recuperación.</p>
+    <p class="small text-secondary">En su próximo acceso con contraseña deberá configurar un nuevo QR. El Administrador no verá sus secretos ni códigos.</p>
+    @if (errorFormulario()) { <p class="alert alert-danger small" role="alert">{{ errorFormulario() }}</p> }
+    <div class="lr-formulario__pie">
+      <button type="button" class="btn btn-outline-secondary" [disabled]="restableciendoMfa()" (click)="cerrarDialogo()">Cancelar</button>
+      <button type="button" class="btn btn-primary" [disabled]="restableciendoMfa()" (click)="confirmarRestablecerMfa()">{{ restableciendoMfa() ? 'Restableciendo…' : 'Restablecer 2FA' }}</button>
     </div>
   </app-dialogo>
 }

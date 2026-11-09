@@ -100,6 +100,15 @@ if (Confirmar-Definida 'JWT_SECRET') {
 	Write-Host 'JWT_SECRET configurada correctamente.'
 }
 
+# Clave de cifrado TOTP independiente del JWT. Nunca se imprime ni se escribe en el repositorio.
+if (-not (Confirmar-Definida 'MFA_ENCRYPTION_KEY')) {
+    $bytesMfa = New-Object byte[] 32
+    $rngMfa = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $rngMfa.GetBytes($bytesMfa) } finally { $rngMfa.Dispose() }
+    Guardar-Usuario 'MFA_ENCRYPTION_KEY' ([Convert]::ToBase64String($bytesMfa))
+    Write-Host 'MFA_ENCRYPTION_KEY configurada. Conserva una copia segura fuera del repositorio.'
+}
+
 if (-not (Confirmar-Definida 'DB_URL')) {
 	$url = Pedir-Texto 'DB_URL (cadena JDBC de SQL Server)' $UrlJdbcPredeterminada
 	if ([string]::IsNullOrWhiteSpace($url)) {

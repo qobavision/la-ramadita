@@ -1,5 +1,7 @@
 \# Reglas de Negocio - La Ramadita
 
+Regla vigente de acceso M01: todos los usuarios internos, incluido ADMINISTRADOR, completan contraseña + TOTP. Validar solo contraseña no emite JWT ni registra asistencia/último acceso. El primer ingreso configura el autenticador y confirma un código antes de activarlo. Los siguientes requieren TOTP o un código de recuperación de un uso. El Administrador ve únicamente Activo/Pendiente y puede restablecer 2FA con confirmación, invalidando sesiones y recuperación previas; no conoce los secretos ni códigos del trabajador. Se conservan usuarios activos/inactivos, roles y funciones temporales. Véase docs/manuales/autenticacion-2fa.md.
+
 
 
 \## 1. Objetivo

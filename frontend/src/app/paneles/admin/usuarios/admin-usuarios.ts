@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { Rol, ROL_ETIQUETA } from '../../../auth/auth.models';
+import { AuthService } from '../../../auth/auth.service';
 import { mensajeDeError } from '../../../core/errores/api-error';
 import {
   Empleado,
@@ -25,7 +26,7 @@ import { OpcionSegmento, Segmento } from '../../../shared/ui/segmento/segmento';
 import { ColumnaTabla, TablaListado } from '../../../shared/ui/tabla-listado/tabla-listado';
 import { AltaAccesoFormulario, UsuarioFormulario } from './usuario-formulario';
 
-type DialogoUsuario = 'crear' | 'editar' | 'clave' | 'eliminar' | null;
+type DialogoUsuario = 'crear' | 'editar' | 'clave' | 'eliminar' | 'mfa' | null;
 
 @Component({
   selector: 'app-admin-usuarios',
@@ -34,6 +35,23 @@ type DialogoUsuario = 'crear' | 'editar' | 'clave' | 'eliminar' | null;
   templateUrl: './admin-usuarios.html',
 })
 export class AdminUsuarios {
+  private readonly auth = inject(AuthService);
+  protected readonly restableciendoMfa = signal(false);
+  protected abrirMfa(acceso: UsuarioAdmin): void {
+    this.seleccionado.set(acceso); this.errorFormulario.set(null); this.dialogo.set('mfa');
+  }
+  protected confirmarRestablecerMfa(): void {
+    const acceso = this.seleccionado(); if (!acceso || this.restableciendoMfa()) return;
+    this.restableciendoMfa.set(true); this.errorFormulario.set(null);
+    this.usuariosApi.restablecerMfa(acceso.id).subscribe({
+      next: () => {
+        this.restableciendoMfa.set(false); this.cerrarDialogo();
+        if (this.auth.usuario()?.id === acceso.id) this.auth.logout('expirada');
+        else { this.mostrarAviso('2FA restablecido. El trabajador configurará un nuevo autenticador al ingresar.'); this.recargar(); }
+      },
+      error: error => { this.restableciendoMfa.set(false); this.errorFormulario.set(mensajeDeError(error, 'No se pudo restablecer 2FA.')); },
+    });
+  }
   private readonly usuariosApi = inject(UsuariosAdminService);
   private readonly empleadosApi = inject(EmpleadosService);
   private readonly route = inject(ActivatedRoute);
@@ -69,6 +87,7 @@ export class AdminUsuarios {
     { titulo: 'Rol permanente' },
     { titulo: 'Estado' },
     { titulo: 'Último acceso' },
+    { titulo: '2FA' },
     { titulo: 'Acciones', numerica: true },
   ];
 
@@ -186,6 +205,7 @@ export class AdminUsuarios {
   }
 
   protected cerrarDialogo(): void {
+    if (this.restableciendoMfa()) return;
     this.dialogo.set(null);
     this.seleccionado.set(null);
     this.empleadoFijoId.set(null);

@@ -27,6 +27,7 @@ public class JwtService {
 	}
 
 	public Token emitir(Usuario usuario) {
+        if(!usuario.isMfaActivo())throw new IllegalStateException("No se puede emitir JWT sin segundo factor activo.");
 		Instant ahora = Instant.now();
 		Instant expira = ahora.plus(Duration.ofMinutes(props.expirationMinutes()));
 		JwtClaimsSet claims = JwtClaimsSet.builder()
@@ -35,6 +36,8 @@ public class JwtService {
 				.expiresAt(expira)
 				.subject(usuario.getUsername())
 				.claim(CLAIM_ROL, usuario.getRol().getNombre().name())
+                .claim("mfa",true)
+                .claim("mfaVersion",usuario.getMfaVersion())
 				.build();
 		JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
 		String valor = encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();

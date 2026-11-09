@@ -16,6 +16,7 @@ export const ROL_ETIQUETA: Record<Rol, string> = {
 };
 
 export interface Usuario {
+  mfaActivo?: boolean;
   id: number;
   username: string;
   nombre: string;
@@ -38,8 +39,17 @@ export interface LoginRequest {
 }
 
 export interface LoginResponse {
+  codigosRecuperacion?: string[];
   token: string;
   tipo: string;
   expiraEn: string;
   usuario: Usuario;
+}
+
+export interface PasoMfa {
+  estado: 'CONFIGURAR_2FA' | 'VERIFICAR_2FA';
+  desafio: string;
+  expiraEn: string;
+  qr: string | null;
+  claveManual: string | null;
 }
