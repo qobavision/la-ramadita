@@ -251,6 +251,8 @@ El usuario autorizado debe poder modificar la disponibilidad de productos sin mo
 
 Los combos se arman en Inventario y se ofrecen en carta con un nombre pensado para el mesero, sin prefijo `Combo`.
 
+La foto opcional pertenece al producto vendible, no a los insumos de su receta. Supervisor/Administrador la cargan, reemplazan o quitan en Recetas, Combos o la edición de Carta. Se comparte entre las cartas que usan ese producto y se muestra en Mesero, con placeholder si falta o no carga. No se incorpora a Cocina ni Caja. Se aceptan WebP, JPG/JPEG y PNG hasta 1 MiB y 1600 × 1600 px; se recomienda 800 × 800 px, relación 1:1. El backend valida y normaliza a JPEG de hasta 800 px por lado, sin recortar y sin metadatos; SQL guarda solo una clave. Véase `docs/manuales/imagenes-productos.md`.
+
 
 
 Un producto no debe repetirse en la misma sección de una carta. Si en consulta hay duplicado de producto y sección, prevalece el último.
@@ -623,6 +625,8 @@ Esto aplica cuando corresponda a:
 
 \- indicadores.
 
+La consulta del administrador (Dashboard, Reportes / BI y Control de caja) usa los cobros y las cajas guardados en SQL. No inventa cifras si el periodo está vacío y no calcula ganancia, merma ni clientes recurrentes. La hora pico mira mesas ocupadas, no dinero ni personas. El texto visible es «Horario con más afluencia». Análisis inteligente es una lectura de esos mismos cobros, no un modelo externo.
+
 
 
 \---
@@ -903,7 +907,7 @@ SUPERVISOR no crea usuarios ni modifica roles permanentes.
 
 
 
-ADMINISTRADOR tiene control general del sistema y puede acceder a los paneles operativos con su misma identidad, sin cambiar de usuario ni de rol.
+ADMINISTRADOR tiene control general del sistema y puede acceder a los paneles operativos con su misma identidad, sin cambiar de usuario ni de rol. En esos paneles, «Volver a Administrador» queda junto a su nombre y regresa a Accesos operativos, no al Dashboard.
 
 
 

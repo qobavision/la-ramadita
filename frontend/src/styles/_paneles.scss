@@ -763,6 +763,15 @@ app-dialogo.lr-dialogo--editar .eyebrow {
   text-transform: none;
 }
 
+app-dialogo.lr-dialogo--editar .lr-receta-ingredientes,
+app-dialogo.lr-dialogo--editar .lr-receta-datos {
+  background: #f8fafc;
+}
+
+app-dialogo.lr-dialogo--editar .lr-receta-bloque__ayuda {
+  background: #fff;
+}
+
 app-dialogo.lr-dialogo--combo .lr-dialogo {
   z-index: 50;
 }
@@ -959,6 +968,180 @@ app-dialogo.lr-dialogo--combo .lr-dialogo {
   gap: 16px;
 }
 
+.lr-dialogo__panel:has(.lr-receta-ficha) {
+  width: min(880px, 100%);
+}
+
+.lr-dialogo__panel:has(.lr-alta-ficha) {
+  color: #0f172a;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+
+  h2 {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+  }
+
+  .lr-dialogo__cabecera p {
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: #64748b;
+  }
+
+  .form-label,
+  .form-control,
+  .form-select,
+  .btn {
+    font-family: inherit;
+  }
+
+  .form-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0;
+    color: #334155;
+  }
+
+  .lr-receta-datos p {
+    margin-bottom: 0;
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: #334155;
+  }
+
+  .form-control,
+  .form-select {
+    min-height: 36px;
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: #334155;
+  }
+
+  .form-control::placeholder {
+    color: #94a3b8;
+    font-weight: 400;
+  }
+
+  .lr-password button {
+    width: 36px;
+    height: 36px;
+  }
+
+  .btn {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+}
+
+.lr-receta-alta {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.85fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.lr-receta-datos,
+.lr-receta-ingredientes {
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.lr-receta-datos {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: #f8fafc;
+}
+
+.lr-receta-datos h3,
+.lr-receta-ingredientes h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-transform: none;
+  color: #334155;
+}
+
+.lr-receta-datos__tope {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  h3 {
+    margin: 0;
+  }
+
+  span {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+}
+
+.lr-receta-datos__par {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.lr-zona-cantidades {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  grid-column: 1 / -1;
+}
+
+.lr-receta-ingredientes {
+  background: #fff;
+
+  h3 {
+    margin-bottom: 8px;
+  }
+}
+
+.lr-receta-ingredientes .lr-receta-bloque__ayuda {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0;
+
+  app-icono {
+    flex-shrink: 0;
+    margin-top: 1px;
+    color: #2563eb;
+  }
+}
+
+.lr-receta-cols {
+  display: none;
+}
+
 .lr-receta-bloque {
   padding: 16px;
   border: 1px solid var(--lr-linea);
@@ -1006,6 +1189,74 @@ app-dialogo.lr-dialogo--combo .lr-dialogo {
   }
 }
 
+.lr-receta-linea__unidad .form-control:disabled {
+  background: #f1f5f9;
+  color: #334155;
+  font-weight: 700;
+  text-align: center;
+  opacity: 1;
+}
+
+.lr-receta-linea--combo {
+  grid-template-columns: minmax(0, 1.8fr) 120px 40px;
+}
+
+.lr-receta-linea--compra {
+  grid-template-columns: minmax(0, 1.5fr) 100px minmax(96px, 0.7fr) 110px 40px;
+}
+
+.lr-receta-linea--menu {
+  grid-template-columns: minmax(0, 1fr) 40px;
+}
+
+.lr-receta-linea--carta {
+  grid-template-columns: minmax(0, 1fr) 120px 40px;
+}
+
+.lr-menu-encabezado {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px 40px;
+  align-items: center;
+  gap: 10px 12px;
+  margin-bottom: 8px;
+
+  h3,
+  span {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    text-transform: none;
+    color: #334155;
+  }
+}
+
+.lr-dialogo__panel:has(.lr-alta-ficha) .lr-menu-precio {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+
+  .form-label {
+    margin: 0;
+    font-size: 14px;
+  }
+
+  .form-control {
+    width: 132px;
+    max-width: 132px;
+    min-height: 44px;
+    font-size: 22px;
+    font-weight: 800;
+    text-align: right;
+  }
+
+  .form-control::placeholder {
+    font-size: 22px;
+    font-weight: 700;
+  }
+}
+
 .lr-receta-linea__quitar {
   display: flex;
   align-items: center;
@@ -1018,6 +1269,48 @@ app-dialogo.lr-dialogo--combo .lr-dialogo {
   }
 }
 
+@media (min-width: 641px) {
+  .lr-receta-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) 120px minmax(120px, 0.9fr) 40px;
+    gap: 10px 12px;
+    margin-bottom: 8px;
+    padding: 0 2px;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+
+  .lr-receta-cols--combo {
+    grid-template-columns: minmax(0, 1.8fr) 120px 40px;
+  }
+
+  .lr-receta-cols--compra {
+    grid-template-columns: minmax(0, 1.5fr) 100px minmax(96px, 0.7fr) 110px 40px;
+  }
+
+  .lr-receta-cols--carta {
+    grid-template-columns: minmax(0, 1fr) 120px 40px;
+  }
+
+  .lr-receta-ingredientes .lr-receta-linea .form-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+}
+
+@media (max-width: 760px) {
+  .lr-receta-alta,
+  .lr-receta-datos__par,
+  .lr-zona-cantidades {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 640px) {
   .lr-receta-linea {
     grid-template-columns: 1fr 1fr 40px;
@@ -1026,6 +1319,115 @@ app-dialogo.lr-dialogo--combo .lr-dialogo {
   .lr-receta-linea__insumo {
     grid-column: 1 / -1;
   }
+
+  .lr-receta-linea--combo {
+    grid-template-columns: 1fr 40px;
+  }
+
+  .lr-receta-linea--compra {
+    grid-template-columns: 1fr 1fr 40px;
+  }
+
+  .lr-receta-linea--compra .lr-receta-linea__insumo,
+  .lr-receta-linea--compra .lr-receta-linea__importe {
+    grid-column: 1 / -1;
+  }
+
+  .lr-receta-linea--carta {
+    grid-template-columns: 1fr 40px;
+  }
+
+  .lr-receta-linea--carta .lr-receta-linea__insumo {
+    grid-column: 1 / -1;
+  }
+
+  .lr-menu-encabezado {
+    grid-template-columns: 1fr 40px;
+  }
+
+  .lr-menu-encabezado h3 {
+    grid-column: 1 / -1;
+  }
+}
+
+.lr-compra-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+
+  h3 {
+    margin: 0;
+  }
+}
+
+.lr-compra-linea {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    strong {
+      font-size: 14px;
+      font-weight: 800;
+    }
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 12px;
+    margin: 0;
+  }
+
+  dt {
+    font-size: 12px;
+    font-weight: 700;
+    color: #64748b;
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+  }
+}
+
+.lr-receta-datos > .lr-estado {
+  align-self: flex-start;
+}
+
+.lr-compra-total {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #64748b;
+
+  strong {
+    font-size: 16px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+}
+
+.lr-compra-completo {
+  display: flex;
+  align-items: flex-end;
+  min-height: 36px;
+  padding-bottom: 8px;
 }
 
 .lr-receta {

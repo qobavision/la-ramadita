@@ -22,6 +22,16 @@ public class ApiExceptionHandler {
 
 	private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    ProblemDetail archivoGrande(org.springframework.web.multipart.MaxUploadSizeExceededException e) {
+        return problema(HttpStatus.PAYLOAD_TOO_LARGE, "Imagen demasiado grande", "La imagen debe pesar como máximo 1 MB.");
+    }
+
+    @ExceptionHandler(org.springframework.web.multipart.support.MissingServletRequestPartException.class)
+    ProblemDetail archivoAusente(org.springframework.web.multipart.support.MissingServletRequestPartException e) {
+        return problema(HttpStatus.BAD_REQUEST, "Falta la imagen", "Selecciona un archivo en el campo imagen.");
+    }
+
 	@ExceptionHandler(RecursoNoEncontradoException.class)
 	ProblemDetail noEncontrado(RecursoNoEncontradoException e) {
 		return problema(HttpStatus.NOT_FOUND, "Recurso no encontrado", e.getMessage());

@@ -29,8 +29,8 @@ import { ConfiguracionPanel, ItemMenu } from './panel.config';
  * `data: { panel: ConfiguracionPanel, rolesPanel: Rol[] }`.
  *
  * Si el usuario no pertenece a los roles del panel (caso del ADMINISTRADOR
- * revisando un panel operativo), la cabecera muestra un enlace para volver
- * a su propio panel.
+ * revisando un panel operativo), la cabecera muestra, al lado de su nombre,
+ * un enlace para volver a su propio panel.
  */
 @Component({
   selector: 'app-panel-layout',
@@ -83,13 +83,17 @@ export class PanelLayout {
     }
   }
 
-  /** Ruta del panel permanente cuando está cubriendo otra función. */
+  /**
+   * Ruta del panel permanente cuando está cubriendo otra función.
+   * El administrador entra a los paneles operativos desde Accesos operativos,
+   * así que volver lo regresa a esa pestaña.
+   */
   protected readonly panelPropio = computed(() => {
     const u = this.usuario();
     if (!u || this.rolesPanel.includes(u.rol)) {
       return null;
     }
-    return rutaPanelDe(u.rol);
+    return u.rol === 'ADMINISTRADOR' ? '/admin/accesos' : rutaPanelDe(u.rol);
   });
 
   /** Panel de la función temporal si no está ya en él. */

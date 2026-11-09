@@ -60,11 +60,7 @@
         @for (plato of platos(); track plato.id) {
           <article class="ms-plato" [class.ms-plato--agotado]="plato.agotado">
             <div class="ms-plato__foto" aria-hidden="true">
-              @if (plato.imagen) {
-                <img [src]="plato.imagen" [alt]="plato.nombre" />
-              } @else {
-                <app-icono nombre="carta" [tamano]="28" />
-              }
+              <app-foto-producto [src]="plato.imagen" [nombre]="plato.nombre" />
             </div>
             <h3>{{ plato.nombre }}</h3>
             @if (plato.agotado) {

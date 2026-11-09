@@ -462,6 +462,8 @@ Una cuenta solo queda pagada cuando su saldo llega a cero.
 
 Caja (M09/M10) está conectada a Spring Boot y SQL Server. El flujo habitual cobra el saldo completo; la excepción por productos permite elegir unidades completas y deja el resto pendiente. Se pueden combinar medios dentro del mismo cobro. La precuenta no registra pago. Cada cobro emite una boleta simulada con copia del consumo; el pago final solo incluye lo restante. Al saldar se cierra la atención y se libera la mesa en la misma transacción. Los reintentos usan una clave de operación única para devolver la misma boleta sin cobrar otra vez. Cada cajero opera su propia sesión; movimientos y cierres conservan usuario, fecha/hora y motivo. El turno no finaliza con cajas abiertas. No hay integración SUNAT ni consulta real RENIEC; correcciones/anulaciones y devoluciones siguen pendientes.
 
+Dashboard, Reportes / BI y Control de caja del administrador consultan Spring Boot y SQL Server en solo lectura (`GET /api/v1/admin/analitica`). No usan datos de muestra. Reportes abre en Productos y sigue con Horarios de atención, Importes por día y Análisis inteligente. Ese análisis lee los mismos cobros del periodo; no llama a un servicio de inteligencia artificial ni calcula ganancia. La hora pico es la franja con más mesas ocupadas a la vez. En Ambos nombra cada negocio («Restaurante de 3 a 4 p. m.»); si se mira uno solo, muestra únicamente el horario, en grande. Debajo dice «Horario con más afluencia». Sin mesas muestra «—» y «Sin ocupación registrada». El gráfico de Control de caja se llama «Cierres de caja»: debía haber frente a lo contado. Si en un grupo hay faltantes y sobrantes, dice «Con diferencia» y no «Cuadró». «Ver análisis» del Dashboard abre Importes por día. Al salir de un panel operativo, Volver a Administrador regresa a Accesos operativos, junto al nombre, y no al Dashboard.
+
 
 
 Cuando cocina confirma Pedido listo de todos los envíos activos de esa mesa, el salón pasa a Por cobrar (`PENDIENTE_PAGO`) para caja. Un envío adicional vuelve a Esperando pedido hasta el siguiente Pedido listo. No hay botón de entrega del mesero.
@@ -587,6 +589,10 @@ Actualmente existen:
 `V17\\\_\\\_atencion\\\_zona\\\_despacho.sql`
 
 `V18__caja_cobros_y_boletas.sql`
+
+`V19__producto_imagen.sql`
+
+Las imágenes pertenecen a Producto (`imagen_clave`), no a receta_detalle. Se cargan desde Inventario (Recetas/Combos) o Carta; solo Supervisor/Administrador pueden modificarlas. Se admiten WebP/JPG/JPEG/PNG de hasta 1 MiB y 1600 px por lado, normalizadas a JPEG de hasta 800 px sin recortar. El adaptador local usa `CARTA_ARCHIVOS_DIR/productos`; no versionar imágenes de usuarios. La API expone una URL estable de catálogo para Mesero y conserva placeholder si falta. No añadir imágenes a Cocina ni Caja. Véase `docs/manuales/imagenes-productos.md`.
 
 
 

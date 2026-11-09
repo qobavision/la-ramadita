@@ -69,6 +69,9 @@ desktop.ini
 
 # Fotos de carta subidas en local. Se generan al guardar recetas.
 backend/datos/carta/**
+datos/carta/**
+# Fotos locales aportadas para pruebas/carga; no son assets del frontend.
+/imagenes/
 !backend/datos/carta/.gitkeep
 
 

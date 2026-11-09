@@ -513,6 +513,32 @@
   }
 }
 
+.lr-aviso {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin-bottom: 16px;
+  padding: 12px 15px;
+  border: 1px solid #a7f3d0;
+  border-radius: 12px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 12px;
+  font-weight: 400;
+
+  .lr-accion {
+    margin-left: auto;
+    background: transparent;
+    color: inherit;
+  }
+}
+
+.lr-aviso--alerta {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+}
+
 // ---------- Diálogo / formulario superpuesto ----------
 .lr-dialogo {
   position: fixed;

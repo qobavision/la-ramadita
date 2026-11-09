@@ -54,6 +54,7 @@ export class AdminUsuarios {
   protected readonly empleadoFijoId = signal<number | null>(null);
   protected readonly errorFormulario = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
+  protected readonly avisoError = signal(false);
 
   protected readonly estados: readonly OpcionSegmento<FiltroEstadoPersonal>[] = [
     { valor: 'todos', etiqueta: 'Todos' },
@@ -138,7 +139,7 @@ export class AdminUsuarios {
         this.usuarios.set(usuarios);
         this.datosListos.set(true);
       },
-      error: (error) => this.aviso.set(mensajeDeError(error, 'No se pudo cargar empleados y usuarios.')),
+      error: (error) => this.mostrarAviso(mensajeDeError(error, 'No se pudo cargar empleados y usuarios.'), true),
     });
   }
 
@@ -177,6 +178,15 @@ export class AdminUsuarios {
     this.dialogo.set('clave');
   }
 
+  protected cerrarAviso(): void {
+    this.aviso.set(null);
+  }
+
+  private mostrarAviso(texto: string, error = false): void {
+    this.avisoError.set(error);
+    this.aviso.set(texto);
+  }
+
   protected cerrarDialogo(): void {
     this.dialogo.set(null);
     this.seleccionado.set(null);
@@ -192,7 +202,7 @@ export class AdminUsuarios {
       }
       this.usuariosApi.restablecerPassword(actual.id, alta.password).subscribe({
         next: () => {
-          this.aviso.set('Contraseña actualizada.');
+          this.mostrarAviso('Contraseña actualizada.');
           this.cerrarDialogo();
         },
         error: (error) => this.errorFormulario.set(mensajeDeError(error, 'No se pudo restablecer la contraseña.')),
@@ -210,7 +220,7 @@ export class AdminUsuarios {
         })
         .subscribe({
           next: () => {
-            this.aviso.set('Usuario actualizado.');
+            this.mostrarAviso('Usuario actualizado.');
             this.cerrarDialogo();
             this.recargar();
           },
@@ -229,7 +239,7 @@ export class AdminUsuarios {
       })
       .subscribe({
         next: () => {
-          this.aviso.set('Usuario creado. Ya puede iniciar sesión con ese username.');
+          this.mostrarAviso('Usuario creado. Ya puede iniciar sesión con ese username.');
           this.cerrarDialogo();
           this.recargar();
         },
@@ -244,7 +254,7 @@ export class AdminUsuarios {
     }
     this.usuariosApi.archivar(acceso.id).subscribe({
       next: () => {
-        this.aviso.set('Usuario archivado. No podrá iniciar sesión y su historial se conserva.');
+        this.mostrarAviso('Usuario archivado. No podrá iniciar sesión y su historial se conserva.');
         this.cerrarDialogo();
         this.recargar();
       },

@@ -27,6 +27,17 @@
   .panel__superior {
     display: none;
   }
+
+  &.panel--visita {
+    .panel__superior {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .panel__contexto {
+      display: none;
+    }
+  }
 }
 
 .panel__lateral {

@@ -5,7 +5,6 @@ import {
   Empleado,
   EmpleadoRequest,
   FiltroEstadoPersonal,
-  claseEstadoDe,
   coincideFiltroEstado,
   compararInactivos,
   etiquetaEstadoDe,
@@ -41,6 +40,7 @@ export class AdminEmpleados {
   protected readonly seleccionado = signal<Empleado | null>(null);
   protected readonly errorFormulario = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
+  protected readonly avisoError = signal(false);
   protected readonly enviando = signal(false);
 
   protected readonly estados: readonly OpcionSegmento<FiltroEstadoPersonal>[] = [
@@ -90,17 +90,23 @@ export class AdminEmpleados {
 
   protected nombreDe = nombreCompletoDe;
   protected etiquetaEstado = etiquetaEstadoDe;
-  protected claseEstado = claseEstadoDe;
+
+  protected claseEstado(empleado: { activo: boolean; archivado: boolean }): string {
+    if (empleado.archivado) {
+      return 'lr-estado--archivado';
+    }
+    return empleado.activo ? 'lr-estado--activo' : 'lr-estado--alerta';
+  }
   protected fechaDe = formatearFechaHora;
 
   protected recargar(): void {
     this.api.listarCargos().subscribe({
       next: (cargos) => this.cargos.set(ordenarCargos(cargos)),
-      error: (error) => this.aviso.set(mensajeDeError(error)),
+      error: (error) => this.mostrarAviso(mensajeDeError(error), true),
     });
     this.api.listar().subscribe({
       next: (lista) => this.empleados.set(lista),
-      error: (error) => this.aviso.set(mensajeDeError(error, 'No se pudo cargar el listado de empleados.')),
+      error: (error) => this.mostrarAviso(mensajeDeError(error, 'No se pudo cargar el listado de empleados.'), true),
     });
   }
 
@@ -150,7 +156,7 @@ export class AdminEmpleados {
     peticion.subscribe({
       next: () => {
         this.enviando.set(false);
-        this.aviso.set(editando ? 'Empleado actualizado.' : 'Empleado registrado.');
+        this.mostrarAviso(editando ? 'Empleado actualizado.' : 'Empleado registrado.');
         this.cerrarDialogo();
         this.recargar();
       },
@@ -161,6 +167,15 @@ export class AdminEmpleados {
     });
   }
 
+  protected cerrarAviso(): void {
+    this.aviso.set(null);
+  }
+
+  private mostrarAviso(texto: string, error = false): void {
+    this.avisoError.set(error);
+    this.aviso.set(texto);
+  }
+
   protected confirmarEliminar(): void {
     const empleado = this.seleccionado();
     if (!empleado) {
@@ -168,7 +183,7 @@ export class AdminEmpleados {
     }
     this.api.archivar(empleado.id).subscribe({
       next: () => {
-        this.aviso.set('Empleado archivado. Su información e historial se conservan.');
+        this.mostrarAviso('Empleado archivado. Su información e historial se conservan.');
         this.cerrarDialogo();
         this.recargar();
       },

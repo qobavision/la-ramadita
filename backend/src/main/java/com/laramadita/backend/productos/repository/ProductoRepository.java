@@ -13,6 +13,12 @@ import org.springframework.data.repository.query.Param;
 
 public interface ProductoRepository extends JpaRepository<Producto, Integer> {
 
+    boolean existsByImagenClave(String clave);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Producto p where p.id = :id")
+    Optional<Producto> findParaCambiarImagen(@Param("id") Integer id);
+
 	Optional<Producto> findByNombreIgnoreCase(String nombre);
 
 	boolean existsByNombreIgnoreCaseAndIdNot(String nombre, Integer id);

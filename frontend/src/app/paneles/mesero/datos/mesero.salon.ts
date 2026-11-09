@@ -66,6 +66,11 @@ export class MeseroSalon {
 
   constructor() {
     this.cola.pipe(concatMap((operacion) => operacion())).subscribe();
+    this.tiempoReal.catalogoActualizado.pipe(
+      takeUntilDestroyed(),
+      switchMap(() => this.cargado && this.carta()
+        ? this.cartasApi.vigente(this.carta()!.unidad).pipe(catchError(() => of(null))) : of(null)),
+    ).subscribe(carta => { if (carta) this.carta.set(carta); });
     this.tiempoReal.cambios.pipe(takeUntilDestroyed()).subscribe(() => {
       if (!this.cargado) return;
       // Comparte la cola de escritura: nunca pisa una edición en vuelo con una lectura anterior.

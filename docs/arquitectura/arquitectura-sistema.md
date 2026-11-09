@@ -858,3 +858,9 @@ La arquitectura debe mantenerse:
 
 No agregar complejidad técnica que no sea necesaria para los requisitos actuales del proyecto.
 
+## Imágenes de productos (M04/M05, V19)
+
+Producto conserva solo `imagen_clave`; recetas, combos y cartas comparten esa referencia. El módulo `productos.imagenes` valida/normaliza archivos, coordina la referencia SQL con el commit/rollback y depende de `AlmacenImagenesProducto`. El adaptador local escribe bajo `CARTA_ARCHIVOS_DIR/productos`; otro adaptador puede usar almacenamiento cloud sin cambiar Producto ni los DTO/URLs del frontend.
+
+Las escrituras requieren Supervisor/Administrador. La lectura se limita a imágenes de catálogo por clave registrada, con caché HTTP y sin exponer el directorio. `CATALOGO_ACTUALIZADO` invalida solo la carta del Mesero, separado de las notificaciones operativas de cocina. No se agrega una dependencia de Internet para la operación local. Contrato, límites y cambio futuro a Supabase: [manual de imágenes](../manuales/imagenes-productos.md).
+

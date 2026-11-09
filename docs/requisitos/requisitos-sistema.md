@@ -420,17 +420,19 @@ Indicadores que ya usan datos reales:
 
 
 
-Indicadores que permanecen vacíos hasta que existan sus módulos:
+El inicio operativo consulta `GET /api/v1/supervision/operacion` y muestra el turno en curso:
 
 
 
-\- Pedidos en curso y pedidos atendidos hoy;
+\- Pedidos en curso y pedidos atendidos;
 
 \- Ventas del día;
 
-\- Ocupación real de mesa, mesero, pedido, tiempo y total;
+\- Mesas, con su estado;
 
-\- Tablas de cajas y cocina.
+\- Cajas del turno y cocina.
+
+Si no hay movimiento, las listas quedan vacías. No se rellenan con ejemplos.
 
 
 
@@ -1276,6 +1278,30 @@ Los indicadores financieros deben construirse con información válida del siste
 
 
 
+## Estado actual de la pantalla
+
+
+
+Dashboard, Reportes / BI y Control de caja leen SQL en solo lectura. El periodo puede ser Hoy, Ayer, Esta semana, Este mes o un rango. La unidad puede ser Ambos, Restaurante o Pollería.
+
+
+
+Reportes abre en Productos. Después van Horarios de atención, Importes por día y Análisis inteligente. «Ver análisis» del Dashboard abre Importes por día. El análisis inteligente resume los cobros del filtro; no usa un servicio externo ni calcula ganancia.
+
+
+
+La hora pico muestra el horario en grande. En Ambos dice, por ejemplo, «Restaurante de 3 a 4 p. m.» y «Pollería de 11 a. m. a 12 p. m.». Con un solo negocio, solo el horario. Debajo: «Horario con más afluencia».
+
+
+
+Control de caja grafica «Cierres de caja»: lo que debía haber y lo que se contó. Un grupo con faltante y sobrante dice «Con diferencia».
+
+
+
+Siguen fuera de esta versión: consumo de insumos en el reporte, costo, rentabilidad, devoluciones y comprobantes con validez SUNAT.
+
+
+
 \---
 
 
@@ -1730,7 +1756,7 @@ No inventar requisitos para completar vacíos.
 
 
 
-Este apartado resume lo ya construido en el repositorio oficial para el informe del proyecto. No sustituye los requisitos de cada módulo. Caja, comprobantes, ventas y reportes operativos permanecen pendientes a propósito.
+Este apartado resume lo ya construido en el repositorio oficial para el informe del proyecto. No sustituye los requisitos de cada módulo.
 
 
 
@@ -1754,7 +1780,7 @@ Implementado: horarios base por unidad (`America/Lima`), apertura automática, a
 
 
 
-Dashboard Inicio: personal activo, compras por recibir y alertas de stock son reales. Ventas, cajas y ocupación consolidada de Inicio esperan M09–M12. Mesas y cocina operativas ya existen en sus paneles.
+Dashboard Inicio: personal, compras por recibir, alertas de stock, ventas del turno, mesas, cajas y cocina salen de la operación real. Si el turno no tiene movimiento, se muestra vacío.
 
 
 
@@ -1762,7 +1788,7 @@ Dashboard Inicio: personal activo, compras por recibir y alertas de stock son re
 
 
 
-Implementado: proveedores (semilla inicial), archivado de proveedor, registro de compra con `Importe` de línea, estados Pendiente / Parcial / Recibida, recepción que sí incrementa stock y genera movimiento `ENTRADA`.
+Implementado: proveedores (semilla inicial), archivado de proveedor, registro de compra con `Importe` de línea, estados Pendiente / Parcial / Recibida, recepción que sí incrementa stock y genera movimiento `ENTRADA`. Compras, recepción y proveedores se buscan y se paginan para caber en la ventana.
 
 
 
@@ -1770,7 +1796,7 @@ Implementado: proveedores (semilla inicial), archivado de proveedor, registro de
 
 
 
-Implementado: insumos, stock mínimo, alertas, movimientos de entrada por recepción, armado de recetas y combos en Inventario. Pendiente: consumo automático al preparar pedidos.
+Implementado: insumos, stock mínimo, alertas, movimientos de entrada por recepción, armado de recetas y combos en Inventario. Insumos, movimientos, recetas y combos se buscan y se paginan. Pendiente: consumo automático al preparar pedidos.
 
 
 
@@ -1779,6 +1805,8 @@ Implementado: insumos, stock mínimo, alertas, movimientos de entrada por recepc
 
 
 Implementado: productos, categorías, carta por unidad, combos sin prefijo `Combo` en el nombre de carta, precio compartido del ejecutivo, consulta de carta con detalles únicos, tablas compactas en Pollería y marinos.
+
+RF-M05-IMAGEN: foto opcional del producto (plato, bebida o combo), con carga, vista previa, reemplazo y eliminación desde el flujo existente del Supervisor. Formatos WebP/JPG/JPEG/PNG, máximo 1 MiB y 1600 px por lado; recomendación visible de 800 × 800 px, 1:1. Validar contenido real y permisos en backend, optimizar antes de guardar, servir la foto real a Mesero con fallback y actualización WebSocket de catálogo. Guardar el binario fuera de SQL y la referencia en Producto. El almacenamiento debe tener un adaptador intercambiable. No añadir fotos a Cocina/Caja ni versionar archivos de usuarios.
 
 
 
@@ -1810,5 +1838,9 @@ Implementado: tablero por atención, zonas en píldoras, combo Todos/Pendientes/
 
 
 
-Caja, comprobantes, ventas y reportes operativos aún no implementan cobro ni alimentan Inicio. Pendiente de pago ya se persiste para que Caja lo consuma.
+Implementado en Caja: cobro del saldo, excepción por productos, varios medios en un mismo cobro, precuenta sin pago, boleta simulada, sesión por cajero y cierre con motivo. Al saldar se cierra la atención y se libera la mesa. No hay SUNAT ni devoluciones.
+
+
+
+Implementado para el administrador: Dashboard, Reportes / BI y Control de caja sobre SQL. El detalle de cada cifra está en `docs/manuales/propuesta-panel-administrador.md`. Inicio del supervisor consume esas cajas, cobros y cocina del turno.
 

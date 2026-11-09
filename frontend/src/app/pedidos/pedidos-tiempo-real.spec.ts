@@ -78,6 +78,13 @@ describe('PedidosTiempoReal', () => {
     expect(pedidos).toHaveBeenCalledOnce();
   });
 
+  it('notifica cambios de fotos sin provocar una recarga de pedidos', () => {
+    const socket = conectar(), catalogo = vi.fn(), pedidos = vi.fn();
+    servicio.catalogoActualizado.subscribe(catalogo); servicio.cambios.subscribe(pedidos);
+    socket.onmessage?.({ data: '{"tipo":"CATALOGO_ACTUALIZADO"}' });
+    expect(catalogo).toHaveBeenCalledOnce(); expect(pedidos).not.toHaveBeenCalled();
+  });
+
   it('reconecta con pase nuevo y no reconecta por cada actualización de auth/me', () => {
     const socket = conectar();
     usuario.set({ ...cuenta });

@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Rol, ROL_ETIQUETA } from '../../../auth/auth.models';
 import { PANEL_POR_ROL } from '../../../auth/paneles';
-import { EncabezadoPagina } from '../../../shared/ui/encabezado-pagina/encabezado-pagina';
 import { Icono, NombreIcono } from '../../../shared/ui/icono/icono';
-import { TarjetaModulo } from '../../../shared/ui/tarjeta-modulo/tarjeta-modulo';
 
 interface AccesoOperativo {
   rol: Rol;
   titulo: string;
   descripcion: string;
   icono: NombreIcono;
+  alcance: string;
 }
 
 /**
@@ -20,8 +20,9 @@ interface AccesoOperativo {
 @Component({
   selector: 'app-admin-accesos',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EncabezadoPagina, Icono, TarjetaModulo],
+  imports: [RouterLink, Icono],
   templateUrl: './admin-accesos.html',
+  styleUrl: './admin-accesos.scss',
 })
 export class AdminAccesos {
   protected readonly accesos: readonly AccesoOperativo[] = [
@@ -30,24 +31,28 @@ export class AdminAccesos {
       titulo: 'Supervisión',
       descripcion: 'Compras, recepción de insumos, inventario y carta diaria.',
       icono: 'operacion',
+      alcance: 'Inicio · Turnos y personal · Compras · Inventario · Carta',
     },
     {
       rol: 'MESERO',
       titulo: 'Mesero',
       descripcion: 'Mesas, pedidos y consulta de cuentas en salón.',
       icono: 'mesas',
+      alcance: 'Mesas · Pedidos · Atención para llevar',
     },
     {
       rol: 'COCINA',
       titulo: 'Cocina',
       descripcion: 'Pedidos enviados a cocina y productos preparados.',
       icono: 'cocina',
+      alcance: 'Zonas · Preparación · Pedidos terminados',
     },
     {
       rol: 'CAJA',
       titulo: 'Caja',
       descripcion: 'Cobros, pagos, división de cuentas y apertura/cierre de caja.',
       icono: 'caja',
+      alcance: 'Mi caja · Cobros · Comprobantes',
     },
   ];
 

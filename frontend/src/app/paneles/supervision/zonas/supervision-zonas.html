@@ -80,57 +80,68 @@
 }
 
 @if (dialogo() === 'form') {
-  <app-dialogo eyebrow="Zonas" [titulo]="zonaEdicion() ? 'Editar zona' : 'Nueva zona'" (cerrar)="cerrar()">
-    <div class="lr-formulario" style="grid-template-columns: 1fr">
-      <div>
-        <label class="form-label" for="zona-nombre">Nombre de zona</label>
-        <input
-          id="zona-nombre"
-          class="form-control"
-          placeholder="Salón principal, Terraza, Segundo piso…"
-          [ngModel]="nombre()"
-          (ngModelChange)="nombre.set($event)"
-        />
-      </div>
-      <div>
-        <label class="form-label" for="zona-mesas">Cantidad de mesas</label>
-        <input
-          id="zona-mesas"
-          class="form-control"
-          type="number"
-          min="0"
-          step="1"
-          [ngModel]="mesas()"
-          (ngModelChange)="mesas.set($event)"
-        />
-      </div>
-      <div>
-        <label class="form-label" for="zona-cajas">Cantidad de cajas</label>
-        <input
-          id="zona-cajas"
-          class="form-control"
-          type="number"
-          min="0"
-          step="1"
-          [ngModel]="cajas()"
-          (ngModelChange)="cajas.set($event)"
-        />
-      </div>
-      <div>
-        <label class="form-label" for="zona-cocinas">Cantidad de cocinas</label>
-        <input
-          id="zona-cocinas"
-          class="form-control"
-          type="number"
-          min="0"
-          step="1"
-          [ngModel]="cocinas()"
-          (ngModelChange)="cocinas.set($event)"
-        />
-      </div>
+  <app-dialogo
+    eyebrow="Zonas"
+    [titulo]="zonaEdicion() ? 'Editar zona' : 'Nueva zona'"
+    descripcion="Aquí anotas el nombre y cuántas mesas, cajas y cocinas tiene."
+    (cerrar)="cerrar()"
+  >
+    <div class="lr-alta-ficha lr-receta-modal">
       @if (error(); as texto) {
-        <div class="alert alert-danger py-2 small" role="alert">{{ texto }}</div>
+        <div class="alert alert-danger py-2 small mb-0" role="alert">{{ texto }}</div>
       }
+      <section class="lr-receta-datos">
+        <div class="lr-formulario">
+          <div class="lr-campo--completo">
+            <label class="form-label" for="zona-nombre">Nombre de zona</label>
+            <input
+              id="zona-nombre"
+              class="form-control"
+              placeholder="Ejemplo: salón, terraza"
+              [ngModel]="nombre()"
+              (ngModelChange)="nombre.set($event)"
+            />
+          </div>
+          <div class="lr-zona-cantidades">
+            <div>
+              <label class="form-label" for="zona-mesas">Cantidad de mesas</label>
+              <input
+                id="zona-mesas"
+                class="form-control"
+                type="number"
+                min="0"
+                step="1"
+                [ngModel]="mesas()"
+                (ngModelChange)="mesas.set($event)"
+              />
+            </div>
+            <div>
+              <label class="form-label" for="zona-cajas">Cantidad de cajas</label>
+              <input
+                id="zona-cajas"
+                class="form-control"
+                type="number"
+                min="0"
+                step="1"
+                [ngModel]="cajas()"
+                (ngModelChange)="cajas.set($event)"
+              />
+            </div>
+            <div>
+              <label class="form-label" for="zona-cocinas">Cantidad de cocinas</label>
+              <input
+                id="zona-cocinas"
+                class="form-control"
+                type="number"
+                min="0"
+                step="1"
+                [ngModel]="cocinas()"
+                (ngModelChange)="cocinas.set($event)"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
       <div class="lr-formulario__pie">
         <button type="button" class="btn btn-outline-secondary" (click)="cerrar()">Cancelar</button>
         <button type="button" class="btn btn-primary" (click)="guardar()">Guardar</button>

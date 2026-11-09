@@ -159,6 +159,7 @@ export interface RecetaInsumo {
 }
 
 export interface RecetaDemo {
+  imagen?: string;
   id: number;
   nombre: string;
   categoria?: CategoriaProducto;
@@ -234,6 +235,7 @@ export interface ComponenteProducto {
  * sobreescribirlo con `DetalleCarta.precioDia`.
  */
 export interface Producto {
+  imagen?: string;
   id: number;
   nombre: string;
   categoria: CategoriaProducto;
@@ -263,6 +265,7 @@ export type EstadoProductoCarta = 'DISPONIBLE' | 'AGOTADO';
 
 /** dbo.carta_detalle */
 export interface DetalleCarta {
+  imagen?: string;
   id: number;
   productoId: number;
   nombre: string;

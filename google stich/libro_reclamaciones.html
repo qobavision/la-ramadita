@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+
+<html lang="es">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <meta content="web_standard" name="shell-type" />
+    <title>La Ramadita Pollería &amp; Restaurante</title>
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Work+Sans:wght@400;500;600&amp;display=swap"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <style>
+        @layer base {
+
+            html,
+            body {
+                margin: 0;
+                padding: 0;
+            }
+
+            body {
+                overscroll-behavior: none;
+            }
+
+            main>:first-child {
+                margin-top: 0 !important;
+            }
+
+            main>:last-child {
+                margin-bottom: 0 !important;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script
+        id="tailwind-config">tailwind.config = {darkMode: "class", theme: {extend: {"colors": {"on-tertiary-fixed-variant": "#4a4643", "on-error-container": "#93000a", "outline-variant": "#e4beb9", "on-tertiary-container": "#ded7d3", "on-secondary-container": "#663500", "secondary-container": "#fe932c", "on-surface-variant": "#5b403d", "error-container": "#ffdad6", "error": "#ba1a1a", "primary": "#93000b", "background": "#fbf9f6", "inverse-primary": "#ffb4ab", "inverse-on-surface": "#f2f0ed", "primary-fixed": "#ffdad6", "on-primary-container": "#ffcdc7", "on-surface": "#1b1c1a", "tertiary-fixed": "#e9e1dd", "surface-container-low": "#f5f3f0", "tertiary-fixed-dim": "#ccc5c2", "on-primary-fixed-variant": "#93000b", "on-secondary": "#ffffff", "on-tertiary-fixed": "#1e1b19", "on-background": "#1b1c1a", "on-secondary-fixed": "#2f1500", "on-primary": "#ffffff", "on-secondary-fixed-variant": "#6e3900", "surface-dim": "#dbdad7", "primary-container": "#b91c1c", "surface-bright": "#fbf9f6", "surface-variant": "#e4e2df", "surface-container": "#efeeeb", "secondary-fixed": "#ffdcc3", "inverse-surface": "#30312f", "outline": "#8f6f6c", "surface": "#fbf9f6", "secondary-fixed-dim": "#ffb77d", "on-primary-fixed": "#410002", "surface-container-high": "#eae8e5", "surface-container-highest": "#e4e2df", "on-tertiary": "#ffffff", "primary-fixed-dim": "#ffb4ab", "on-error": "#ffffff", "tertiary-container": "#625d5a", "secondary": "#904d00", "surface-tint": "#b91c1c", "surface-container-lowest": "#ffffff", "tertiary": "#4a4643"}, "borderRadius": {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"}, "spacing": {"space-xs": "0.25rem", "space-sm": "0.5rem", "gutter": "1rem", "gutter-desktop": "2rem", "margin": "1rem", "margin-tablet": "2rem", "space-lg": "1.5rem", "space-md": "1rem", "gutter-tablet": "1.5rem", "space-3xl": "4rem", "space-2xl": "3rem", "space-xl": "2rem", "margin-desktop": "3rem"}, "fontFamily": {"headline-xl": ["Plus Jakarta Sans"], "display-lg-mobile": ["Plus Jakarta Sans"], "label-lg": ["Plus Jakarta Sans"], "label-sm": ["Plus Jakarta Sans"], "label-md": ["Plus Jakarta Sans"], "body-md": ["Work Sans"], "headline-md": ["Plus Jakarta Sans"], "headline-lg": ["Plus Jakarta Sans"], "display-lg": ["Plus Jakarta Sans"], "body-sm": ["Work Sans"], "body-lg": ["Work Sans"], "headline-sm": ["Plus Jakarta Sans"], "headline-xl-mobile": ["Plus Jakarta Sans"]}, "fontSize": {"headline-xl": ["2.25rem", {"lineHeight": "2.75rem", "letterSpacing": "-0.01em", "fontWeight": "700"}], "display-lg-mobile": ["2.25rem", {"lineHeight": "2.75rem", "letterSpacing": "-0.01em", "fontWeight": "800"}], "label-lg": ["0.9375rem", {"lineHeight": "1.25rem", "fontWeight": "600"}], "label-sm": ["0.6875rem", {"lineHeight": "0.875rem", "letterSpacing": "0.04em", "fontWeight": "700"}], "label-md": ["0.8125rem", {"lineHeight": "1rem", "letterSpacing": "0.02em", "fontWeight": "600"}], "body-md": ["1rem", {"lineHeight": "1.5rem", "fontWeight": "400"}], "headline-md": ["1.25rem", {"lineHeight": "1.75rem", "fontWeight": "700"}], "headline-lg": ["1.75rem", {"lineHeight": "2.25rem", "fontWeight": "700"}], "display-lg": ["3rem", {"lineHeight": "3.5rem", "letterSpacing": "-0.02em", "fontWeight": "800"}], "body-sm": ["0.875rem", {"lineHeight": "1.25rem", "fontWeight": "400"}], "body-lg": ["1.125rem", {"lineHeight": "1.75rem", "fontWeight": "400"}], "headline-sm": ["1.125rem", {"lineHeight": "1.5rem", "fontWeight": "600"}], "headline-xl-mobile": ["1.75rem", {"lineHeight": "2.25rem", "letterSpacing": "0", "fontWeight": "700"}]}}}};</script>
+</head>
+
+<body class="bg-surface font-body-md text-on-surface antialiased">
+    <header
+        class="fixed top-0 left-0 w-full z-50 bg-surface/95 backdrop-blur-md shadow-[0_1px_8px_rgba(28,25,23,0.06)]">
+        <div
+            class="h-20 max-w-7xl mx-auto px-margin md:px-margin-tablet lg:px-margin-desktop flex items-center justify-between gap-space-md">
+            <div class="flex items-center gap-space-sm">
+                <div class="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-on-primary shadow-sm">
+                    <span class="material-symbols-outlined text-[24px]">local_fire_department</span></div>
+                <div class="flex flex-col"><span
+                        class="font-headline-md text-headline-md tracking-tight text-primary leading-none">La
+                        Ramadita</span><span
+                        class="font-label-sm text-label-sm tracking-wider uppercase text-on-surface-variant font-bold mt-1">Pollería
+                        &amp; Restaurante</span></div>
+            </div>
+            <nav class="hidden lg:flex items-center gap-space-lg"
+                data-active-classes="text-primary font-bold border-b-2 border-primary"><a
+                    class="font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors py-2"
+                    data-path="inicio" href="#">Inicio</a><a
+                    class="font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors py-2"
+                    data-path="menu" href="#">Menú</a><a
+                    class="font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors py-2"
+                    data-path="promociones" href="#">Promociones</a><a
+                    class="font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors py-2"
+                    data-path="nuestra-polleria" href="#">Nuestra Pollería</a><a
+                    class="font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors py-2"
+                    data-path="contacto" href="#">Contacto</a></nav>
+            <div class="flex items-center gap-space-md">
+                <div
+                    class="hidden sm:flex items-center gap-space-xs bg-surface-container px-space-md py-space-sm rounded-lg cursor-pointer hover:bg-surface-container-high transition-colors">
+                    <span class="material-symbols-outlined text-primary text-[18px]">location_on</span><span
+                        class="font-label-md text-label-md text-on-surface font-semibold">Lima, Perú</span><span
+                        class="material-symbols-outlined text-on-surface-variant text-[16px]">expand_more</span></div><a
+                    class="hidden md:flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant hover:text-primary transition-colors"
+                    data-path="iniciar-sesion" href="#"><span
+                        class="material-symbols-outlined text-[20px]">login</span><span>Iniciar sesión</span></a><button
+                    aria-label="Ver carrito de compras"
+                    class="relative flex items-center justify-center bg-secondary-container hover:bg-secondary text-on-secondary px-space-md py-space-sm rounded-lg shadow-sm transition-all"
+                    type="button"><span class="material-symbols-outlined text-[22px]">shopping_bag</span><span
+                        class="absolute -top-1.5 -right-1.5 bg-primary text-on-primary font-label-sm text-label-sm font-bold w-5 h-5 rounded-full flex items-center justify-center shadow-sm">2</span></button>
+                <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span
+                        class="material-symbols-outlined text-on-primary text-[18px]">person</span></div>
+            </div>
+        </div>
+    </header>
+    <main class="w-full pt-20 bg-surface">
+        <div class="flex flex-col w-full">
+            <!-- Top Regulatory Anchor Banner -->
+            <section
+                class="w-full bg-surface-container-low py-space-xl px-margin md:px-margin-tablet lg:px-margin-desktop">
+                <div class="max-w-7xl mx-auto space-y-space-lg">
+                    <!-- Breadcrumb Navigation -->
+                    <nav aria-label="Ruta de navegación"
+                        class="flex items-center gap-space-xs text-on-surface-variant font-label-md text-label-md">
+                        <a class="hover:text-primary transition-colors flex items-center gap-1" data-path="inicio"
+                            href="#">
+                            <span class="material-symbols-outlined text-[18px]">home</span>
+                            <span>Inicio</span>
+                        </a>
+                        <span class="material-symbols-outlined text-[16px] text-outline">chevron_right</span>
+                        <span class="text-primary font-semibold">Libro de Reclamaciones</span>
+                    </nav>
+                    <!-- Main Headline Context -->
+                    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-space-md">
+                        <div class="space-y-space-xs">
+                            <div
+                                class="inline-flex items-center gap-space-xs px-space-sm py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm uppercase tracking-wider">
+                                <span class="material-symbols-outlined text-[14px]">verified</span>
+                                <span>Normativa Legal INDECOPI • D.S. N° 011-2011-PCM</span>
+                            </div>
+                            <h1 class="font-display-lg text-display-lg text-on-surface tracking-tight leading-tight">
+                                Libro de Reclamaciones <span class="text-primary">Virtual</span>
+                            </h1>
+                            <p class="font-body-lg text-body-lg text-on-surface-variant">
+                                Hoja de Reclamación Digital N° <span
+                                    class="font-semibold text-primary">00248-2024-LR</span>
+                            </p>
+                        </div>
+                        <!-- Official Status Pill & Download Stamp -->
+                        <div
+                            class="flex items-center gap-space-md bg-surface-container-lowest p-space-md rounded-xl shadow-sm">
+                            <div
+                                class="w-12 h-12 rounded-lg bg-primary-fixed flex items-center justify-center text-primary">
+                                <span class="material-symbols-outlined text-[30px]"
+                                    style="font-variation-settings: 'FILL' 1;">gavel</span>
+                            </div>
+                            <div>
+                                <span
+                                    class="block font-label-sm text-label-sm text-on-surface-variant uppercase font-bold tracking-wider">Plazo
+                                    Máximo Legal</span>
+                                <span class="font-headline-md text-headline-md text-on-surface font-extrabold">15 Días
+                                    Hábiles</span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Legal Identification Billboard Card -->
+                    <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm space-y-space-md">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-md">
+                            <div class="space-y-1">
+                                <span
+                                    class="block font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider font-bold">Razón
+                                    Social</span>
+                                <p
+                                    class="font-headline-sm text-headline-sm text-on-surface font-semibold leading-tight">
+                                    INVERSIONES GASTRONÓMICAS LA RAMADITA S.A.C.</p>
+                            </div>
+                            <div class="space-y-1">
+                                <span
+                                    class="block font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider font-bold">Registro
+                                    RUC</span>
+                                <p
+                                    class="font-headline-sm text-headline-sm text-on-surface font-semibold leading-tight">
+                                    20601234567</p>
+                            </div>
+                            <div class="space-y-1">
+                                <span
+                                    class="block font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider font-bold">Domicilio
+                                    Fiscal</span>
+                                <p class="font-body-md text-body-md text-on-surface">Av. Larco 450, Miraflores, Lima –
+                                    Perú</p>
+                            </div>
+                            <div class="space-y-1">
+                                <span
+                                    class="block font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider font-bold">Establecimiento</span>
+                                <p class="font-body-md text-body-md text-on-surface">Canales Presenciales, Web &amp;
+                                    Delivery Oficial</p>
+                            </div>
+                        </div>
+                        <div
+                            class="bg-surface-container-high rounded-lg p-space-md flex items-start gap-space-sm text-on-surface-variant">
+                            <span
+                                class="material-symbols-outlined text-primary text-[22px] flex-shrink-0 mt-0.5">info</span>
+                            <p class="font-body-sm text-body-sm leading-relaxed">
+                                Conforme a lo establecido en el <strong>Código de Protección y Defensa del Consumidor
+                                    (Ley N° 29571)</strong>, este establecimiento cuenta con un Libro de Reclamaciones a
+                                su disposición. Su registro generará de forma automática una constancia con código
+                                alfanumérico enviada a su correo para seguimiento.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <!-- Interactive Workspace: Main Multi-Step Form & Contextual Sidebar -->
+            <section class="w-full py-space-2xl px-margin md:px-margin-tablet lg:px-margin-desktop bg-surface">
+                <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-start">
+                    <!-- FORM COLUMN (8 of 12) -->
+                    <div class="lg:col-span-8 space-y-space-xl">
+                        <form class="space-y-space-xl" id="reclamacionesForm"
+                            onsubmit="event.preventDefault(); handleFormSubmit();">
+                            <!-- SECCIÓN 1: Identificación del Consumidor Reclamante -->
+                            <div
+                                class="bg-surface-container-lowest rounded-xl p-space-lg md:p-space-xl shadow-sm space-y-space-lg">
+                                <div class="flex items-center gap-space-sm">
+                                    <span
+                                        class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-headline-sm text-headline-sm font-bold">1</span>
+                                    <div>
+                                        <h2 class="font-headline-lg text-headline-lg text-on-surface">Identificación del
+                                            Consumidor</h2>
+                                        <p class="font-body-sm text-body-sm text-on-surface-variant">Ingrese los datos
+                                            de quien realiza el trámite formal.</p>
+                                    </div>
+                                </div>
+                                <!-- Menor de Edad Toggle -->
+                                <div
+                                    class="bg-surface-container-low p-space-md rounded-lg flex items-center justify-between">
+                                    <div class="flex items-center gap-space-sm">
+                                        <span
+                                            class="material-symbols-outlined text-secondary text-[22px]">family_restroom</span>
+                                        <div>
+                                            <span class="font-label-lg text-label-lg text-on-surface block">¿El
+                                                reclamante es menor de edad?</span>
+                                            <span class="font-body-sm text-body-sm text-on-surface-variant">Se
+                                                solicitarán datos del padre, madre o apoderado legal.</span>
+                                        </div>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input class="sr-only peer" id="menorEdadToggle"
+                                            onchange="toggleApoderado(this.checked)" type="checkbox" />
+                                        <div
+                                            class="w-11 h-6 bg-surface-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-surface peer-checked:bg-primary after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface-container-lowest after:border-surface-variant after:border after:rounded-full after:h-5 after:w-5 after:transition-all">
+                                        </div>
+                                    </label>
+                                </div>
+                                <!-- Apoderado Conditional Container -->
+                                <div class="hidden bg-surface-container p-space-md rounded-lg space-y-space-md"
+                                    id="apoderadoFields">
+                                    <h3 class="font-headline-sm text-headline-sm text-primary flex items-center gap-1">
+                                        <span class="material-symbols-outlined text-[18px]">verified_user</span>
+                                        Datos del Padre, Madre o Apoderado Legal
+                                    </h3>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+                                        <div class="space-y-1">
+                                            <label class="font-label-md text-label-md text-on-surface font-semibold"
+                                                for="apoderadoNombre">Nombres y Apellidos del Apoderado</label>
+                                            <input
+                                                class="w-full bg-surface-container-lowest rounded-lg p-space-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary shadow-sm"
+                                                id="apoderadoNombre" placeholder="Ej. Carlos Mendoza Ramos"
+                                                type="text" />
+                                        </div>
+                                        <div class="space-y-1">
+                                            <label class="font-label-md text-label-md text-on-surface font-semibold"
+                                                for="apoderadoDoc">DNI / Documento del Apoderado</label>
+                                            <input
+                                                class="w-full bg-surface-container-lowest rounded-lg p-space-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary shadow-sm"
+                                                id="apoderadoDoc" placeholder="Número de Documento" type="text" />
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Document Identification Row -->
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md">
+                                    <div class="space-y-1">
+                                        <label class="font-label-md text-label-md text-on-surface font-semibold"
+                                            for="tipoDoc">Tipo de Documento *</label>
+                                        <div class="relative">
+                                            <select
+                                                class="w-full bg-surface-container-low rounded-lg p-space-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary appearance-none cursor-pointer"
+                                                id="tipoDoc" required="">
+                                                <option value="DNI">DNI (Documento Nacional)</option>
+                                                <option value="CE">Carné de Extranjería (C.E.)</option>
+                                                <option value="PAS">Pasaporte</option>
+                                                <option value="RUC">R.U.C.</option>
+                                            </select>
+                                            <span
+                                                class="material-symbols-outlined absolute right-3 top-3 text-on-surface-variant pointer-events-none text-[20px]">expand_more</span>
+                                        </div>
+                                    </div>
+                                    <div class="md:col-span-2 space-y-1">
+                                        <label class="font-label-md text-label-md text-on-surface font-semibold"
+                                            for="numDoc">Número de Documento *</label>
+                                        <input
+                                            class="w-full bg-surface-container-low rounded-lg p-space-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary shadow-sm"
+                                            id="numDoc" placeholder="Ingrese 8 dígitos para DNI" required=""
+                                            type="text" />
+                                    </div>
+                                </div>
+                                <!-- Full Names -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+                                    <div class="space-y-1">
+                                        <label class="font-label-md text-label-md text-on-surface font-semibold"
+                                            for="nombres">Nombres Completos *</label>
+                                        <input
+                                            class="w-full bg-surface-container-low rounded-lg p-space-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary shadow-sm"
+                                            id="nombres" placeholder="Ej. Valeria Sofía" required="" type="text" />
+                                    </div>
+                                    <div class="space-y-1">
+                                        <label class="font-label-md text-label-md text-on-surface font-semibold"
+                                            for="apellidos">Apellidos Paterno y Materno *</label>
+                                        <input
+                                            class="w-full bg-surface-container-low rounded-lg p-space-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary shadow-sm"
+                                            id="apellidos" placeholder="Ej. Alarcón Valdivia" required="" type="text" />
+                                    </div>
+                                </div>
+                                <!-- Contact Channels -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+                                    <div class="space-y-1">
+                                        <label class="font-label-md text-label-md text-on-surface font-semibold"
+                                            for="email">Correo Electrónico (Notificación) *</label>
+                                        <div class="relative">
+                                            <span
+                                                class="material-symbols-outlined absolute left-3 top-3 text-on-surface-variant text-[20px]">alternate_email</span>
+                                            <input
+                                                class="w-full pl-11 bg-surface-container-low rounded-lg p-space-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary shadow-sm"
+                                                id="email" placeholder="ejemplo@correo.com" required="" type="email" />
+                                        </div>
+                                    </div>
+                                    <div class="space-y-1">
+                                        <label class="font-label-md text-label-md text-on-surface font-semibold"
+                                            for="telefono">Teléfono / Celular de Contacto *</label>
+                                        <div class="relative">
+                                            <span
+                                                class="material-symbols-outlined absolute left-3 top-3 text-on-surface-variant text-[20px]">phone_iphone</span>
+                                            <input
+                                                class="w-full pl-11 bg-surface-container-low rounded-lg p-space-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary shadow-sm"
+                                                id="telefono" placeholder="987 654 321" required="" type="tel" />
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Geographic Address -->
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md">
+                                    <div class="space-y-1">
+                                        <label class="font-label-md text-label-md text-on-surface font-semibold"
+                                            for="departamento">Departamento *</label>
+                                        <select
+                                            class="w-full bg-surface-container-low rounded-lg p-space-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
+                                            id="departamento">
+                                            <option value="Lima">Lima</option>
+                                            <option value="Callao">Callao</option>
+                                            <option value="Arequipa">Arequipa</option>
+                                            <option value="Cusco">Cusco</option>
+                                            <option value="La Libertad">La Libertad</option>
+                                        </select>
+                                    </div>
+                                    <div class="space-y-1">
+                                        <label class="font-label-md text-label-md text-on-surface font-semibold"
+                                            for="provincia">Provincia *</label>
+                                        <select
+                                            class="w-full bg-surface-container-low rounded-lg p-space-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
+                                            id="provincia">
+                                            <option value="Lima">Lima</option>
+                                            <option value="Barranca">Barranca</option>
+                                            <option value="Cañete">Cañete</option>
+                                            <option value="Huaral">Huaral</option>
+                                        </select>
+                                    </div>
+                                    <div class="space-y-1">
+                                        <label class="font-label-md text-label-md text-on-surface font-semibold"
+                                            for="distrito">Distrito *</label>
+                                        <input
+                                            class="w-full bg-surface-container-low rounded-lg p-space-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary shadow-sm"
+                                            id="distrito" placeholder="Ej. Miraflores" required="" type="text" />
+                                    </div>
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="font-label-md text-label-md text-on-surface font-semibold"
+                                        for="domicilio">Dirección de Domicilio *</label>
+                                    <input
+                                        class="w-full bg-surface-container-low rounded-lg p-space-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary shadow-sm"
+                                        id="domicilio" placeholder="Av. / Calle / Jr., N° de inmueble, Dpto / Interior"
+                                        required="" type="text" />
+                                </div>
+                            </div>
+                            <!-- SECCIÓN 2: Identificación del Bien Contratado -->
+                            <div
+                                class="bg-surface-container-lowest rounded-xl p-space-lg md:p-space-xl shadow-sm space-y-space-lg">
+                                <div class="flex items-center gap-space-sm">
+                                    <span
+                                        class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-headline-sm text-headline-sm font-bold">2</span>
+                                    <div>
+                                        <h2 class="font-headline-lg text-headline-lg text-on-surface">Bien Contratado
+                                        </h2>
+                                        <p class="font-body-sm text-body-sm text-on-surface-variant">Especifique si su
+                                            reclamo concierne a un producto gastronómico o a la experiencia del
+                                            servicio.</p>
+                                    </div>
+                                </div>
+                                <!-- Radio Selector: Producto vs Servicio -->
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+                                    <label class="cursor-pointer">
+                                        <input checked="" class="peer sr-only" name="bienContratado" type="radio"
+                                            value="producto" />
+                                        <div
+                                            class="p-space-md rounded-lg bg-surface-container-low peer-checked:bg-primary-fixed peer-checked:text-on-primary-fixed transition-all flex items-center gap-space-md">
+                                            <div
+                                                class="w-10 h-10 rounded-full bg-surface-container-lowest flex items-center justify-center text-primary">
+                                                <span class="material-symbols-outlined text-[24px]">restaurant</span>
+                                            </div>
+                                            <div>
+                                                <span
+                                                    class="font-headline-sm text-headline-sm font-bold block">Producto</span>
+                                                <span class="font-body-sm text-body-sm text-on-surface-variant">Pollo a
+                                                    la brasa, guarnición, bebidas, etc.</span>
+                                            </div>
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input class="peer sr-only" name="bienContratado" type="radio"
+                                            value="servicio" />
+                                        <div
+                                            class="p-space-md rounded-lg bg-surface-container-low peer-checked:bg-primary-fixed peer-checked:text-on-primary-fixed transition-all flex items-center gap-space-md">
+                                            <div
+                                                class="w-10 h-10 rounded-full bg-surface-container-lowest flex items-center justify-center text-primary">
+                                                <span class="material-symbols-outlined text-[24px]">room_service</span>
+                                            </div>
+                                            <div>
+                                                <span
+                                                    class="font-headline-sm text-headline-sm font-bold block">Servicio</span>
+                                                <span class="font-body-sm text-body-sm text-on-surface-variant">Atención
+                                                    en mesa, delivery, reservas, etc.</span>
+                                            </div>
+                                        </div>
+                                    </label>
+                                </div>
+                                <!-- Sede & Fecha Grid -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+                                    <div class="space-y-1">
+                                        <label class="font-label-md text-label-md text-on-surface font-semibold"
+                                            for="sedeCanal">Sede o Canal de Compra *</label>
+                                        <div class="relative">
+                                            <select
+                                                class="w-full bg-surface-container-low rounded-lg p-space-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary appearance-none cursor-pointer"
+                                                id="sedeCanal" required="">
+                                                <option value="Miraflores">Sede Miraflores (Av. Larco 820)</option>
+                                                <option value="Surco">Sede Surco (Av. Benavides 3410)</option>
+                                                <option value="San Miguel">Sede San Miguel (Av. La Marina 1980)</option>
+                                                <option value="Delivery Web/App">Canal Digital (Delivery Web / App
+                                                    Oficial)</option>
+                                                <option value="Central Telefónica">Central Telefónica (01) 500-2020
+                                                </option>
+                                            </select>
+                                            <span
+                                                class="material-symbols-outlined absolute right-3 top-3 text-on-surface-variant pointer-events-none text-[20px]">store</span>
+                                        </div>
+                                    </div>
+                                    <div class="space-y-1">
+                                        <label class="font-label-md text-label-md text-on-surface font-semibold"
+                                            for="fechaConsumo">Fecha del Consumo o Pedido *</label>
+                                        <div class="relative">
+                                            <input
+                                                class="w-full bg-surface-container-low rounded-lg p-space-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary shadow-sm"
+                                                id="fechaConsumo" required="" type="date" />
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Order / Receipt Number & Claimed Amount -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+                                    <div class="space-y-1">
+                                        <label class="font-label-md text-label-md text-on-surface font-semibold"
+                                            for="numComprobante">N° Boleta / Factura / Pedido (Opcional)</label>
+                                        <input
+                                            class="w-full bg-surface-container-low rounded-lg p-space-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary shadow-sm"
+                                            id="numComprobante" placeholder="Ej. B001-0004921 o Pedido #8492"
+                                            type="text" />
+                                    </div>
+                                    <div class="space-y-1">
+                                        <label class="font-label-md text-label-md text-on-surface font-semibold"
+                                            for="montoReclamado">Monto Reclamado (S/.) *</label>
+                                        <div class="relative">
+                                            <span
+                                                class="absolute left-4 top-3 font-label-md text-label-md text-on-surface-variant font-bold">S/.</span>
+                                            <input
+                                                class="w-full pl-12 bg-surface-container-low rounded-lg p-space-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary shadow-sm"
+                                                id="montoReclamado" min="0" placeholder="0.00" required="" step="0.01"
+                                                type="number" />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="font-label-md text-label-md text-on-surface font-semibold"
+                                        for="descripBien">Descripción del Producto o Servicio Contratado *</label>
+                                    <input
+                                        class="w-full bg-surface-container-low rounded-lg p-space-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary shadow-sm"
+                                        id="descripBien"
+                                        placeholder="Ej. 1 Pollo a la brasa con papas nativas, ensalada familiar y chicha morada"
+                                        required="" type="text" />
+                                </div>
+                            </div>
+                            <!-- SECCIÓN 3: Detalle de la Reclamación -->
+                            <div
+                                class="bg-surface-container-lowest rounded-xl p-space-lg md:p-space-xl shadow-sm space-y-space-lg">
+                                <div class="flex items-center gap-space-sm">
+                                    <span
+                                        class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-headline-sm text-headline-sm font-bold">3</span>
+                                    <div>
+                                        <h2 class="font-headline-lg text-headline-lg text-on-surface">Detalle de la
+                                            Reclamación</h2>
+                                        <p class="font-body-sm text-body-sm text-on-surface-variant">Indique con
+                                            precisión el motivo y su pretensión legal.</p>
+                                    </div>
+                                </div>
+                                <!-- Distinct Clarification: Reclamo vs Queja -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+                                    <label class="cursor-pointer">
+                                        <input checked="" class="peer sr-only" name="tipoReclamacion" type="radio"
+                                            value="reclamo" />
+                                        <div
+                                            class="p-space-md rounded-lg bg-surface-container-low peer-checked:bg-secondary-fixed peer-checked:text-on-secondary-fixed transition-all space-y-space-xs">
+                                            <div
+                                                class="flex items-center gap-space-xs font-headline-sm text-headline-sm font-bold">
+                                                <span
+                                                    class="material-symbols-outlined text-primary text-[20px]">report_problem</span>
+                                                <span>RECLAMO</span>
+                                            </div>
+                                            <p class="font-body-sm text-body-sm leading-snug">
+                                                Disconformidad relacionada directamente a los <strong>productos o
+                                                    servicios adquiridos</strong> (calidad, cobro, entrega, etc.).
+                                            </p>
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input class="peer sr-only" name="tipoReclamacion" type="radio" value="queja" />
+                                        <div
+                                            class="p-space-md rounded-lg bg-surface-container-low peer-checked:bg-secondary-fixed peer-checked:text-on-secondary-fixed transition-all space-y-space-xs">
+                                            <div
+                                                class="flex items-center gap-space-xs font-headline-sm text-headline-sm font-bold">
+                                                <span
+                                                    class="material-symbols-outlined text-secondary text-[20px]">sentiment_dissatisfied</span>
+                                                <span>QUEJA</span>
+                                            </div>
+                                            <p class="font-body-sm text-body-sm leading-snug">
+                                                Malestar o descontento respecto a la <strong>atención brindada al
+                                                    público</strong>, trato del personal o demora en servicio.
+                                            </p>
+                                        </div>
+                                    </label>
+                                </div>
+                                <!-- Detalle Textarea -->
+                                <div class="space-y-1">
+                                    <div class="flex justify-between items-center">
+                                        <label class="font-label-md text-label-md text-on-surface font-semibold"
+                                            for="detalleReclamo">Detalle y Fundamentos del Reclamo o Queja *</label>
+                                        <span class="font-label-sm text-label-sm text-on-surface-variant">Sea lo más
+                                            explícito y claro posible</span>
+                                    </div>
+                                    <textarea
+                                        class="w-full bg-surface-container-low rounded-lg p-space-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary shadow-sm"
+                                        id="detalleReclamo"
+                                        placeholder="Relate de forma cronológica los hechos ocurridos, describiendo el inconveniente surgido con los productos o la atención del personal..."
+                                        required="" rows="5"></textarea>
+                                </div>
+                                <!-- Pedido Concreto -->
+                                <div class="space-y-1">
+                                    <label class="font-label-md text-label-md text-on-surface font-semibold"
+                                        for="pedidoConcreto">Pedido Concreto del Consumidor *</label>
+                                    <textarea
+                                        class="w-full bg-surface-container-low rounded-lg p-space-md font-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary shadow-sm"
+                                        id="pedidoConcreto"
+                                        placeholder="Indique qué solicita como solución formal (ej. cambio de producto, devolución dineraria, notas de crédito, disculpas formales)..."
+                                        required="" rows="3"></textarea>
+                                </div>
+                                <!-- Upload Box (Decorated drag-and-drop) -->
+                                <div class="space-y-space-xs">
+                                    <label
+                                        class="font-label-md text-label-md text-on-surface font-semibold block">Adjuntar
+                                        Archivos o Comprobantes (Opcional)</label>
+                                    <div class="bg-surface-container-low rounded-xl p-space-lg text-center hover:bg-surface-container transition-colors relative cursor-pointer"
+                                        onclick="document.getElementById('fileAttachment').click()">
+                                        <input accept=".pdf,.png,.jpg,.jpeg" class="hidden" id="fileAttachment"
+                                            multiple="" onchange="updateFileList(this)" type="file" />
+                                        <div class="flex flex-col items-center justify-center space-y-space-xs">
+                                            <div
+                                                class="w-12 h-12 rounded-full bg-surface-container-lowest flex items-center justify-center text-primary shadow-sm">
+                                                <span class="material-symbols-outlined text-[28px]">cloud_upload</span>
+                                            </div>
+                                            <p class="font-headline-sm text-headline-sm text-on-surface font-semibold">
+                                                Haga clic o arrastre sus documentos aquí</p>
+                                            <p class="font-body-sm text-body-sm text-on-surface-variant">Archivos
+                                                permitidos: PDF, JPG, PNG (Hasta 10 MB en total)</p>
+                                        </div>
+                                        <div class="mt-space-md hidden font-label-md text-label-md text-primary font-bold"
+                                            id="fileUploadDisplay"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- SECCIÓN 4: Declaración y Consentimiento Legal -->
+                            <div
+                                class="bg-surface-container-lowest rounded-xl p-space-lg md:p-space-xl shadow-sm space-y-space-lg">
+                                <div class="flex items-center gap-space-sm">
+                                    <span
+                                        class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-headline-sm text-headline-sm font-bold">4</span>
+                                    <div>
+                                        <h2 class="font-headline-lg text-headline-lg text-on-surface">Declaración y
+                                            Consentimiento</h2>
+                                        <p class="font-body-sm text-body-sm text-on-surface-variant">Valide la veracidad
+                                            de la información conforme a ley.</p>
+                                    </div>
+                                </div>
+                                <div class="space-y-space-md">
+                                    <label class="flex items-start gap-space-sm cursor-pointer select-none">
+                                        <input class="w-5 h-5 rounded text-primary focus:ring-primary mt-0.5"
+                                            required="" type="checkbox" />
+                                        <span class="font-body-sm text-body-sm text-on-surface">
+                                            <strong>Declaro bajo juramento</strong> que los datos consignados en el
+                                            presente formulario son verdaderos y fidedignos, asumiendo la
+                                            responsabilidad conforme al marco normativo vigente.
+                                        </span>
+                                    </label>
+                                    <label class="flex items-start gap-space-sm cursor-pointer select-none">
+                                        <input class="w-5 h-5 rounded text-primary focus:ring-primary mt-0.5"
+                                            required="" type="checkbox" />
+                                        <span class="font-body-sm text-body-sm text-on-surface">
+                                            Acepto la <strong>Política de Privacidad y Tratamiento de Datos
+                                                Personales</strong> (Ley N° 29733) exclusivamente para el trámite y
+                                            resolución de la presente reclamación.
+                                        </span>
+                                    </label>
+                                    <label class="flex items-start gap-space-sm cursor-pointer select-none">
+                                        <input checked="" class="w-5 h-5 rounded text-primary focus:ring-primary mt-0.5"
+                                            type="checkbox" />
+                                        <span class="font-body-sm text-body-sm text-on-surface">
+                                            Enviar de forma automática una copia fiel y constancia digital en formato
+                                            PDF de esta Hoja de Reclamación a mi correo electrónico consignado.
+                                        </span>
+                                    </label>
+                                </div>
+                                <!-- Action Buttons -->
+                                <div
+                                    class="pt-space-md flex flex-col sm:flex-row items-center justify-end gap-space-md">
+                                    <a class="w-full sm:w-auto px-space-lg py-space-md rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container-high transition-colors text-center"
+                                        data-path="inicio" href="#">
+                                        Cancelar / Volver al inicio
+                                    </a>
+                                    <button
+                                        class="w-full sm:w-auto flex items-center justify-center gap-space-xs bg-primary hover:bg-primary-container text-on-primary px-space-xl py-space-md rounded-lg font-label-lg text-label-lg font-bold shadow-md transition-all"
+                                        type="submit">
+                                        <span class="material-symbols-outlined text-[20px]">send</span>
+                                        <span>Enviar Reclamación Formal</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                        <!-- Dynamic Success Toast / Modal State Container -->
+                        <div class="hidden bg-surface-container-lowest p-space-xl rounded-xl shadow-xl space-y-space-md"
+                            id="confirmationNotice">
+                            <div class="flex items-center gap-space-md">
+                                <div
+                                    class="w-14 h-14 rounded-full bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed">
+                                    <span class="material-symbols-outlined text-[36px]"
+                                        style="font-variation-settings: 'FILL' 1;">check_circle</span>
+                                </div>
+                                <div>
+                                    <span
+                                        class="font-label-sm text-label-sm uppercase font-bold text-primary tracking-wider">Registro
+                                        Exitoso de Reclamación</span>
+                                    <h3 class="font-headline-lg text-headline-lg text-on-surface">Hoja N° LR-2024-00248
+                                    </h3>
+                                </div>
+                            </div>
+                            <p class="font-body-md text-body-md text-on-surface-variant">
+                                Su reclamación ha sido debidamente inscrita en nuestro sistema central. De acuerdo con
+                                el D.S. N° 011-2011-PCM, nuestro equipo de Calidad y Atención al Cliente emitirá la
+                                respuesta en un plazo no mayor a <strong>15 días hábiles</strong>.
+                            </p>
+                            <div
+                                class="bg-surface-container-low p-space-md rounded-lg space-y-1 font-body-sm text-body-sm text-on-surface">
+                                <div><strong>Copia remitida a:</strong> <span
+                                        id="confirmedEmailPlaceholder">correo@ejemplo.com</span></div>
+                                <div><strong>Canal de seguimiento:</strong> atencionalcliente@laramadita.pe</div>
+                            </div>
+                            <button
+                                class="bg-primary text-on-primary px-space-lg py-space-sm rounded-lg font-label-md text-label-md font-bold"
+                                onclick="window.location.reload()">
+                                Entendido, volver a la página principal
+                            </button>
+                        </div>
+                    </div>
+                    <!-- SIDEBAR COLUMN: Legal Reference, FAQ & Direct Assistance (4 of 12) -->
+                    <aside class="lg:col-span-4 space-y-space-lg">
+                        <!-- Live Regulatory Status Widget -->
+                        <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm space-y-space-md">
+                            <div class="flex items-center gap-space-sm text-primary">
+                                <span class="material-symbols-outlined text-[28px]">policy</span>
+                                <h3 class="font-headline-md text-headline-md font-bold text-on-surface">Marco
+                                    Regulatorio</h3>
+                            </div>
+                            <p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                                El presente sistema garantiza el registro fidedigno exigido por el Instituto Nacional de
+                                Defensa de la Competencia y de la Protección de la Propiedad Intelectual (INDECOPI).
+                            </p>
+                            <div class="space-y-space-xs pt-space-xs font-body-sm text-body-sm">
+                                <div class="flex items-center gap-2 text-on-surface">
+                                    <span class="material-symbols-outlined text-secondary text-[18px]">verified</span>
+                                    <span>D.S. N° 011-2011-PCM</span>
+                                </div>
+                                <div class="flex items-center gap-2 text-on-surface">
+                                    <span class="material-symbols-outlined text-secondary text-[18px]">verified</span>
+                                    <span>Ley N° 29571 (Código del Consumidor)</span>
+                                </div>
+                                <div class="flex items-center gap-2 text-on-surface">
+                                    <span class="material-symbols-outlined text-secondary text-[18px]">verified</span>
+                                    <span>Resolución Directorial N° 001-2022-INDECOPI</span>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Clarification: Reclamo vs Queja Visual Card -->
+                        <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm space-y-space-md">
+                            <h3
+                                class="font-headline-sm text-headline-sm text-on-surface font-bold flex items-center gap-2">
+                                <span class="material-symbols-outlined text-primary text-[22px]">help_outline</span>
+                                ¿Reclamo o Queja?
+                            </h3>
+                            <div class="space-y-space-md">
+                                <div class="p-space-md rounded-lg bg-surface-container-low space-y-1">
+                                    <span
+                                        class="font-label-md text-label-md text-primary font-bold flex items-center gap-1">
+                                        <span class="material-symbols-outlined text-[16px]">priority_high</span> Reclamo
+                                    </span>
+                                    <p class="font-body-sm text-body-sm text-on-surface-variant">
+                                        Se fundamenta en la disconformidad con respecto a los <strong>productos
+                                            recibidos</strong> (temperatura, sabor, presentación) o cobros en el
+                                        comprobante.
+                                    </p>
+                                </div>
+                                <div class="p-space-md rounded-lg bg-surface-container-low space-y-1">
+                                    <span
+                                        class="font-label-md text-label-md text-secondary font-bold flex items-center gap-1">
+                                        <span class="material-symbols-outlined text-[16px]">priority_high</span> Queja
+                                    </span>
+                                    <p class="font-body-sm text-body-sm text-on-surface-variant">
+                                        Manifiesta el malestar del cliente ocasionado por una <strong>mala atención o
+                                            trato inadecuado</strong> del personal, sin cuestionar el bien consumido.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Immediate Contact & Fast Resolution -->
+                        <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm space-y-space-md">
+                            <h3
+                                class="font-headline-sm text-headline-sm text-on-surface font-bold flex items-center gap-2">
+                                <span class="material-symbols-outlined text-primary text-[22px]">support_agent</span>
+                                Atención Inmediata
+                            </h3>
+                            <p class="font-body-sm text-body-sm text-on-surface-variant">
+                                Si su requerimiento corresponde a un pedido en curso o desea contactar a la
+                                administración de inmediato:
+                            </p>
+                            <div class="space-y-space-sm pt-space-xs">
+                                <div
+                                    class="flex items-center gap-space-sm bg-surface-container-low p-space-md rounded-lg">
+                                    <div
+                                        class="w-10 h-10 rounded-full bg-surface-container-lowest flex items-center justify-center text-primary shadow-sm">
+                                        <span class="material-symbols-outlined text-[20px]">call</span>
+                                    </div>
+                                    <div>
+                                        <span
+                                            class="font-label-sm text-label-sm text-on-surface-variant block uppercase font-bold">Central
+                                            Telefónica</span>
+                                        <span
+                                            class="font-headline-sm text-headline-sm font-extrabold text-on-surface">(01)
+                                            500-2020</span>
+                                    </div>
+                                </div>
+                                <div
+                                    class="flex items-center gap-space-sm bg-surface-container-low p-space-md rounded-lg">
+                                    <div
+                                        class="w-10 h-10 rounded-full bg-surface-container-lowest flex items-center justify-center text-primary shadow-sm">
+                                        <span class="material-symbols-outlined text-[20px]">mail</span>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <span
+                                            class="font-label-sm text-label-sm text-on-surface-variant block uppercase font-bold">Correo
+                                            Electrónico</span>
+                                        <span
+                                            class="font-label-md text-label-md font-semibold text-on-surface truncate block">atencionalcliente@laramadita.pe</span>
+                                    </div>
+                                </div>
+                                <div
+                                    class="flex items-center gap-space-sm bg-surface-container-low p-space-md rounded-lg">
+                                    <div
+                                        class="w-10 h-10 rounded-full bg-surface-container-lowest flex items-center justify-center text-secondary shadow-sm">
+                                        <span class="material-symbols-outlined text-[20px]">schedule</span>
+                                    </div>
+                                    <div>
+                                        <span
+                                            class="font-label-sm text-label-sm text-on-surface-variant block uppercase font-bold">Horario
+                                            de Respuestas</span>
+                                        <span class="font-body-sm text-body-sm text-on-surface">Lunes a Domingo: 11:30
+                                            am – 11:00 pm</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Visual Restaurant Stamp Illustration -->
+                        <div
+                            class="rounded-xl overflow-hidden shadow-sm relative bg-inverse-surface text-inverse-on-surface p-space-lg flex flex-col justify-between h-56">
+                            <div class="space-y-1 z-10">
+                                <span
+                                    class="font-label-sm text-label-sm uppercase tracking-wider text-secondary-container font-bold">Compromiso
+                                    de Calidad</span>
+                                <h4 class="font-headline-md text-headline-md text-surface-bright font-extrabold">La
+                                    Ramadita Tradición</h4>
+                                <p class="font-body-sm text-body-sm text-tertiary-fixed-dim">
+                                    Más de 20 años sirviendo el sabor del auténtico pollo a la brasa al fuego de carbón.
+                                </p>
+                            </div>
+                            <div
+                                class="flex items-center justify-between z-10 pt-space-md border-t border-tertiary-container/40">
+                                <span class="font-label-sm text-label-sm text-tertiary-fixed-dim">Libro Oficial
+                                    Autorizado</span>
+                                <span
+                                    class="material-symbols-outlined text-secondary-container text-[28px]">local_fire_department</span>
+                            </div>
+                        </div>
+                    </aside>
+                </div>
+            </section>
+            <!-- Script for form interactivity and accessible responses -->
+            <script>
+                function toggleApoderado(isChecked) {
+                    const apoderadoDiv = document.getElementById('apoderadoFields');
+                    if (isChecked) {
+                        apoderadoDiv.classList.remove('hidden');
+                    } else {
+                        apoderadoDiv.classList.add('hidden');
+                    }
+                }
+
+                function updateFileList(input) {
+                    const display = document.getElementById('fileUploadDisplay');
+                    if (input.files && input.files.length > 0) {
+                        const fileCount = input.files.length;
+                        display.textContent = fileCount === 1
+                            ? 'Archivo adjunto: ' + input.files[0].name
+                            : fileCount + ' archivos adjuntados correctamente.';
+                        display.classList.remove('hidden');
+                    } else {
+                        display.classList.add('hidden');
+                    }
+                }
+
+                function handleFormSubmit() {
+                    const emailVal = document.getElementById('email').value || 'su correo';
+                    document.getElementById('confirmedEmailPlaceholder').innerText = emailVal;
+
+                    const form = document.getElementById('reclamacionesForm');
+                    const notice = document.getElementById('confirmationNotice');
+
+                    form.classList.add('hidden');
+                    notice.classList.remove('hidden');
+                    window.scrollTo({top: notice.offsetTop - 120, behavior: 'smooth'});
+                }
+            </script>
+        </div>
+    </main>
+    <footer class="w-full bg-inverse-surface text-inverse-on-surface">
+        <div class="max-w-7xl mx-auto px-margin md:px-margin-tablet lg:px-margin-desktop pt-space-3xl pb-space-2xl">
+            <div
+                class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-xl pb-space-2xl border-b border-tertiary-container/30">
+                <div class="space-y-space-md">
+                    <div class="flex items-center gap-space-sm">
+                        <div
+                            class="w-10 h-10 rounded-lg bg-primary-container flex items-center justify-center text-on-primary">
+                            <span class="material-symbols-outlined text-[24px]">local_fire_department</span></div>
+                        <div>
+                            <h3 class="font-headline-md text-headline-md text-surface-bright leading-none">La Ramadita
+                            </h3>
+                            <p class="font-label-sm text-label-sm text-tertiary-fixed-dim mt-1">Pollería &amp;
+                                Restaurante</p>
+                        </div>
+                    </div>
+                    <p class="font-body-sm text-body-sm text-tertiary-fixed-dim">El auténtico sabor del pollo a la brasa
+                        al fuego de carbón, crocante por fuera y jugoso por dentro.</p>
+                    <div class="flex items-center gap-space-sm"><span
+                            class="w-9 h-9 rounded-lg bg-inverse-surface/80 flex items-center justify-center text-surface-bright hover:bg-primary transition-colors cursor-pointer"><span
+                                class="material-symbols-outlined text-[20px]">share</span></span><span
+                            class="w-9 h-9 rounded-lg bg-inverse-surface/80 flex items-center justify-center text-surface-bright hover:bg-primary transition-colors cursor-pointer"><span
+                                class="material-symbols-outlined text-[20px]">photo_camera</span></span><span
+                            class="w-9 h-9 rounded-lg bg-inverse-surface/80 flex items-center justify-center text-surface-bright hover:bg-primary transition-colors cursor-pointer"><span
+                                class="material-symbols-outlined text-[20px]">video_library</span></span><span
+                            class="w-9 h-9 rounded-lg bg-inverse-surface/80 flex items-center justify-center text-surface-bright hover:bg-primary transition-colors cursor-pointer"><span
+                                class="material-symbols-outlined text-[20px]">chat</span></span></div>
+                </div>
+                <div class="space-y-space-md">
+                    <h4 class="font-headline-sm text-headline-sm text-surface-bright">Horarios y Central</h4>
+                    <div class="space-y-space-sm">
+                        <div class="flex items-start gap-space-xs text-tertiary-fixed-dim font-body-sm text-body-sm">
+                            <span
+                                class="material-symbols-outlined text-secondary-container text-[18px] mt-0.5">schedule</span>
+                            <div>
+                                <p class="text-surface-bright font-semibold">Lunes a Jueves:</p>
+                                <p>12:00 pm - 10:00 pm</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-space-xs text-tertiary-fixed-dim font-body-sm text-body-sm">
+                            <span
+                                class="material-symbols-outlined text-secondary-container text-[18px] mt-0.5">schedule</span>
+                            <div>
+                                <p class="text-surface-bright font-semibold">Viernes a Domingo:</p>
+                                <p>12:00 pm - 11:30 pm</p>
+                            </div>
+                        </div>
+                        <div
+                            class="flex items-center gap-space-xs text-tertiary-fixed-dim font-body-sm text-body-sm pt-space-xs">
+                            <span class="material-symbols-outlined text-primary-fixed text-[18px]">call</span>
+                            <div><span class="text-tertiary-fixed-dim">Pedidos: </span><span
+                                    class="text-surface-bright font-bold">(01) 500-2020</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="space-y-space-md">
+                    <h4 class="font-headline-sm text-headline-sm text-surface-bright">Nuestras Sedes</h4>
+                    <ul class="space-y-space-sm font-body-sm text-body-sm text-tertiary-fixed-dim">
+                        <li class="flex items-start gap-space-xs"><span
+                                class="material-symbols-outlined text-secondary-container text-[18px] mt-0.5">storefront</span>
+                            <div>
+                                <p class="text-surface-bright font-semibold">Sede Miraflores</p>
+                                <p>Av. Larco 820</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-space-xs"><span
+                                class="material-symbols-outlined text-secondary-container text-[18px] mt-0.5">storefront</span>
+                            <div>
+                                <p class="text-surface-bright font-semibold">Sede Surco</p>
+                                <p>Av. Benavides 3410</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-space-xs"><span
+                                class="material-symbols-outlined text-secondary-container text-[18px] mt-0.5">storefront</span>
+                            <div>
+                                <p class="text-surface-bright font-semibold">Sede San Miguel</p>
+                                <p>Av. La Marina 1980</p>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+                <div class="space-y-space-md">
+                    <h4 class="font-headline-sm text-headline-sm text-surface-bright">Atención al Cliente</h4>
+                    <div class="space-y-space-sm font-body-sm text-body-sm text-tertiary-fixed-dim"><a
+                            class="block hover:text-surface-bright transition-colors"
+                            data-path="politicas-de-privacidad" href="#">Políticas de Privacidad</a><a
+                            class="block hover:text-surface-bright transition-colors" data-path="terminos-y-condiciones"
+                            href="#">Términos y Condiciones</a><a
+                            class="block hover:text-surface-bright transition-colors" data-path="preguntas-frecuentes"
+                            href="#">Preguntas Frecuentes</a><a
+                            class="mt-space-md inline-flex items-center gap-space-xs bg-surface-container-lowest text-on-surface px-space-md py-space-sm rounded-lg font-label-md text-label-md font-bold hover:bg-surface-container-high transition-colors"
+                            data-path="libro-de-reclamaciones" href="#"><span
+                                class="material-symbols-outlined text-primary text-[20px]">menu_book</span><span>Libro
+                                de Reclamaciones</span></a></div>
+                </div>
+            </div>
+            <div
+                class="pt-space-lg flex flex-col md:flex-row items-center justify-between gap-space-md text-tertiary-fixed-dim font-body-sm text-body-sm">
+                <div>
+                    <p>© 2024 La Ramadita Pollería &amp; Restaurante. Todos los derechos reservados.</p>
+                </div>
+                <div class="flex items-center gap-space-sm flex-wrap justify-center"><span
+                        class="font-label-sm text-label-sm uppercase tracking-wider text-tertiary-fixed">Métodos de
+                        pago:</span><span
+                        class="px-2 py-1 rounded bg-inverse-surface/80 text-surface-bright font-label-sm text-label-sm">Visa</span><span
+                        class="px-2 py-1 rounded bg-inverse-surface/80 text-surface-bright font-label-sm text-label-sm">Mastercard</span><span
+                        class="px-2 py-1 rounded bg-inverse-surface/80 text-secondary-container font-label-sm text-label-sm font-bold">Yape</span><span
+                        class="px-2 py-1 rounded bg-inverse-surface/80 text-surface-bright font-label-sm text-label-sm font-bold">Plin</span><span
+                        class="px-2 py-1 rounded bg-inverse-surface/80 text-surface-bright font-label-sm text-label-sm">Efectivo</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+
+</html>

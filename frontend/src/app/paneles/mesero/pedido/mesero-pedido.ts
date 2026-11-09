@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, ReplaySubject, of, switchMap, take } from 'rxjs';
 import { Icono } from '../../../shared/ui/icono/icono';
+import { FotoProducto } from '../../../shared/ui/foto-producto/foto-producto';
 import {
   ETIQUETA_CATEGORIA,
   SIN_ENTRADA_CRIOLLO,
@@ -33,7 +34,7 @@ type Hoja = 'ticket' | 'nota' | 'cuenta' | 'cliente' | null;
 @Component({
   selector: 'app-mesero-pedido',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, Icono, RouterLink],
+  imports: [FormsModule, Icono, RouterLink, FotoProducto],
   templateUrl: './mesero-pedido.html',
 })
 export class MeseroPedido {

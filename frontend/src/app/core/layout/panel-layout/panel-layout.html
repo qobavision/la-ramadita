@@ -1,4 +1,4 @@
-<div class="panel" [class.panel--operativo]="config.compacto" [class.panel--supervision]="config.filtrosCocina" [class.panel--admin]="config.nombre === 'Administración'">
+<div class="panel" [class.panel--operativo]="config.compacto" [class.panel--visita]="panelPropio()" [class.panel--supervision]="config.filtrosCocina" [class.panel--admin]="config.nombre === 'Administración'">
   <aside class="panel__lateral">
     <a class="panel__marca" routerLink="./" aria-label="La Ramadita">
       <span class="panel__logo">
@@ -50,6 +50,13 @@
   </aside>
 
   <div class="panel__cuerpo">
+    @if (config.compacto && panelPropio(); as destino) {
+      <nav class="panel__retorno-operativo" aria-label="Volver a mi panel">
+        <a class="panel__regresar" [routerLink]="destino" [attr.aria-label]="'Volver a ' + rolEtiqueta()">
+          <app-icono nombre="volver" [tamano]="16" /> Volver a {{ rolEtiqueta() }}
+        </a>
+      </nav>
+    }
     @if (mostrarAvisosOperativos) {
       <app-mesero-globo />
     }
@@ -61,12 +68,6 @@
 
       @if (usuario(); as u) {
         <div class="panel__usuario">
-          @if (panelAsignado(); as destino) {
-            <a class="panel__regresar" [routerLink]="destino" title="Ir al panel de la función asignada">
-              <app-icono nombre="flecha" [tamano]="16" />
-              <span>Ir a {{ etiquetaFuncion() }}</span>
-            </a>
-          }
           @if (panelPropio(); as destino) {
             <a class="panel__regresar" [routerLink]="destino" title="Volver a mi panel">
               <app-icono nombre="volver" [tamano]="16" />

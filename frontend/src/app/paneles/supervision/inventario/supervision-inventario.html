@@ -347,43 +347,48 @@
   <app-dialogo
     eyebrow="Inventario"
     [titulo]="editando() ? 'Editar insumo' : 'Agregar insumo'"
-    [descripcion]="
-      editando()
-        ? 'Al cambiar kilogramo↔gramo o litro↔mililitro se convierten stock, mínimo y recetas. Unidad no se convierte.'
-        : 'La unidad elegida será la unidad base de este insumo. Después solo se podrá pasar de kilogramo a gramo o de litro a mililitro.'
-    "
+    descripcion="Aquí anotas el nombre, la unidad y cuánto hay de este insumo."
     (cerrar)="cerrar()"
   >
-    @if (error(); as texto) {
-      <div class="alert alert-danger py-2 small" role="alert">{{ texto }}</div>
-    }
-    <div class="lr-formulario">
-      <div class="lr-campo--completo">
-        <label class="form-label" for="ins-nom">Nombre del insumo</label>
-        <input id="ins-nom" class="form-control" [ngModel]="nombre()" (ngModelChange)="nombre.set($event)" />
-      </div>
-      <div>
-        <label class="form-label" for="ins-uni">Unidad de medida</label>
-        <select id="ins-uni" class="form-select" [ngModel]="unidad()" (ngModelChange)="cambiarUnidadInsumo($event)">
-          @for (u of unidades; track u) {
-            <option [ngValue]="u">{{ u }}</option>
+    <div class="lr-alta-ficha lr-receta-modal">
+      @if (error(); as texto) {
+        <div class="alert alert-danger py-2 small mb-0" role="alert">{{ texto }}</div>
+      }
+      <section class="lr-receta-datos">
+        <div class="lr-formulario">
+          <div class="lr-campo--completo">
+            <label class="form-label" for="ins-nom">Nombre del insumo</label>
+            <input
+              id="ins-nom"
+              class="form-control"
+              placeholder="Ejemplo: papa, pollo"
+              [ngModel]="nombre()"
+              (ngModelChange)="nombre.set($event)"
+            />
+          </div>
+          <div class="lr-zona-cantidades">
+            <div>
+              <label class="form-label" for="ins-uni">Unidad de medida</label>
+              <select id="ins-uni" class="form-select" [ngModel]="unidad()" (ngModelChange)="cambiarUnidadInsumo($event)">
+                @for (u of unidades; track u) {
+                  <option [ngValue]="u">{{ u }}</option>
+                }
+              </select>
+            </div>
+            <div>
+              <label class="form-label" for="ins-min">Stock mínimo</label>
+              <input id="ins-min" class="form-control" type="number" min="0" step="any" [ngModel]="minimo()" (ngModelChange)="minimo.set($event)" />
+            </div>
+            <div>
+              <label class="form-label" for="ins-stk">{{ editando() ? 'Stock actual' : 'Stock inicial' }}</label>
+              <input id="ins-stk" class="form-control" type="number" min="0" step="any" [ngModel]="stock()" (ngModelChange)="stock.set($event)" [disabled]="!!editando()" />
+            </div>
+          </div>
+          @if (editando()) {
+            <p class="lr-campo--completo form-text mb-0">1 kg = 1000 g. El stock se actualiza con las recepciones. El mínimo sí se puede editar.</p>
           }
-        </select>
-        @if (editando()) {
-          <div class="form-text">1 kg = 1000 g. El stock actual también se convierte para que no salga stock bajo por error.</div>
-        }
-      </div>
-      <div>
-        <label class="form-label" for="ins-min">Stock mínimo</label>
-        <input id="ins-min" class="form-control" type="number" min="0" step="any" [ngModel]="minimo()" (ngModelChange)="minimo.set($event)" />
-      </div>
-      <div class="lr-campo--completo">
-        <label class="form-label" for="ins-stk">{{ editando() ? 'Stock actual' : 'Stock inicial' }}</label>
-        <input id="ins-stk" class="form-control" type="number" min="0" step="any" [ngModel]="stock()" (ngModelChange)="stock.set($event)" [disabled]="!!editando()" />
-        @if (editando()) {
-          <div class="form-text">El stock se actualiza con las recepciones. El mínimo sí se puede editar.</div>
-        }
-      </div>
+        </div>
+      </section>
       <div class="lr-formulario__pie">
         <button type="button" class="btn btn-outline-secondary" (click)="cerrar()">Cancelar</button>
         <button type="button" class="btn btn-primary" (click)="guardarInsumo()" [disabled]="enviando()">Guardar</button>
@@ -397,55 +402,67 @@
     ancho="ancho"
     eyebrow="Recetas"
     [titulo]="recetaEditando() ? 'Editar receta' : 'Agregar receta'"
-    descripcion="El precio se define en Menús. Aquí solo se elige categoría, ámbito y los insumos."
     (cerrar)="cerrar()"
   >
-    <div class="lr-receta-modal">
+    <div class="lr-receta-modal lr-receta-ficha lr-alta-ficha">
       @if (error(); as texto) {
         <div class="alert alert-danger py-2 small mb-0" role="alert">{{ texto }}</div>
       }
       @if (insumosActivos().length === 0) {
         <p class="lr-nota mb-0">
           <app-icono nombre="alerta" [tamano]="16" />
-          <span>No hay insumos disponibles. Registra primero los insumos del inventario.</span>
+          <span>Primero registra los insumos. Sin insumos no se puede armar la receta.</span>
         </p>
       }
 
-      <section class="lr-receta-bloque">
-        <h3>Datos de la receta</h3>
-        <div class="lr-formulario">
+      <div class="lr-receta-alta">
+        <section class="lr-receta-datos">
+          <div class="lr-receta-datos__tope">
+            <h3>Datos de la receta</h3>
+            @if (!recetaEditando()) {
+              <span>Nueva</span>
+            }
+          </div>
           <div class="lr-campo--completo">
-            <label class="form-label" for="rec-nom">Nombre de receta</label>
+            <label class="form-label" for="rec-nom">Nombre</label>
             <input
               id="rec-nom"
               class="form-control"
-              placeholder="Arroz con pollo, ceviche, ensalada criolla…"
+              placeholder="Ejemplo: arroz con pollo, ceviche, ensalada criolla"
               [ngModel]="recetaNombre()"
               (ngModelChange)="recetaNombre.set($event)"
             />
           </div>
-          <div>
-            <label class="form-label" for="rec-cat">Categoría</label>
-            <select id="rec-cat" class="form-select" [ngModel]="recetaCategoria()" (ngModelChange)="recetaCategoria.set($event)">
-              @for (c of categoriasReceta(); track c) {
-                <option [ngValue]="c">{{ c }}</option>
-              }
-            </select>
+          <div class="lr-receta-datos__par">
+            <div>
+              <label class="form-label" for="rec-cat">Tipo de plato</label>
+              <select id="rec-cat" class="form-select" [ngModel]="recetaCategoria()" (ngModelChange)="recetaCategoria.set($event)">
+                @for (c of categoriasReceta(); track c) {
+                  <option [ngValue]="c">{{ c }}</option>
+                }
+              </select>
+            </div>
+            <div>
+              <label class="form-label" for="rec-amb">Dónde se vende</label>
+              <select id="rec-amb" class="form-select" [ngModel]="recetaAmbito()" (ngModelChange)="recetaAmbito.set($event)">
+                @for (a of ambitos; track a.valor) {
+                  <option [ngValue]="a.valor">{{ a.etiqueta }}</option>
+                }
+              </select>
+            </div>
           </div>
-          <div>
-            <label class="form-label" for="rec-amb">Ámbito</label>
-            <select id="rec-amb" class="form-select" [ngModel]="recetaAmbito()" (ngModelChange)="recetaAmbito.set($event)">
-              @for (a of ambitos; track a.valor) {
-                <option [ngValue]="a.valor">{{ a.etiqueta }}</option>
-              }
-            </select>
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <section class="lr-receta-bloque">
+        <app-editor-imagen-producto [compacto]="true" [imagen]="recetaEditando()?.imagen" [nombre]="recetaNombre()" [bloqueado]="enviando()" />
+      </div>
+
+      <section class="lr-receta-ingredientes">
         <h3>Insumos</h3>
-        <p class="lr-receta-bloque__ayuda">La unidad sale del insumo. Kilogramo↔gramo y litro↔mililitro se convierten al editar el insumo.</p>
+        <p class="lr-receta-bloque__ayuda">
+          <app-icono nombre="lista" [tamano]="15" />
+          <span>Aquí van los insumos de esta receta y cuánto lleva de cada uno.</span>
+        </p>
+        <div class="lr-receta-cols" aria-hidden="true"><span>Insumo</span><span>Cantidad</span><span>Unidad</span><span></span></div>
         @for (l of lineasReceta(); track l.clave) {
           <div class="lr-receta-linea">
             <div class="lr-receta-linea__insumo">
@@ -456,7 +473,7 @@
                 [ngModel]="l.insumoId"
                 (ngModelChange)="cambiarLineaReceta(l.clave, 'insumoId', $event)"
               >
-                <option [ngValue]="0">Selecciona</option>
+                <option [ngValue]="0">Elige un insumo</option>
                 @for (i of insumosActivos(); track i.id) {
                   <option [ngValue]="i.id">{{ i.nombre }}</option>
                 }
@@ -470,11 +487,12 @@
                 type="number"
                 min="0"
                 step="any"
+                placeholder="0"
                 [ngModel]="l.cantidad"
                 (ngModelChange)="cambiarLineaReceta(l.clave, 'cantidad', $event)"
               />
             </div>
-            <div>
+            <div class="lr-receta-linea__unidad">
               <label class="form-label" [attr.for]="'rec-uni-' + l.clave">Unidad</label>
               <input class="form-control" [id]="'rec-uni-' + l.clave" [value]="insumoDe(l.insumoId)?.unidad ?? '—'" disabled />
             </div>
@@ -486,7 +504,7 @@
                 [disabled]="lineasReceta().length <= 1"
                 (click)="quitarLineaReceta(l.clave)"
               >
-                <app-icono nombre="cerrar" [tamano]="16" />
+                <app-icono nombre="eliminar" [tamano]="16" />
               </button>
             </div>
           </div>
@@ -512,10 +530,9 @@
     ancho="ancho"
     eyebrow="Combos"
     [titulo]="comboEditando() ? 'Editar combo' : 'Agregar combo'"
-    descripcion="El precio se define en Menús. Aquí juntas recetas ya registradas, por ejemplo pollo entero + chaufa."
     (cerrar)="cerrar()"
   >
-    <div class="lr-receta-modal">
+    <div class="lr-receta-modal lr-receta-ficha lr-alta-ficha">
       @if (error(); as texto) {
         <div class="alert alert-danger py-2 small mb-0" role="alert">{{ texto }}</div>
       }
@@ -526,35 +543,46 @@
         </p>
       }
 
-      <section class="lr-receta-bloque">
-        <h3>Datos del combo</h3>
-        <div class="lr-formulario">
+      <div class="lr-receta-alta">
+        <section class="lr-receta-datos">
+          <div class="lr-receta-datos__tope">
+            <h3>Datos del combo</h3>
+            @if (!comboEditando()) {
+              <span>Nuevo</span>
+            }
+          </div>
           <div class="lr-campo--completo">
-            <label class="form-label" for="cmb-nom">Nombre del combo</label>
+            <label class="form-label" for="cmb-nom">Nombre</label>
             <input
               id="cmb-nom"
               class="form-control"
-              placeholder="1 Pollo A La Brasa + Papas Fritas + Ensalada + Chaufa"
+              placeholder="Ejemplo: pollo a la brasa con chaufa"
               [ngModel]="comboNombre()"
               (ngModelChange)="comboNombre.set($event)"
             />
           </div>
           <div>
-            <label class="form-label" for="cmb-amb">Ámbito</label>
+            <label class="form-label" for="cmb-amb">Dónde se vende</label>
             <select id="cmb-amb" class="form-select" [ngModel]="comboAmbito()" (ngModelChange)="comboAmbito.set($event)">
               @for (a of ambitos; track a.valor) {
                 <option [ngValue]="a.valor">{{ a.etiqueta }}</option>
               }
             </select>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section class="lr-receta-bloque">
+        <app-editor-imagen-producto [compacto]="true" [imagen]="comboEditando()?.imagen" [nombre]="comboNombre()" [bloqueado]="enviando()" />
+      </div>
+
+      <section class="lr-receta-ingredientes">
         <h3>Recetas</h3>
-        <p class="lr-receta-bloque__ayuda">Mínimo dos recetas. Las papas y la ensalada ya van dentro de la receta del pollo.</p>
+        <p class="lr-receta-bloque__ayuda">
+          <app-icono nombre="lista" [tamano]="15" />
+          <span>Aquí van las recetas de este combo y cuántas lleva de cada una.</span>
+        </p>
+        <div class="lr-receta-cols lr-receta-cols--combo" aria-hidden="true"><span>Receta</span><span>Cantidad</span><span></span></div>
         @for (l of lineasCombo(); track l.clave) {
-          <div class="lr-receta-linea">
+          <div class="lr-receta-linea lr-receta-linea--combo">
             <div class="lr-receta-linea__insumo">
               <label class="form-label" [attr.for]="'cmb-rec-' + l.clave">Receta</label>
               <select
@@ -563,7 +591,7 @@
                 [ngModel]="l.productoId"
                 (ngModelChange)="cambiarLineaCombo(l.clave, 'productoId', $event)"
               >
-                <option [ngValue]="0">Selecciona</option>
+                <option [ngValue]="0">Elige una receta</option>
                 @for (r of recetasComboDisponibles(l.productoId); track r.id) {
                   <option [ngValue]="r.id">{{ r.nombre }}</option>
                 }
@@ -589,7 +617,7 @@
                 [disabled]="lineasCombo().length <= 2"
                 (click)="quitarLineaCombo(l.clave)"
               >
-                <app-icono nombre="cerrar" [tamano]="16" />
+                <app-icono nombre="eliminar" [tamano]="16" />
               </button>
             </div>
           </div>

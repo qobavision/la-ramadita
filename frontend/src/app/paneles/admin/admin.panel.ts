@@ -8,13 +8,13 @@ import { ConfiguracionPanel } from '../../core/layout/panel-layout/panel.config'
  */
 export const PANEL_ADMIN: ConfiguracionPanel = {
   nombre: 'Administración',
-  eyebrow: 'Panel de control',
+  eyebrow: 'Análisis',
   menu: [
     { etiqueta: 'Dashboard', icono: 'tablero', ruta: '', disponible: true },
     { etiqueta: 'Empleados', icono: 'empleados', ruta: 'empleados', disponible: true },
     { etiqueta: 'Usuarios y accesos', icono: 'usuarios', ruta: 'usuarios', disponible: true },
-    { etiqueta: 'Reportes / BI', icono: 'reportes', ruta: 'reportes' },
-    { etiqueta: 'Control de caja', icono: 'caja', ruta: 'control-caja' },
+    { etiqueta: 'Reportes / BI', icono: 'reportes', ruta: 'reportes', disponible: true },
+    { etiqueta: 'Control de caja', icono: 'caja', ruta: 'control-caja', disponible: true },
     { etiqueta: 'Accesos operativos', icono: 'accesos', ruta: 'accesos', disponible: true },
   ],
 };

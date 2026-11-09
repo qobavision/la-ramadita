@@ -25,6 +25,7 @@ describe('CartasService', () => {
       expect(carta.vigente).toBe(true);
       expect(carta.detalles[0].productoId).toBe(11);
       expect(carta.detalles[0].precioEfectivo).toBe(30);
+      expect(carta.detalles[0].imagen).toBe(environment.apiUrl + '/productos/imagenes/foto.jpg');
     });
     const peticion = http.expectOne((req) => req.url === `${environment.apiUrl}/cartas/vigente`);
     expect(peticion.request.params.get('ambito')).toBe('RESTAURANTE');
@@ -40,6 +41,7 @@ describe('CartasService', () => {
           id: 4,
           productoId: 11,
           nombre: 'Ceviche',
+          imagenUrl: '/productos/imagenes/foto.jpg',
           seccion: 'A_LA_CARTA',
           precioDia: 30,
           precioBase: 32,

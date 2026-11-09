@@ -1,0 +1,64 @@
+<header class="ad-chart__head">
+  <div><h3>{{ titulo() }}</h3><p>{{ descripcion() }}</p></div>
+  @if (series().length) {
+    <div class="ad-chart__keys">
+      @for (serie of series(); track serie; let i = $index) {
+        <span><i [style.background]="colores[i]"></i>{{ serie }}</span>
+      }
+    </div>
+  }
+</header>
+@if (vacio()) {
+  <div class="ad-chart__empty">No hay datos para este periodo.</div>
+} @else if (tipo() === 'dona') {
+  <div class="ad-chart__distribution">
+    <div class="ad-chart__ring">
+      <svg viewBox="0 0 192 192" role="img" [attr.aria-label]="titulo()">
+        <circle cx="96" cy="96" r="68" fill="none" stroke="#f1f5f9" stroke-width="24" />
+        @for (arco of anillos(); track arco.etiqueta) {
+          <circle cx="96" cy="96" r="68" fill="none" [attr.stroke]="arco.color" stroke-width="24"
+            [attr.stroke-dasharray]="arco.longitud + ' ' + (427.26 - arco.longitud)" [attr.stroke-dashoffset]="arco.inicio" transform="rotate(-90 96 96)">
+            <title>{{ arco.etiqueta }}: {{ formato(arco.valor) }} · {{ arco.porcentaje.toFixed(1) }} %</title>
+          </circle>
+        }
+      </svg>
+      <div class="ad-chart__center"><small>{{ centro() }}</small><strong>{{ compacto(total()) }}</strong></div>
+    </div>
+    <div class="ad-chart__legend">
+      @for (arco of anillos(); track arco.etiqueta) {
+        <div><i [style.background]="arco.color"></i><span>{{ arco.etiqueta }}<small>{{ arco.porcentaje.toFixed(1) }} %</small></span><strong>{{ formato(arco.valor) }}</strong></div>
+      }
+    </div>
+  </div>
+} @else if (tipo() === 'horizontal') {
+  <div class="ad-chart__ranking">
+    @for (dato of datos(); track dato.etiqueta; let i = $index) {
+      <div class="ad-chart__rank" [attr.title]="descripcionDato(dato)">
+        <div><span><small>{{ (i + 1).toString().padStart(2, '0') }}</small>{{ dato.etiqueta }}</span><strong>{{ formato(dato.valor) }}</strong></div>
+        <span class="ad-chart__track"><i [style.width.%]="dato.valor / maximo() * 100" [style.background]="dato.color ?? colores[0]"></i></span>
+      </div>
+    }
+  </div>
+} @else {
+  <div class="ad-chart__bar-area">
+    <div class="ad-chart__axis"><span>{{ compacto(maximo()) }}</span><span>{{ compacto(maximo() / 2) }}</span><span>0</span></div>
+    <div class="ad-chart__scroll">
+      <div class="ad-chart__bars" [class.ad-chart__bars--rotulo]="paso() > 38" [style.min-width.px]="datos().length * paso()">
+        @for (dato of datos(); track $index) {
+          <div class="ad-chart__column" tabindex="0" role="img" [attr.aria-label]="descripcionDato(dato)" [attr.title]="descripcionDato(dato)">
+            <div class="ad-chart__pair">
+              <i [style.height.%]="dato.valor / maximo() * 100" [style.background]="dato.color ?? colores[0]"></i>
+              @if (dato.secundario != null) { <i [style.height.%]="dato.secundario / maximo() * 100" [style.background]="colores[1]"></i> }
+            </div>
+            @if (dato.resultado) {
+              <strong class="ad-chart__resultado" [class.ad-chart__resultado--ok]="dato.tono === 'ok'" [class.ad-chart__resultado--falta]="dato.tono === 'falta'" [class.ad-chart__resultado--sobra]="dato.tono === 'sobra'" [class.ad-chart__resultado--mixto]="dato.tono === 'mixto'">{{ dato.resultado }}</strong>
+            }
+            <span>{{ dato.etiqueta }}</span>
+            @if (dato.detalle) { <span>{{ dato.detalle }}</span> }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}
+@if (nota()) { <footer>{{ nota() }}</footer> }

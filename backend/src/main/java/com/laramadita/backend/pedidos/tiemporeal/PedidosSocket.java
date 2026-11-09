@@ -34,6 +34,11 @@ public class PedidosSocket extends TextWebSocketHandler {
 		sesiones.values().forEach(sesion -> enviar(sesion, "{\"tipo\":\"TURNO_EN_CIERRE\"}"));
 	}
 
+    @TransactionalEventListener
+    public void imagenActualizada(com.laramadita.backend.productos.imagenes.ImagenProductoActualizada evento) {
+        sesiones.values().forEach(sesion -> enviar(sesion, "{\"tipo\":\"CATALOGO_ACTUALIZADO\"}"));
+    }
+
 	private void enviar(WebSocketSession sesion) {
 		enviar(sesion, "{\"tipo\":\"PEDIDOS_ACTUALIZADOS\"}");
 	}

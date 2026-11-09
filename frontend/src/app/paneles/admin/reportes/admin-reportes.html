@@ -1,56 +1,94 @@
-<app-encabezado-pagina
-  eyebrow="Análisis"
-  titulo="Reportes / BI"
-  descripcion="Indicadores, comparaciones y consulta histórica de ventas en un solo lugar. Los reportes se generan a partir de la información registrada por el sistema."
->
-  <span acciones class="lr-pildora">
-    <app-icono nombre="calendario" [tamano]="14" />
-    Periodo y unidad aplican a todas las pestañas
-  </span>
-</app-encabezado-pagina>
-
-<app-filtros-consulta [(periodo)]="periodo" [(unidad)]="unidad" />
-
-<div class="lr-pestanas" role="tablist" aria-label="Tipos de reporte">
+<app-filtros-consulta [(periodo)]="periodo" [(unidad)]="unidad" [(desde)]="desde" [(hasta)]="hasta" />
+@if (consulta.cargando()) { <p class="ad-caption" role="status">Consultando información…</p> }
+@if (consulta.error(); as error) { <div class="alert alert-danger py-2 small" role="alert">{{ error }} <button class="btn btn-sm btn-outline-danger ms-2" (click)="consulta.reintentar()">Reintentar</button></div> }
+@if (datos().rango.error; as error) { <p class="alert alert-danger py-2 small" role="alert">{{ error }}</p> }
+<div class="lr-pestanas ad-tabs" role="tablist" aria-label="Análisis del negocio">
   @for (p of pestanas; track p.id) {
-    <button type="button" role="tab" [attr.aria-selected]="p.id === pestana()" (click)="pestana.set(p.id)">
-      {{ p.etiqueta }}
-    </button>
+    <button type="button" role="tab" [attr.aria-selected]="p.id === pestana()" [attr.aria-controls]="'reporte-' + p.id" (click)="pestana.set(p.id)">{{ p.etiqueta }}</button>
   }
 </div>
-
-@switch (actual().id) {
-  @case ('resumen') {
-    <section class="lr-rejilla mb-3" aria-label="Indicadores del periodo">
-      @for (k of indicadoresResumen; track k.etiqueta) {
-        <article class="lr-kpi lr-kpi--lleno lr-kpi--{{ k.tono }}">
-          <span>{{ k.etiqueta }}</span>
-          <strong aria-label="Sin datos">—</strong>
-          <small>Disponible cuando existan ventas</small>
-        </article>
+<div role="tabpanel" [id]="'reporte-' + pestana()">
+@switch (pestana()) {
+  @case ('analisis') {
+    <section class="ad-intel">
+      <header class="ad-intel__hero">
+        <div>
+          <span class="ad-intel__marca"><app-icono nombre="reportes" [tamano]="16" /> Análisis inteligente</span>
+          <h2>{{ analisis().titulo }}</h2>
+          <p>{{ analisis().fechas }}@if (unidad() !== 'consolidado') { · {{ negocio() }} }</p>
+        </div>
+        @if (!analisis().vacio) {
+          <div class="ad-intel__cifra">
+            <small>Dinero cobrado</small>
+            <strong>{{ analisis().cifra }}</strong>
+            <span>{{ analisis().apoyo }}</span>
+          </div>
+        }
+      </header>
+      @if (analisis().vacio) {
+        <p class="ad-intel__vacio">{{ analisis().resumen }}</p>
+      } @else {
+        <p class="ad-intel__resumen">{{ analisis().resumen }}</p>
+        <div class="ad-intel__grid">
+          @for (tarjeta of analisis().tarjetas; track tarjeta.etiqueta) {
+            <article>
+              <app-icono [nombre]="tarjeta.icono" [tamano]="18" />
+              <div>
+                <small>{{ tarjeta.etiqueta }}</small>
+                <strong>{{ tarjeta.valor }}</strong>
+                <p>{{ tarjeta.detalle }}</p>
+              </div>
+            </article>
+          }
+        </div>
+        <p class="ad-intel__nota">Esta lectura sale de los cobros del periodo. No calcula ganancia ni cuenta personas.</p>
       }
     </section>
-    <div class="lr-dashboard-fila">
-      <app-bloque-grafico titulo="Evolución del periodo" icono="tendencia" tipo="barras" />
-      <app-bloque-grafico titulo="Restaurante vs Pollería" icono="dona" tipo="dona" />
+  }
+  @case ('productos') {
+    <div class="ad-toolbar">
+      <div><h2 class="h6 mb-1">Productos cobrados</h2><p class="ad-caption mb-0">Cantidad vendida e importe cobrado. El importe no es ganancia.</p></div>
+      <div class="lr-segmento" role="group" aria-label="Ordenar productos">
+        <button type="button" [class.activo]="orden() === 'importe'" [attr.aria-pressed]="orden() === 'importe'" (click)="orden.set('importe')">Por importe</button>
+        <button type="button" [class.activo]="orden() === 'cantidad'" [attr.aria-pressed]="orden() === 'cantidad'" (click)="orden.set('cantidad')">Por cantidad</button>
+      </div>
     </div>
+    <div class="ad-grid">
+      <app-grafico-admin [titulo]="orden() === 'importe' ? 'Los 8 productos que más dinero cobraron' : 'Los 8 productos más vendidos'" [descripcion]="orden() === 'importe' ? 'Ranking por importe cobrado' : 'Ranking por unidades vendidas'" tipo="horizontal" [datos]="ranking()" [monetario]="orden() === 'importe'" />
+      <app-grafico-admin titulo="El peso de cada categoría" descripcion="Participación sobre el importe cobrado" tipo="dona" [datos]="categorias()" centro="Cobrado" />
+    </div>
+    <section class="ad-panel"><div class="ad-scroll"><table class="ad-table"><thead><tr><th>Producto</th><th>Categoría</th><th class="num">Unidades</th><th class="num">Importe cobrado</th><th class="num">Participación</th></tr></thead><tbody>
+      @for (p of productos(); track p.id) { <tr><td><strong>{{ p.nombre }}</strong></td><td>{{ p.categoria }}</td><td class="num">{{ numero(p.cantidad) }}</td><td class="num"><strong>{{ soles(p.importe) }}</strong></td><td class="num">{{ porcentaje(p.importe) }}</td></tr> }
+      @empty { <tr><td colspan="5" class="ad-empty">No hay productos vendidos en este periodo.</td></tr> }
+    </tbody></table></div><footer class="ad-panel__foot">Los menús y combos se cuentan como productos vendidos; sus componentes no se vuelven a sumar.</footer></section>
   }
-  @case ('historico') {
-    <app-tabla-listado
-      [columnas]="columnasHistorico"
-      [total]="0"
-      vacioIcono="historial"
-      vacioTitulo="Sin ventas en el periodo"
-      vacioDescripcion="Aquí se consultará el histórico de ventas por día, semana, mes o rango, con detalle por unidad y turno."
-    />
+  @case ('horarios') {
+    <div class="ad-section"><h2>Horarios de atención</h2><span>Hora más alta: {{ horaPico()?.etiqueta ?? '—' }}</span></div>
+    <div class="ad-grid">
+      <app-grafico-admin titulo="Cobros por hora" [descripcion]="unidad() === 'consolidado' ? 'Azul es Restaurante y verde es Pollería. Es dinero cobrado, no cantidad de personas.' : 'Dinero cobrado en cada hora de Lima. No cuenta personas.'" [datos]="horas()" [series]="seriesHoras()" />
+      <app-grafico-admin titulo="Mesas y pedidos para llevar" descripcion="Cuentas pagadas por modalidad" tipo="dona" [datos]="modalidades()" [monetario]="false" centro="Cuentas" />
+    </div>
+    <section class="ad-panel">
+      <header class="ad-panel__head"><div><h3>Días y franjas con más movimiento</h3><p>El recuadro marca el momento en que más dinero entró.</p></div></header>
+      <aside class="ad-guia"><app-icono nombre="ver" [tamano]="18" /><div><strong>Cómo leer esta tabla</strong><p>{{ mapa().nota }}</p></div></aside>
+      <div class="ad-scroll"><table class="ad-table" aria-label="Mapa de cobros por día y hora"><thead><tr><th>Día</th>@for (h of franjas; track h) { <th class="num">{{ tramo(h) }}</th> }</tr></thead><tbody>
+        @for (fila of mapa().filas; track fila.titulo) {
+          <tr><td><strong>{{ fila.titulo }}</strong>@if (fila.detalle) { <small>{{ fila.detalle }}</small> }</td>@for (valor of fila.celdas; track $index) { <td class="num" [class.ad-pico]="valor > 0 && valor === maxMapa()" [style.background]="colorCelda(valor)" [style.color]="valor / maxMapa() > 0.55 ? '#fff' : '#475569'" [attr.title]="fila.titulo + ' · ' + tramo(franjas[$index]) + ': ' + soles(valor)">{{ valor ? soles(valor) : '—' }}</td> }</tr>
+        }
+      </tbody></table></div>
+      <footer class="ad-panel__foot">Más azul, más dinero cobrado. El recuadro marca el tramo más alto del periodo.</footer>
+    </section>
   }
-  @default {
-    <app-bloque-grafico
-      [titulo]="actual().titulo"
-      [descripcion]="actual().descripcion"
-      [icono]="actual().icono"
-      [tipo]="actual().tipo"
-      [nota]="actual().nota"
-    />
+  @case ('dia') {
+    <div class="ad-section"><h2>Importes por día</h2><span>{{ datos().rango.dias }} días seleccionados</span></div>
+    <section class="ad-panel">
+      <header class="ad-panel__head"><div><h3>Detalle por día</h3><p>Lo cobrado cada día en las fechas elegidas.</p></div></header>
+      <div class="ad-scroll"><table class="ad-table"><thead><tr><th>Fecha</th>@if (unidad() !== 'polleria') { <th class="num">Restaurante</th> }@if (unidad() !== 'restaurante') { <th class="num">Pollería</th> }<th class="num">Total cobrado</th><th class="num">Cuentas</th></tr></thead><tbody>
+        @for (dia of porDia(); track dia.fecha) {
+          <tr><td><strong>{{ fecha(dia.fecha) }}</strong></td>@if (unidad() !== 'polleria') { <td class="num">{{ soles(dia.restaurante) }}</td> }@if (unidad() !== 'restaurante') { <td class="num">{{ soles(dia.polleria) }}</td> }<td class="num"><strong>{{ soles(dia.total) }}</strong></td><td class="num">{{ numero(dia.cuentas) }}</td></tr>
+        } @empty { <tr><td [attr.colspan]="unidad() === 'consolidado' ? 5 : 4" class="ad-empty">No hay ventas en este periodo.</td></tr> }
+      </tbody></table></div>
+    </section>
   }
 }
+</div>

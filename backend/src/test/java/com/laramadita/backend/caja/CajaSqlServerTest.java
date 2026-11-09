@@ -48,6 +48,7 @@ class CajaSqlServerTest {
     @Autowired JdbcTemplate sql;
     @Autowired WebApplicationContext contexto;
     @Autowired JsonMapper json;
+    @Autowired com.laramadita.backend.reportes.service.AnaliticaService analitica;
     Usuario mesero, chef, cajero, otro, admin;
     Producto lomo, aji;
     Turno turno;
@@ -237,6 +238,83 @@ class CajaSqlServerTest {
     }
     @Test void turnoNoSeCierraConCajaAbierta() {
         assertThatThrownBy(()->funciones.cerrar(turno.getId(),admin.getUsername())).isInstanceOf(ReglaNegocioException.class).hasMessageContaining("cajas abiertas");
+    }
+    @Test void analiticaDistingueParcialesDeCuentasPagadasSinDuplicarMedios() {
+        listo();
+        var dia=java.time.LocalDate.now(java.time.ZoneId.of("America/Lima"));
+        String unidad=turno.getUnidad().getNombre().name().toLowerCase(java.util.Locale.ROOT);
+        String producto=caja.precuenta(atencionId,cajero.getUsername()).cuenta().productos().getFirst().id();
+        caja.cobrar(atencionId,new CajaRequest.Cobrar(UUID.randomUUID(),2600L,
+                List.of(new CajaRequest.Parte("Efectivo",2600L,"")),2600L,
+                List.of(new CajaRequest.Seleccion(producto,1)),"",""),cajero.getUsername()); recargar();
+        var parcial=analitica.consultar(dia,dia,unidad,null,null);
+        assertThat(parcial.ventas()).noneMatch(v->v.id()==atencionId);
+        assertThat(parcial.cajas()).filteredOn(c->c.id()==sesionId).singleElement()
+                .satisfies(c->{ assertThat(c.cobrado()).isEqualTo(2600); assertThat(c.esperado()).isEqualTo(22600); });
+        assertThat(parcial.cuentasPendientes()).isGreaterThanOrEqualTo(1);
+        caja.cobrar(atencionId,new CajaRequest.Cobrar(UUID.randomUUID(),4800L,
+                List.of(new CajaRequest.Parte("Yape",3000L,"op"),new CajaRequest.Parte("Efectivo",1800L,"")),1800L,null,"",""),cajero.getUsername()); recargar();
+        // Las piezas de un menú/ combo y los anulados no constituyen ventas adicionales.
+        Integer detalle=sql.queryForObject("select min(d.pedido_detalle_id) from pedido_detalle d join pedidos p on p.pedido_id=d.pedido_id where p.atencion_id=?",Integer.class,atencionId);
+        sql.update("insert into pedido_detalle(pedido_id,producto_id,cantidad,precio_unitario,estado_item,padre_id) select pedido_id,?,1,99,'ACTIVO',pedido_detalle_id from pedido_detalle where pedido_detalle_id=?",aji.getId(),detalle);
+        sql.update("insert into pedido_detalle(pedido_id,producto_id,cantidad,precio_unitario,estado_item) select pedido_id,?,1,99,'CANCELADO' from pedido_detalle where pedido_detalle_id=?",aji.getId(),detalle);
+        var pagada=analitica.consultar(dia,dia,unidad,dia.minusWeeks(1),dia.minusWeeks(1));
+        assertThat(pagada.ventas()).filteredOn(v->v.id()==atencionId).singleElement().satisfies(v->{
+            assertThat(v.total()).isEqualTo(7400);
+            assertThat(v.lineas()).hasSize(2);
+            assertThat(v.lineas().stream().mapToLong(l->l.importe()).sum()).isEqualTo(7400);
+            assertThat(v.pagos().stream().mapToLong(p->p.importe()).sum()).isEqualTo(7400);
+        });
+        assertThat(pagada.cajas()).filteredOn(c->c.id()==sesionId).singleElement()
+                .satisfies(c->assertThat(c.esperado()).isEqualTo(24400));
+        var otra=analitica.consultar(dia,dia,unidad.equals("restaurante")?"polleria":"restaurante",null,null);
+        assertThat(otra.ventas()).noneMatch(v->v.id()==atencionId);
+        assertThat(otra.cajas()).noneMatch(c->c.id()==sesionId);
+    }
+    @Test void analiticaRespetaDiaLimaYCierresConDiferencia() {
+        listo(); caja.cobrar(atencionId,efectivo(7400),cajero.getUsername());
+        caja.mover(sesionId,new CajaRequest.Movimiento("Ingreso",1000L,"Sencillo"),cajero.getUsername());
+        caja.cerrar(sesionId,new CajaRequest.Cierre(28300L,"Falta S/1"),cajero.getUsername()); recargar();
+        // 04:59 UTC todavía pertenece al día anterior en Lima.
+        sql.update("update atenciones set fecha_inicio='2026-01-01T19:00:00',fecha_fin='2026-01-02T04:59:00' where atencion_id=?",atencionId);
+        sql.update("update caja_sesiones set fecha_apertura='2026-01-01T20:00:00',fecha_cierre='2026-01-02T04:59:00' where caja_sesion_id=?",sesionId);
+        var enero=java.time.LocalDate.of(2026,1,1);
+        var d=analitica.consultar(enero,enero,"consolidado",null,null);
+        assertThat(d.ventas()).anySatisfy(v->{ if(v.id()==atencionId) { assertThat(v.fecha()).isEqualTo("2026-01-01"); assertThat(v.hora()).isEqualTo("23:59"); } });
+        assertThat(d.ventas()).filteredOn(v->v.id()==atencionId).hasSize(1);
+        assertThat(d.cajas()).filteredOn(c->c.id()==sesionId).singleElement().satisfies(c->{
+            assertThat(c.diferencia()).isEqualTo(-100); assertThat(c.esperado()).isEqualTo(28400);
+            assertThat(c.observacion()).isEqualTo("Falta S/1"); assertThat(c.movimientos()).hasSize(1);
+        });
+        assertThat(analitica.consultar(enero.plusDays(1),enero.plusDays(1),"consolidado",null,null).ventas()).noneMatch(v->v.id()==atencionId);
+        sql.update("update atenciones set fecha_fin='2026-01-02T05:00:00' where atencion_id=?",atencionId);
+        assertThat(analitica.consultar(enero,enero,"consolidado",null,null).ventas()).noneMatch(v->v.id()==atencionId);
+    }
+    @Test void analiticaConservaIntervaloDeMesaSinConfundirEstadoOcupada() {
+        listo();
+        var dia=java.time.LocalDate.now(java.time.ZoneId.of("America/Lima"));
+        var abierta=analitica.consultar(dia,dia,"consolidado",null,null);
+        assertThat(abierta.ocupaciones()).filteredOn(o->o.mesa()==mesaId).singleElement().satisfies(o->assertThat(o.fin()).isNull());
+        caja.cobrar(atencionId,efectivo(7400),cajero.getUsername()); recargar();
+        assertThat(analitica.consultar(dia,dia,"consolidado",null,null).ocupaciones())
+                .filteredOn(o->o.mesa()==mesaId).singleElement().satisfies(o->assertThat(o.fin()).isNotNull());
+    }
+    @Test void analiticaValidaFechasYPermisosEnBackend() throws Exception {
+        var mvc=mvc(); String url="/api/v1/admin/analitica?desde=2026-01-01&hasta=2026-01-01";
+        mvc.perform(get(url)).andExpect(status().isUnauthorized());
+        for(String rol:List.of("SUPERVISOR","MESERO","COCINA","CAJA"))
+            mvc.perform(get(url).with(user("consulta").roles(rol))).andExpect(status().isForbidden());
+        mvc.perform(get(url).with(user(admin.getUsername()).roles("ADMINISTRADOR"))).andExpect(status().isOk());
+        mvc.perform(get(url+"&unidad=otra").with(user(admin.getUsername()).roles("ADMINISTRADOR"))).andExpect(status().isUnprocessableEntity());
+        mvc.perform(get("/api/v1/admin/analitica?desde=2026-02-01&hasta=2026-01-01").with(user(admin.getUsername()).roles("ADMINISTRADOR"))).andExpect(status().isUnprocessableEntity());
+        mvc.perform(get("/api/v1/admin/analitica?desde=2024-01-01&hasta=2026-01-01").with(user(admin.getUsername()).roles("ADMINISTRADOR"))).andExpect(status().isUnprocessableEntity());
+    }
+    @Test void analiticaNoInventaVentasNiSesionesEnUnRangoVacio() {
+        var dia=java.time.LocalDate.of(1901,1,1);
+        var d=analitica.consultar(dia,dia,"consolidado",null,null);
+        assertThat(d.ventas()).isEmpty(); assertThat(d.anteriores()).isEmpty(); assertThat(d.cajas()).isEmpty();
+        assertThat(d.recaudado()).isZero();
+        assertThat(d.metodos()).allSatisfy(m->assertThat(m.valor()).isZero());
     }
     private PedidoResponse enviar() {
         return pedidos.crearPedido(atencionId,new PedidoRequest(true,List.of(new LineaPedidoRequest(lomo.getId(),2,"Sin cebolla",1,null),new LineaPedidoRequest(aji.getId(),1,null,2,null))),mesero.getUsername());

@@ -1,6 +1,7 @@
 import { AmbitoProducto, CategoriaProducto, ComponenteProducto, EstadoProductoCarta, SeccionCarta, UnidadNegocio } from '../paneles/supervision/datos/supervision.models';
 
 export interface ProductoApi {
+  imagenUrl?: string | null;
   id: number;
   nombre: string;
   categoria: string;
@@ -12,6 +13,7 @@ export interface ProductoApi {
 }
 
 export interface RecetaApi {
+  imagenUrl?: string | null;
   productoId: number;
   nombre: string;
   categoria: string;
@@ -22,6 +24,7 @@ export interface RecetaApi {
 }
 
 export interface CartaDetalleApi {
+  imagenUrl?: string | null;
   id: number;
   productoId: number;
   nombre: string;

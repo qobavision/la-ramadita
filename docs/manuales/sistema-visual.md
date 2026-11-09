@@ -6,6 +6,8 @@ Cocina (M08) usa pedidos reales. Vista normal: paleta Mesero, KPI de cuatro tarj
 
 ## Dónde aplica
 
+Las fotos de productos se editan en los diálogos existentes de Recetas/Combos y Carta: vista previa, selección, reemplazo y quitar, con límites visibles. Mesero usa foto real o placeholder limpio; Cocina y Caja no incorporan imágenes. Véase [imágenes de productos](imagenes-productos.md).
+
 | Superficie | Paleta |
 | --- | --- |
 | Login y pantallas públicas | Naranja de marca `#d85b2b` sobre crema (`:root`) |
@@ -39,6 +41,7 @@ Fecha operativa: `es-PE`, zona `America/Lima`. Ejemplo: `Lunes 2 de noviembre`.
 ## Layout
 
 - Desktop (≥1200px): sidebar 252px con textos. Arriba logo + “La Ramadita”. Menú con sección “Operaciones”. Pie: **PANEL {ROL}** en mayúsculas y la fecha. El correo **no** va en el sidebar (va junto al avatar del contenido).
+- Si el administrador entra a Supervisión, Mesero, Cocina o Caja, «Volver a Administrador» queda a la izquierda de su nombre y abre Accesos operativos. En Mesero, Cocina y Caja no se repite el avatar de la página.
 - Tablet / laptop (768–1199px): rail de 88px, solo iconos. Sin tarjeta de cuenta. Identidad (nombre + correo) en el encabezado del contenido.
 - Celular (<768px): barra inferior clara en mesero; sidebar de otros paneles abajo. Encabezado compacto: título + avatar, sin nombre/correo/fecha extra.
 
@@ -81,6 +84,7 @@ Hojas del mesero (pedido, ticket) en móvil: panel inferior redondeado; en deskt
 - Tarjeta: `.lr-tarjeta`, borde `#e2e8f0`, radio 16px, sombra corta.
 - KPI: `.lr-kpi`; sin dato mostrar `—`, no inventar cifras.
 - Tablas: `app-tabla-listado`. En móvil, las mismas filas como `.lr-tarjeta-fila`.
+- Listas largas de Compras e Inventario: `app-paginacion`. El tamaño de página cabe en la ventana (menos filas en el celular).
 - Vacío: `app-estado-vacio` / props `vacioTitulo` + `vacioDescripcion`. Texto operativo (“Todavía no hay…”), nunca filas de mentira.
 
 ## Sidebar (todos los paneles)
@@ -101,8 +105,8 @@ Hojas del mesero (pedido, ticket) en móvil: panel inferior redondeado; en deskt
 | Módulo | Estado |
 | --- | --- |
 | Mesero (M06/M07) | APIs reales. Sin alertas de muestra. Mesas ocupadas = atenciones abiertas en SQL. |
-| Admin empleados/usuarios/accesos | APIs reales. Dashboard sin cifras inventadas. |
-| Supervisor zonas, carta, compras, inventario, turnos | APIs reales. Inicio: cajas/cocina de monitoreo vacíos hasta M08/M09. |
+| Administrador | Dashboard, Reportes y Control de caja consultan Spring Boot y SQL Server. La hora pico muestra el horario en grande y, debajo, «Horario con más afluencia». Sin mesas: «—». Empleados, Usuarios y Accesos operativos siguen reales. Ver `propuesta-panel-administrador.md`. |
+| Supervisor | APIs reales. Inicio muestra ventas, mesas, cajas y cocina del turno; si no hay movimiento, queda vacío. Compras e Inventario buscan y paginan sus listas. |
 | Cocina | API y WebSocket reales. Zonas en píldoras, combo de estados, una pestaña Cocina. |
 | Caja | Integrada con SQL: precuenta, cobro completo/por productos, medios combinados, boleta simulada imprimible, arqueo y control de caja. El pago completo cierra atención y libera mesa. |
 

@@ -274,6 +274,8 @@ Nombres reales leídos desde `application.properties`:
 | `APP_ADMIN_USERNAME` | Solo la primera vez | Usuario del ADMINISTRADOR inicial. |
 | `APP_ADMIN_PASSWORD` | Solo la primera vez | Contraseña del ADMINISTRADOR inicial (mínimo 8 caracteres). |
 | `CORS_ALLOWED_ORIGINS` | No | Origen del frontend. Si no se define, se usa `http://localhost:4200`. |
+| `CARTA_ARCHIVOS_DIR` | No | Directorio de fotos. Por defecto `datos/carta` relativo al proceso backend; las imágenes quedan en su subdirectorio `productos`. Respaldar junto con SQL. |
+| `PRODUCTOS_ALMACENAMIENTO` | No | Adaptador de imágenes; actualmente `local`. Cambiar a un proveedor cloud requiere implementar el adaptador correspondiente. |
 
 Cómo funciona el ADMINISTRADOR inicial:
 

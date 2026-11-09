@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { EditorImagenProducto } from '../../../carta/editor-imagen-producto';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { debounceTime, fromEvent } from 'rxjs';
+import { debounceTime, fromEvent, of, switchMap, tap } from 'rxjs';
 import { mensajeDeError } from '../../../core/errores/api-error';
 import {
   FiltroEstadoInsumo,
@@ -57,7 +58,7 @@ const INSUMOS_EN_TABLA = 2;
 @Component({
   selector: 'app-supervision-inventario',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, EncabezadoPagina, Icono, Segmento, TablaListado, Dialogo, Paginacion],
+  imports: [FormsModule, EncabezadoPagina, Icono, Segmento, TablaListado, Dialogo, Paginacion, EditorImagenProducto],
   templateUrl: './supervision-inventario.html',
   styles: `
     :host {
@@ -67,6 +68,7 @@ const INSUMOS_EN_TABLA = 2;
   `,
 })
 export class SupervisionInventario {
+  protected readonly imagenEditor = viewChild(EditorImagenProducto);
   private readonly insumosApi = inject(InsumosService);
   private readonly movimientosApi = inject(MovimientosService);
   private readonly recetasApi = inject(RecetasService);
@@ -422,6 +424,11 @@ export class SupervisionInventario {
   }
 
   protected guardarReceta(): void {
+    if (this.enviando()) return;
+    let datosGuardados = false;
+    const editor = this.imagenEditor();
+    const errorImagen = editor?.comprobar();
+    if (errorImagen) { this.error.set(errorImagen); return; }
     const lineas = this.lineasReceta().filter((l) => l.insumoId);
     const ids = lineas.map((l) => l.insumoId);
     if (lineas.length === 0) {
@@ -450,6 +457,11 @@ export class SupervisionInventario {
           cantidad: Number(l.cantidad),
         })),
       })
+      .pipe(
+        tap(receta => { datosGuardados = true; this.recetaEditando.set(receta); }),
+        switchMap(receta => editor?.guardar(receta.id) ?? of(undefined)),
+        tap(() => this.recetasApi.cargar().subscribe({ error: () => undefined })),
+      )
       .subscribe({
         next: () => {
           this.enviando.set(false);
@@ -457,7 +469,7 @@ export class SupervisionInventario {
         },
         error: (error) => {
           this.enviando.set(false);
-          this.error.set(mensajeDeError(error, 'No se pudo guardar la receta.'));
+          this.error.set((datosGuardados ? 'La receta ya se guardó. Falta actualizar la foto: ' : '') + mensajeDeError(error, 'No se pudo guardar la receta.'));
         },
       });
   }
@@ -551,6 +563,11 @@ export class SupervisionInventario {
   }
 
   protected guardarCombo(): void {
+    if (this.enviando()) return;
+    let datosGuardados = false;
+    const editor = this.imagenEditor();
+    const errorImagen = editor?.comprobar();
+    if (errorImagen) { this.error.set(errorImagen); return; }
     const lineas = this.lineasCombo().filter((l) => l.productoId);
     const ids = lineas.map((l) => l.productoId);
     if (lineas.length < 2) {
@@ -576,7 +593,10 @@ export class SupervisionInventario {
     };
     const actual = this.comboEditando();
     const peticion = actual ? this.productosApi.actualizar(actual.id, datos) : this.productosApi.crear(datos);
-    peticion.subscribe({
+    peticion.pipe(
+      tap(combo => { datosGuardados = true; this.comboEditando.set(combo); }),
+      switchMap(combo => editor?.guardar(combo.id) ?? of(undefined)),
+    ).subscribe({
       next: () => {
         this.enviando.set(false);
         this.productosApi.cargar().subscribe({ error: () => undefined });
@@ -584,7 +604,7 @@ export class SupervisionInventario {
       },
       error: (error) => {
         this.enviando.set(false);
-        this.error.set(mensajeDeError(error, 'No se pudo guardar el combo.'));
+        this.error.set((datosGuardados ? 'El combo ya se guardó. Falta actualizar la foto: ' : '') + mensajeDeError(error, 'No se pudo guardar el combo.'));
       },
     });
   }
@@ -634,6 +654,7 @@ export class SupervisionInventario {
   }
 
   protected cerrar(): void {
+    if (this.enviando()) return;
     this.dialogo.set(null);
     this.editando.set(null);
     this.recetaEditando.set(null);

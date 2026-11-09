@@ -269,180 +269,197 @@
 </ng-template>
 
 @if (dialogo() === 'editar' && edicion(); as tarjeta) {
-  <app-dialogo class="lr-dialogo--editar" eyebrow="Editar" [titulo]="tituloEdicion()" (cerrar)="cerrar()">
-    <div class="lr-menu-modal">
+  <app-dialogo class="lr-dialogo--editar" eyebrow="Menús" [titulo]="tituloEdicion()" (cerrar)="cerrar()">
+    <div class="lr-alta-ficha lr-receta-modal">
       @if (error(); as texto) {
-        <p class="lr-menu-modal__error" role="alert">{{ texto }}</p>
+        <div class="alert alert-danger py-2 small mb-0" role="alert">{{ texto }}</div>
       }
       @if (tarjeta === 'criollo') {
-        <section>
-          <h2>Entradas</h2>
+        <section class="lr-receta-ingredientes">
+          <h3>Entradas</h3>
           @for (l of borradorEntradas(); track l.clave) {
-            <div class="lr-menu-modal__fila">
-              <select
-                class="form-select"
-                [id]="'entrada-' + l.clave"
-                aria-label="Entrada"
-                [ngModel]="l.productoId"
-                (ngModelChange)="elegir('entradas', l.clave, $event)"
-              >
-                <option [ngValue]="0">Selecciona tu entrada</option>
-                @for (p of opciones(['Entrada'], l.productoId, borradorEntradas()); track p.id) {
-                  <option [ngValue]="p.id">{{ p.nombre }}</option>
-                }
-              </select>
-              <button type="button" class="lr-accion" title="Quitar" (click)="quitarFila('entradas', l.clave)">
-                <app-icono nombre="cerrar" [tamano]="16" />
-              </button>
+            <div class="lr-receta-linea lr-receta-linea--menu">
+              <div class="lr-receta-linea__insumo">
+                <label class="form-label" [attr.for]="'entrada-' + l.clave">Entrada</label>
+                <select
+                  class="form-select"
+                  [id]="'entrada-' + l.clave"
+                  [ngModel]="l.productoId"
+                  (ngModelChange)="elegir('entradas', l.clave, $event)"
+                >
+                  <option [ngValue]="0">Elige una entrada</option>
+                  @for (p of opciones(['Entrada'], l.productoId, borradorEntradas()); track p.id) {
+                    <option [ngValue]="p.id">{{ p.nombre }}</option>
+                  }
+                </select>
+              </div>
+              <div class="lr-receta-linea__quitar">
+                <button type="button" class="lr-accion" title="Quitar" (click)="quitarFila('entradas', l.clave)">
+                  <app-icono nombre="eliminar" [tamano]="16" />
+                </button>
+              </div>
             </div>
           }
           <button
             type="button"
-            class="btn btn-outline-secondary"
+            class="btn btn-outline-secondary d-inline-flex align-items-center gap-2"
             [disabled]="opciones(['Entrada'], 0, borradorEntradas()).length === 0"
             (click)="nuevaFila('entradas', 'entrada')"
           >
+            <app-icono nombre="mas" [tamano]="16" />
             Agregar entrada
           </button>
         </section>
-        <section>
-          <h2>Segundos</h2>
+        <section class="lr-receta-ingredientes">
+          <h3>Segundos</h3>
           @for (l of borradorSegundos(); track l.clave) {
-            <div class="lr-menu-modal__fila">
-              <select
-                class="form-select"
-                [id]="'segundo-' + l.clave"
-                aria-label="Segundo"
-                [ngModel]="l.productoId"
-                (ngModelChange)="elegir('segundos', l.clave, $event)"
-              >
-                <option [ngValue]="0">Selecciona tu segundo</option>
-                @for (p of opciones(['Segundo'], l.productoId, borradorSegundos()); track p.id) {
-                  <option [ngValue]="p.id">{{ p.nombre }}</option>
-                }
-              </select>
-              <button type="button" class="lr-accion" title="Quitar" (click)="quitarFila('segundos', l.clave)">
-                <app-icono nombre="cerrar" [tamano]="16" />
-              </button>
+            <div class="lr-receta-linea lr-receta-linea--menu">
+              <div class="lr-receta-linea__insumo">
+                <label class="form-label" [attr.for]="'segundo-' + l.clave">Segundo</label>
+                <select
+                  class="form-select"
+                  [id]="'segundo-' + l.clave"
+                  [ngModel]="l.productoId"
+                  (ngModelChange)="elegir('segundos', l.clave, $event)"
+                >
+                  <option [ngValue]="0">Elige un segundo</option>
+                  @for (p of opciones(['Segundo'], l.productoId, borradorSegundos()); track p.id) {
+                    <option [ngValue]="p.id">{{ p.nombre }}</option>
+                  }
+                </select>
+              </div>
+              <div class="lr-receta-linea__quitar">
+                <button type="button" class="lr-accion" title="Quitar" (click)="quitarFila('segundos', l.clave)">
+                  <app-icono nombre="eliminar" [tamano]="16" />
+                </button>
+              </div>
             </div>
           }
           <button
             type="button"
-            class="btn btn-outline-secondary"
+            class="btn btn-outline-secondary d-inline-flex align-items-center gap-2"
             [disabled]="opciones(['Segundo'], 0, borradorSegundos()).length === 0"
             (click)="nuevaFila('segundos', 'segundo')"
           >
+            <app-icono nombre="mas" [tamano]="16" />
             Agregar segundo
           </button>
         </section>
-        <section>
-          <h2>Precio</h2>
-          <div class="lr-menu-modal__fila">
-            <input
-              class="form-control lr-menu-modal__precio"
-              type="number"
-              min="0"
-              step="0.5"
-              placeholder="S/"
-              aria-label="Precio del menú criollo"
-              [ngModel]="borradorPrecio()"
-              (ngModelChange)="precioMenuBorrador($event)"
-            />
-          </div>
+        <section class="lr-receta-datos lr-menu-precio">
+          <label class="form-label" for="criollo-precio">Precio</label>
+          <input
+            id="criollo-precio"
+            class="form-control"
+            type="number"
+            min="0"
+            step="0.5"
+            placeholder="0.00"
+            [ngModel]="borradorPrecio()"
+            (ngModelChange)="precioMenuBorrador($event)"
+          />
         </section>
       } @else if (tarjeta === 'ejecutivo') {
-        <section>
-          <h2>Platos</h2>
+        <section class="lr-receta-ingredientes">
+          <h3>Platos</h3>
           @for (l of borradorLineas(); track l.clave) {
-            <div class="lr-menu-modal__fila">
-              <select
-                class="form-select"
-                [id]="'ejecutivo-' + l.clave"
-                aria-label="Plato ejecutivo"
-                [ngModel]="l.productoId"
-                (ngModelChange)="elegir('lineas', l.clave, $event)"
-              >
-                <option [ngValue]="0">Selecciona tu plato ejecutivo</option>
-                @for (p of opciones(['Plato ejecutivo'], l.productoId, borradorLineas()); track p.id) {
-                  <option [ngValue]="p.id">{{ p.nombre }}</option>
-                }
-              </select>
-              <button type="button" class="lr-accion" title="Quitar" (click)="quitarFila('lineas', l.clave)">
-                <app-icono nombre="cerrar" [tamano]="16" />
-              </button>
+            <div class="lr-receta-linea lr-receta-linea--menu">
+              <div class="lr-receta-linea__insumo">
+                <label class="form-label" [attr.for]="'ejecutivo-' + l.clave">Plato</label>
+                <select
+                  class="form-select"
+                  [id]="'ejecutivo-' + l.clave"
+                  [ngModel]="l.productoId"
+                  (ngModelChange)="elegir('lineas', l.clave, $event)"
+                >
+                  <option [ngValue]="0">Elige un plato</option>
+                  @for (p of opciones(['Plato ejecutivo'], l.productoId, borradorLineas()); track p.id) {
+                    <option [ngValue]="p.id">{{ p.nombre }}</option>
+                  }
+                </select>
+              </div>
+              <div class="lr-receta-linea__quitar">
+                <button type="button" class="lr-accion" title="Quitar" (click)="quitarFila('lineas', l.clave)">
+                  <app-icono nombre="eliminar" [tamano]="16" />
+                </button>
+              </div>
             </div>
           }
           <button
             type="button"
-            class="btn btn-outline-secondary"
+            class="btn btn-outline-secondary d-inline-flex align-items-center gap-2"
             [disabled]="opciones(['Plato ejecutivo'], 0, borradorLineas()).length === 0"
             (click)="nuevaFila('lineas', 'ejecutivo')"
           >
+            <app-icono nombre="mas" [tamano]="16" />
             Agregar plato
           </button>
         </section>
-        <section>
-          <h2>Precio</h2>
-          <div class="lr-menu-modal__fila">
-            <input
-              class="form-control lr-menu-modal__precio"
-              type="number"
-              min="0"
-              step="0.5"
-              placeholder="S/"
-              aria-label="Precio del menú ejecutivo"
-              [ngModel]="borradorPrecio()"
-              (ngModelChange)="precioMenuBorrador($event)"
-            />
-          </div>
+        <section class="lr-receta-datos lr-menu-precio">
+          <label class="form-label" for="ejecutivo-precio">Precio</label>
+          <input
+            id="ejecutivo-precio"
+            class="form-control"
+            type="number"
+            min="0"
+            step="0.5"
+            placeholder="0.00"
+            [ngModel]="borradorPrecio()"
+            (ngModelChange)="precioMenuBorrador($event)"
+          />
         </section>
       } @else if (editorLineas(); as editor) {
-        <section>
-          <div class="lr-menu-modal__cabecera">
-            <h2>{{ editor.titulo }}</h2>
+        <section class="lr-receta-ingredientes">
+          <div class="lr-menu-encabezado">
+            <h3>{{ editor.titulo }}</h3>
             <span>Precio</span>
-            <span class="lr-menu-modal__hueco" aria-hidden="true"></span>
           </div>
           @for (l of borradorLineas(); track l.clave) {
-            <div class="lr-menu-modal__fila">
-              <select
-                class="form-select"
-                [id]="editor.prefijo + '-' + l.clave"
-                [attr.aria-label]="editor.titulo"
-                [ngModel]="l.productoId"
-                (ngModelChange)="elegir('lineas', l.clave, $event)"
-              >
-                <option [ngValue]="0">{{ editor.vacio }}</option>
-                @for (p of opciones(editor.categorias, l.productoId, borradorLineas()); track p.id) {
-                  <option [ngValue]="p.id">{{ p.nombre }}</option>
-                }
-              </select>
-              <input
-                class="form-control"
-                type="number"
-                min="0"
-                step="0.5"
-                placeholder="S/"
-                [attr.aria-label]="'Precio de ' + (l.nombre || editor.titulo)"
-                [ngModel]="l.precio"
-                (ngModelChange)="precioFila(l.clave, $event)"
-              />
-              <button type="button" class="lr-accion" title="Quitar" (click)="quitarFila('lineas', l.clave)">
-                <app-icono nombre="cerrar" [tamano]="16" />
-              </button>
+            <div class="lr-receta-linea lr-receta-linea--carta">
+              <div class="lr-receta-linea__insumo">
+                <label class="form-label" [attr.for]="editor.prefijo + '-' + l.clave">{{ editor.titulo }}</label>
+                <select
+                  class="form-select"
+                  [id]="editor.prefijo + '-' + l.clave"
+                  [ngModel]="l.productoId"
+                  (ngModelChange)="elegir('lineas', l.clave, $event)"
+                >
+                  <option [ngValue]="0">{{ editor.vacio }}</option>
+                  @for (p of opciones(editor.categorias, l.productoId, borradorLineas()); track p.id) {
+                    <option [ngValue]="p.id">{{ p.nombre }}</option>
+                  }
+                </select>
+              </div>
+              <div>
+                <label class="form-label" [attr.for]="editor.prefijo + '-precio-' + l.clave">Precio</label>
+                <input
+                  class="form-control"
+                  [id]="editor.prefijo + '-precio-' + l.clave"
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  placeholder="0.00"
+                  [ngModel]="l.precio"
+                  (ngModelChange)="precioFila(l.clave, $event)"
+                />
+              </div>
+              <div class="lr-receta-linea__quitar">
+                <button type="button" class="lr-accion" title="Quitar" (click)="quitarFila('lineas', l.clave)">
+                  <app-icono nombre="eliminar" [tamano]="16" />
+                </button>
+              </div>
             </div>
           }
           <button
             type="button"
-            class="btn btn-outline-secondary"
+            class="btn btn-outline-secondary d-inline-flex align-items-center gap-2"
             [disabled]="opciones(editor.categorias, 0, borradorLineas()).length === 0"
             (click)="nuevaFila('lineas', editor.prefijo)"
           >
+            <app-icono nombre="mas" [tamano]="16" />
             {{ editor.agregar }}
           </button>
         </section>
       }
-
       <div class="lr-formulario__pie">
         <button type="button" class="btn btn-outline-secondary" (click)="cerrar()">Cancelar</button>
         <button type="button" class="btn btn-primary" [disabled]="enviando()" (click)="aplicar()">Guardar</button>

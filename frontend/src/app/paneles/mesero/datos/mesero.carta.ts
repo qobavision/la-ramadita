@@ -69,6 +69,7 @@ export function platoDesdeDetalle(detalle: DetalleCarta): PlatoCarta {
     nombre: detalle.nombre,
     precio: detalle.precioEfectivo,
     agotado: detalle.estado === 'AGOTADO',
+    ...(detalle.imagen ? { imagen: detalle.imagen } : {}),
   };
 }
 

@@ -1,27 +1,15 @@
-<app-encabezado-pagina
-  eyebrow="Operación"
-  titulo="Accesos operativos"
-  descripcion="Entra a los paneles de trabajo de cada rol para revisar o intervenir. Sigues autenticado como administrador; no cambias de usuario ni de rol."
->
-  <span acciones class="lr-pildora">
-    <app-icono nombre="escudo" [tamano]="14" />
-    Misma sesión de administrador
-  </span>
-</app-encabezado-pagina>
-
-<section class="lr-rejilla lr-rejilla--ancha" aria-label="Paneles operativos">
+<div class="ad-access-intro">
+  <app-icono nombre="escudo" [tamano]="24" />
+  <p>Entra a la operación cuando lo necesites.<small>Conservas tu misma cuenta y tu rol de administrador en todos los paneles.</small></p>
+</div>
+<section class="ad-access-grid" aria-label="Accesos a los paneles operativos">
   @for (a of accesos; track a.rol) {
-    <app-tarjeta-modulo
-      [titulo]="a.titulo"
-      [descripcion]="a.descripcion + ' Panel del rol ' + etiquetaDe(a.rol) + '.'"
-      [icono]="a.icono"
-      [ruta]="rutaDe(a.rol)"
-      [disponible]="true"
-    />
+    <a class="ad-access" [routerLink]="rutaDe(a.rol)">
+      <div class="ad-access__top"><app-icono [nombre]="a.icono" [tamano]="24" /><div><small>Panel operativo</small><h2>{{ a.titulo }}</h2></div></div>
+      <p>{{ a.descripcion }}</p>
+      <span class="ad-access__scope">{{ a.alcance }}</span>
+      <span class="ad-access__open">Abrir panel de {{ etiquetaDe(a.rol) }} <app-icono nombre="accesos" [tamano]="17" /></span>
+    </a>
   }
 </section>
-
-<p class="lr-nota mt-4">
-  <app-icono nombre="volver" [tamano]="16" />
-  <span>Dentro de cualquier panel operativo verás en la cabecera el botón <b>«Volver a Administrador»</b> para regresar aquí.</span>
-</p>
+<p class="small text-secondary mt-4 d-flex align-items-center gap-2"><app-icono nombre="volver" [tamano]="15" />Al lado de tu nombre, en cada panel, encontrarás «Volver a Administrador».</p>

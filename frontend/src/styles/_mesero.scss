@@ -72,6 +72,10 @@
   min-width: 0;
 }
 
+.panel--visita .ms-quien {
+  display: none;
+}
+
 .ms-quien__texto {
   min-width: 0;
   max-width: min(42vw, 220px);

@@ -58,12 +58,12 @@ interface EditorLineas {
 }
 
 const EDITORES: Partial<Record<Tarjeta, EditorLineas>> = {
-  marino: { seccion: 'A_LA_CARTA', titulo: 'Platos marinos', categorias: ['Plato marino'], vacio: 'Selecciona tu plato marino', agregar: 'Agregar plato', prefijo: 'marino' },
-  brasa: { seccion: 'BRASA', titulo: 'Platos a la brasa', categorias: ['Plato a la brasa'], vacio: 'Selecciona tu plato a la brasa', agregar: 'Agregar plato', prefijo: 'brasa' },
-  chifa: { seccion: 'CHIFA', titulo: 'Platos chifa', categorias: ['Plato chifa'], vacio: 'Selecciona tu plato chifa', agregar: 'Agregar plato', prefijo: 'chifa' },
-  combos: { seccion: 'COMBO', titulo: 'Combos', categorias: ['Combo'], vacio: 'Selecciona tu combo', agregar: 'Agregar combo', prefijo: 'combo' },
-  bebidas: { seccion: 'BEBIDA', titulo: 'Bebidas', categorias: ['Bebida'], vacio: 'Selecciona tu bebida', agregar: 'Agregar bebida', prefijo: 'bebida' },
-  bebidasPolleria: { seccion: 'BEBIDA', titulo: 'Bebidas', categorias: ['Bebida'], vacio: 'Selecciona tu bebida', agregar: 'Agregar bebida', prefijo: 'bebida' },
+  marino: { seccion: 'A_LA_CARTA', titulo: 'Platos marinos', categorias: ['Plato marino'], vacio: 'Elige un plato', agregar: 'Agregar plato', prefijo: 'marino' },
+  brasa: { seccion: 'BRASA', titulo: 'Platos a la brasa', categorias: ['Plato a la brasa'], vacio: 'Elige un plato', agregar: 'Agregar plato', prefijo: 'brasa' },
+  chifa: { seccion: 'CHIFA', titulo: 'Platos chifa', categorias: ['Plato chifa'], vacio: 'Elige un plato', agregar: 'Agregar plato', prefijo: 'chifa' },
+  combos: { seccion: 'COMBO', titulo: 'Combos', categorias: ['Combo'], vacio: 'Elige un combo', agregar: 'Agregar combo', prefijo: 'combo' },
+  bebidas: { seccion: 'BEBIDA', titulo: 'Bebidas', categorias: ['Bebida'], vacio: 'Elige una bebida', agregar: 'Agregar bebida', prefijo: 'bebida' },
+  bebidasPolleria: { seccion: 'BEBIDA', titulo: 'Bebidas', categorias: ['Bebida'], vacio: 'Elige una bebida', agregar: 'Agregar bebida', prefijo: 'bebida' },
 };
 
 interface LineaBorrador {

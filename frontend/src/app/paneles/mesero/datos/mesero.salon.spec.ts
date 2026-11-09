@@ -12,14 +12,16 @@ describe('MeseroSalon', () => {
   let salon: MeseroSalon;
   let http: HttpTestingController;
   let cambios: Subject<void>;
+  let catalogoActualizado: Subject<void>;
   const base = environment.apiUrl;
   const lomo = { id: 11, nombre: 'Lomo saltado', precio: 26 };
 
   beforeEach(() => {
     cambios = new Subject<void>();
+    catalogoActualizado = new Subject<void>();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(),
-        { provide: PedidosTiempoReal, useValue: { cambios, activar: vi.fn() } }],
+        { provide: PedidosTiempoReal, useValue: { cambios, catalogoActualizado, activar: vi.fn() } }],
     });
     salon = TestBed.inject(MeseroSalon);
     http = TestBed.inject(HttpTestingController);
@@ -31,6 +33,18 @@ describe('MeseroSalon', () => {
     expect(salon.mesas().map((m) => m.zona)).toEqual(['Salón Principal']);
     expect(salon.mesas()[0].id).toBe(5);
     expect(salon.mesas()[0].estado).toBe('LIBRE');
+  });
+
+  it('recarga las fotos de la carta sin bloquear ni volver a consultar los pedidos', () => {
+    cargar([]);
+    catalogoActualizado.next();
+    const req = http.expectOne(r => r.url === base + '/cartas/vigente');
+    http.expectNone(base + '/atenciones');
+    req.flush({ id: 1, nombre: 'Carta actualizada', ambito: 'RESTAURANTE', fecha: '2026-11-02',
+      estado: 'ACTIVA', vigente: true, detalles: [{ id: 1, productoId: 11, nombre: 'Lomo',
+        seccion: 'MENU_EJECUTIVO', precioEfectivo: 26, estado: 'DISPONIBLE', componentes: [],
+        imagenUrl: '/productos/imagenes/foto.jpg' }] });
+    expect(salon.carta()?.detalles[0].imagen).toBe(base + '/productos/imagenes/foto.jpg');
   });
 
   it('usa el primer envío UTC como origen de cocina y no reinicia con los adicionales', () => {

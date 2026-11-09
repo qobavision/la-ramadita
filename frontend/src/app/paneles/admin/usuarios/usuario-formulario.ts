@@ -26,103 +26,108 @@ function clavesCoinciden(grupo: AbstractControl): ValidationErrors | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, Icono],
   template: `
-    <form class="lr-formulario" [formGroup]="formulario" (ngSubmit)="enviar()" novalidate>
-      @if (!soloClave()) {
-      <div class="lr-campo--completo">
-        <label class="form-label" for="usr-empleado">Empleado</label>
-        <select
-          id="usr-empleado"
-          class="form-select"
-          formControlName="empleadoId"
-          [class.is-invalid]="invalido('empleadoId')"
-        >
-          <option [ngValue]="0">Selecciona un empleado</option>
-          @for (empleado of empleados(); track empleado.id) {
-            <option [ngValue]="empleado.id">{{ nombreDe(empleado) }} · {{ empleado.cargo.nombre }}</option>
+    <form class="lr-alta-ficha lr-receta-modal" [formGroup]="formulario" (ngSubmit)="enviar()" novalidate>
+      <section class="lr-receta-datos">
+        <div class="lr-formulario">
+          @if (!soloClave()) {
+            <div class="lr-campo--completo">
+              <label class="form-label" for="usr-empleado">Empleado</label>
+              <select
+                id="usr-empleado"
+                class="form-select"
+                formControlName="empleadoId"
+                [class.is-invalid]="invalido('empleadoId')"
+              >
+                <option [ngValue]="0">Elige un empleado</option>
+                @for (empleado of empleados(); track empleado.id) {
+                  <option [ngValue]="empleado.id">{{ nombreDe(empleado) }} · {{ empleado.cargo.nombre }}</option>
+                }
+              </select>
+              <div class="invalid-feedback">Elige el empleado.</div>
+              @if (empleados().length === 0) {
+                <div class="form-text">Primero registra un empleado que todavía no tenga cuenta.</div>
+              }
+            </div>
+
+            <div class="lr-campo--completo">
+              <label class="form-label" for="usr-username">Usuario</label>
+              <input
+                id="usr-username"
+                class="form-control"
+                formControlName="username"
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+                placeholder="Ejemplo: maria"
+                [class.is-invalid]="invalido('username')"
+              />
+              <div class="invalid-feedback">Ingresa el usuario.</div>
+            </div>
           }
-        </select>
-        <div class="invalid-feedback">Selecciona el empleado al que pertenece esta cuenta.</div>
-        @if (empleados().length === 0) {
-          <div class="form-text">No hay empleados sin cuenta. Registra un empleado primero o elige uno que aún no tenga acceso.</div>
-        }
-      </div>
 
-      <div class="lr-campo--completo">
-        <label class="form-label" for="usr-username">Username</label>
-        <input
-          id="usr-username"
-          class="form-control"
-          formControlName="username"
-          autocomplete="off"
-          autocapitalize="none"
-          spellcheck="false"
-          placeholder="maria@laramadita.com"
-          [class.is-invalid]="invalido('username')"
-        />
-        <div class="invalid-feedback">Ingresa un username.</div>
-        <div class="form-text">Identificador interno para iniciar sesión. Es distinto del correo personal del empleado.</div>
-      </div>
-      }
+          @if (pedirClave()) {
+            <div>
+              <label class="form-label" for="usr-password">{{ etiquetaClave() }}</label>
+              <div class="lr-password">
+                <input
+                  id="usr-password"
+                  class="form-control"
+                  formControlName="password"
+                  [type]="mostrarClave() ? 'text' : 'password'"
+                  autocomplete="new-password"
+                  placeholder="Mínimo 8 caracteres"
+                  [class.is-invalid]="invalido('password')"
+                />
+                <button type="button" (click)="mostrarClave.set(!mostrarClave())" [attr.aria-label]="mostrarClave() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                  <app-icono [nombre]="mostrarClave() ? 'ocultar' : 'ver'" [tamano]="16" />
+                </button>
+              </div>
+              <div class="invalid-feedback">Mínimo 8 caracteres.</div>
+            </div>
 
-      @if (pedirClave()) {
-        <div>
-          <label class="form-label" for="usr-password">{{ etiquetaClave() }}</label>
-          <div class="lr-password">
-            <input
-              id="usr-password"
-              class="form-control"
-              formControlName="password"
-              [type]="mostrarClave() ? 'text' : 'password'"
-              autocomplete="new-password"
-              [class.is-invalid]="invalido('password')"
-            />
-            <button type="button" (click)="mostrarClave.set(!mostrarClave())" [attr.aria-label]="mostrarClave() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
-              <app-icono [nombre]="mostrarClave() ? 'ocultar' : 'ver'" [tamano]="16" />
-            </button>
-          </div>
-          <div class="invalid-feedback">Mínimo 8 caracteres.</div>
-        </div>
-
-        <div>
-          <label class="form-label" for="usr-confirmacion">Confirmar contraseña</label>
-          <input
-            id="usr-confirmacion"
-            class="form-control"
-            formControlName="confirmacion"
-            [type]="mostrarClave() ? 'text' : 'password'"
-            autocomplete="new-password"
-            [class.is-invalid]="formulario.hasError('noCoinciden') && formulario.controls.confirmacion.touched"
-          />
-          <div class="invalid-feedback">Las contraseñas no coinciden.</div>
-        </div>
-      }
-
-      @if (!soloClave()) {
-      <div>
-        <label class="form-label" for="usr-rol">Rol permanente</label>
-        <select id="usr-rol" class="form-select" formControlName="rol" [class.is-invalid]="invalido('rol')">
-          <option value="">Selecciona un rol</option>
-          @for (rol of roles; track rol[0]) {
-            <option [value]="rol[0]">{{ rol[1] }}</option>
+            <div>
+              <label class="form-label" for="usr-confirmacion">Confirmar contraseña</label>
+              <input
+                id="usr-confirmacion"
+                class="form-control"
+                formControlName="confirmacion"
+                [type]="mostrarClave() ? 'text' : 'password'"
+                autocomplete="new-password"
+                placeholder="Repite la contraseña"
+                [class.is-invalid]="formulario.hasError('noCoinciden') && formulario.controls.confirmacion.touched"
+              />
+              <div class="invalid-feedback">Las contraseñas no coinciden.</div>
+            </div>
           }
-        </select>
-        <div class="invalid-feedback">Selecciona el rol permanente.</div>
-      </div>
 
-      <div>
-        <label class="form-label" for="usr-estado">Estado</label>
-        <select id="usr-estado" class="form-select" formControlName="activo">
-          <option [ngValue]="true">Activo (puede iniciar sesión)</option>
-          <option [ngValue]="false">Inactivo (no puede iniciar sesión)</option>
-        </select>
-        @if (archivado()) {
-          <div class="form-text">Este usuario está archivado y no puede reactivarse desde Editar.</div>
-        }
-      </div>
-      }
+          @if (!soloClave()) {
+            <div>
+              <label class="form-label" for="usr-rol">Rol</label>
+              <select id="usr-rol" class="form-select" formControlName="rol" [class.is-invalid]="invalido('rol')">
+                <option value="">Elige un rol</option>
+                @for (rol of roles; track rol[0]) {
+                  <option [value]="rol[0]">{{ rol[1] }}</option>
+                }
+              </select>
+              <div class="invalid-feedback">Elige el rol.</div>
+            </div>
+
+            <div>
+              <label class="form-label" for="usr-estado">Estado</label>
+              <select id="usr-estado" class="form-select" formControlName="activo">
+                <option [ngValue]="true">Activo</option>
+                <option [ngValue]="false">Inactivo</option>
+              </select>
+              @if (archivado()) {
+                <div class="form-text">Está archivado y no se reactiva desde Editar.</div>
+              }
+            </div>
+          }
+        </div>
+      </section>
 
       @if (error()) {
-        <div class="alert alert-danger py-2 small mb-0 lr-campo--completo" role="alert">{{ error() }}</div>
+        <div class="alert alert-danger py-2 small mb-0" role="alert">{{ error() }}</div>
       }
 
       <div class="lr-formulario__pie">
@@ -147,7 +152,7 @@ export class UsuarioFormulario {
   readonly soloClave = input(false);
   readonly error = input<string | null>(null);
   readonly etiquetaGuardar = input('Crear usuario');
-  readonly etiquetaClave = input('Contraseña temporal');
+  readonly etiquetaClave = input('Contraseña');
   readonly guardar = output<AltaAccesoFormulario>();
   readonly cancelar = output<void>();
 
