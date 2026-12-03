@@ -18,6 +18,7 @@ import { PedidosTiempoReal } from '../../../pedidos/pedidos-tiempo-real';
 import { mensajeDeError } from '../../../core/errores/api-error';
 import { PedidoCocina, pedidoEnProceso, pedidoListo, pedidoNuevo } from '../datos/cocina.models';
 import { CocinaTicket } from '../pedido/cocina-ticket';
+import { SonidoCocina } from '../datos/sonido-cocina';
 
 type FiltroCocina = 'todos' | 'pendientes' | 'llevar' | 'listos';
 
@@ -26,6 +27,7 @@ type FiltroCocina = 'todos' | 'pendientes' | 'llevar' | 'listos';
   selector: 'app-cocina-inicio',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icono, CocinaTicket, Segmento],
+  providers: [SonidoCocina],
   templateUrl: './cocina-inicio.html',
   host: { '(document:fullscreenchange)': 'sincronizarPantalla()' },
 })
@@ -34,6 +36,8 @@ export class CocinaInicio {
   private readonly api = inject(CocinaService);
   private readonly destruccion = inject(DestroyRef);
   protected readonly tiempoReal = inject(PedidosTiempoReal);
+  protected readonly sonido = inject(SonidoCocina);
+  private platosConocidos: Set<string> | null = null;
   private readonly recargas = new Subject<void>();
   private readonly monitor = viewChild.required<ElementRef<HTMLElement>>('monitor');
   private readonly pedidos = signal<readonly PedidoCocina[]>([]);
@@ -137,6 +141,7 @@ export class CocinaInicio {
         if (!tablero.zonas.some((z) => String(z.id) === this.zona())) {
           this.elegirZona(tablero.zonas[0] ? String(tablero.zonas[0].id) : '');
         }
+        this.avisarNuevosEnvios();
         this.unidad.set(
           tablero.unidad === 'RESTAURANTE'
             ? 'Restaurante'
@@ -154,6 +159,25 @@ export class CocinaInicio {
 
   protected cantidad(filtro: FiltroCocina): number {
     return this.pedidosDe(filtro).length;
+  }
+
+  private avisarNuevosEnvios(): void {
+    const conocidos = this.platosConocidos;
+    // La primera lectura establece la referencia sin avisar por pedidos anteriores.
+    const hayNuevos = conocidos !== null && this.tablero().some((pedido) =>
+      !pedidoListo(pedido) && pedido.platos.some((plato) =>
+        plato.estadoItem === 'ACTIVO' && plato.estadoCocina !== 'PREPARADO' &&
+        !conocidos.has(`${pedido.id}:${plato.id}`),
+      ),
+    );
+    this.platosConocidos ??= new Set();
+    // Incluye otras zonas y estados para que cambiar de filtro no repita el aviso.
+    for (const pedido of this.pedidos()) {
+      for (const plato of pedido.platos) {
+        this.platosConocidos.add(`${pedido.id}:${plato.id}`);
+      }
+    }
+    if (hayNuevos) this.sonido.avisar();
   }
 
   private pedidosDe(filtro: FiltroCocina): readonly PedidoCocina[] {

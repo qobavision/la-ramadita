@@ -31,6 +31,17 @@ app-cocina-inicio {
     font: inherit;
   }
 }
+.kc-sonido {
+  &[aria-pressed='true'] {
+    border-color: #93c5fd;
+    color: #1d4ed8;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
 .kc-marca {
   display: grid;
   place-items: center;
@@ -168,7 +179,7 @@ app-cocina-inicio {
       overflow-y: auto;
       padding-right: 5px;
     }
-    .kc-pantalla {
+    .kc-flotantes {
       bottom: 24px;
       right: 24px;
     }
@@ -531,11 +542,17 @@ app-cocina-ticket {
     }
   }
 }
-.kc-pantalla {
+.kc-flotantes {
   position: fixed;
   z-index: 8;
   right: 26px;
   bottom: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.kc-pantalla,
+.kc-sonido {
   display: grid;
   place-items: center;
   width: 50px;
@@ -596,7 +613,7 @@ app-cocina-ticket {
     gap: 16px;
     min-height: calc(100dvh - 160px);
   }
-  .kc-pantalla {
+  .kc-flotantes {
     right: 18px;
     bottom: 90px;
   }
@@ -834,7 +851,8 @@ app-cocina-ticket {
       color: #f4f7fb;
     }
   }
-  .kc-pantalla {
+  .kc-pantalla,
+  .kc-sonido {
     background: #243352;
     color: #dbeafe;
     border-color: #4b6083;

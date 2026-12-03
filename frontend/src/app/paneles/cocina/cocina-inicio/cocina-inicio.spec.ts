@@ -8,6 +8,7 @@ import { PedidosTiempoReal } from '../../../pedidos/pedidos-tiempo-real';
 import { pedidosDemostracion } from '../datos/cocina.demo';
 import { PedidoCocina } from '../datos/cocina.models';
 import { CocinaInicio } from './cocina-inicio';
+import { SonidoCocina } from '../datos/sonido-cocina';
 
 describe('Cocina conectada', () => {
   let http: HttpTestingController;
@@ -15,6 +16,13 @@ describe('Cocina conectada', () => {
   const base = '/api/v1/cocina/atenciones';
   const fullscreenOriginal = Object.getOwnPropertyDescriptor(document, 'fullscreenElement');
   const salidaOriginal = Object.getOwnPropertyDescriptor(document, 'exitFullscreen');
+  const sonido = {
+    disponible: true,
+    activo: signal(true),
+    activando: signal(false),
+    avisar: vi.fn(),
+    alternar: vi.fn(),
+  };
 
   function iniciar(pedidos = pedidosDemostracion(), zonaInicial?: string) {
     const zona =
@@ -22,6 +30,7 @@ describe('Cocina conectada', () => {
       (pedidos.length === 1 && pedidos[0].zonaId != null ? String(pedidos[0].zonaId) : '1');
     localStorage.setItem('lr.cocina.zona', zona);
     cambios = new Subject<void>();
+    sonido.avisar.mockClear();
     TestBed.configureTestingModule({
       imports: [CocinaInicio],
       providers: [
@@ -44,6 +53,9 @@ describe('Cocina conectada', () => {
         },
       ],
     });
+    TestBed.overrideComponent(CocinaInicio, {
+      set: { providers: [{ provide: SonidoCocina, useValue: sonido }] },
+    });
     const fixture = TestBed.createComponent(CocinaInicio);
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
@@ -58,6 +70,16 @@ describe('Cocina conectada', () => {
     });
     fixture.detectChanges();
     return { fixture, elemento: fixture.nativeElement as HTMLElement };
+  }
+
+  function recibir(pedidos: readonly PedidoCocina[]) {
+    cambios.next();
+    http.expectOne(base).flush({
+      zonas: [{ id: 1, nombre: 'Salón principal' }, { id: 2, nombre: 'Terraza' }],
+      unidad: 'RESTAURANTE',
+      turnoAbierto: true,
+      pedidos,
+    });
   }
 
   afterEach(() => {
@@ -218,6 +240,81 @@ describe('Cocina conectada', () => {
     });
     fixture.detectChanges();
     expect(elemento.querySelectorAll('app-cocina-ticket')).toHaveLength(4);
+    expect(sonido.avisar).toHaveBeenCalledTimes(1);
+  });
+
+  it('no suena en la carga inicial, al reconectar ni al actualizar estados existentes', () => {
+    const pedido = pedidosDemostracion()[0];
+    iniciar([pedido]);
+    expect(sonido.avisar).not.toHaveBeenCalled();
+    recibir([pedido]);
+    recibir([{ ...pedido, estado: 'EN_PREPARACION' }]);
+    recibir([{
+      ...pedido,
+      estado: 'PREPARADO',
+      platos: pedido.platos.map((p) => ({ ...p, estadoCocina: 'PREPARADO' })),
+    }]);
+    expect(sonido.avisar).not.toHaveBeenCalled();
+  });
+
+  it.each(['EN_PREPARACION', 'PREPARADO'] as const)(
+    'avisa una vez por un adicional en la misma tarjeta tras %s',
+    (estado) => {
+      const pedido: PedidoCocina = {
+        ...pedidosDemostracion()[0], estado,
+        platos: pedidosDemostracion()[0].platos.map((p) => ({ ...p, estadoCocina: 'PREPARADO' })),
+      };
+      iniciar([pedido]);
+      const conAdicional: PedidoCocina = {
+        ...pedido,
+        estado: estado === 'PREPARADO' ? 'ENVIADO_COCINA' : estado,
+        platos: [...pedido.platos, {
+          ...pedido.platos[0], id: 900, pedidoId: 500, adicional: true,
+          estadoCocina: estado === 'PREPARADO' ? 'PENDIENTE' : 'EN_PREPARACION',
+        }],
+      };
+      recibir([conAdicional]);
+      recibir([conAdicional]);
+      expect(sonido.avisar).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('ignora platos cancelados nuevos y los checks de platos conocidos', () => {
+    const pedido = pedidosDemostracion()[0];
+    iniciar([pedido]);
+    recibir([{
+      ...pedido,
+      platos: [
+        ...pedido.platos.map((p) => ({ ...p, estadoCocina: 'PREPARADO' as const })),
+        { ...pedido.platos[0], id: 900, estadoItem: 'CANCELADO' },
+      ],
+    }]);
+    expect(sonido.avisar).not.toHaveBeenCalled();
+  });
+
+  it('solo avisa en la zona actual y cambiar de zona no repite pedidos anteriores', () => {
+    const { fixture, elemento } = iniciar([], '1');
+    const terraza = pedidosDemostracion().find((p) => p.mesa !== null && p.zonaId === 2)!;
+    recibir([terraza]);
+    expect(sonido.avisar).not.toHaveBeenCalled();
+    fixture.detectChanges();
+    elemento.querySelectorAll<HTMLButtonElement>('.kc-filtros button')[1].click();
+    recibir([terraza]);
+    expect(sonido.avisar).not.toHaveBeenCalled();
+    recibir([terraza, { ...terraza, id: 900 }]);
+    expect(sonido.avisar).toHaveBeenCalledTimes(1);
+  });
+
+  it('avisa por un para llevar libre aunque el filtro visual esté en Listos', () => {
+    const { fixture, elemento } = iniciar([], '2');
+    const filtro = elemento.querySelector<HTMLSelectElement>('[aria-label="Filtrar pedidos"]')!;
+    filtro.value = 'listos';
+    filtro.dispatchEvent(new Event('change'));
+    const llevar = pedidosDemostracion().find((p) => p.mesa === null)!;
+    recibir([llevar]);
+    fixture.detectChanges();
+    expect(elemento.querySelectorAll('app-cocina-ticket')).toHaveLength(0);
+    expect(sonido.avisar).toHaveBeenCalledTimes(1);
   });
 
   it('conserva los filtros para llevar y listos', () => {

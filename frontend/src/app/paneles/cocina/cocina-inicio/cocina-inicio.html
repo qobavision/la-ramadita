@@ -141,15 +141,28 @@
         {{ texto }} <button type="button" (click)="reintentar()">Reintentar</button>
       </p>
     }
-    <button
-      type="button"
-      class="kc-pantalla"
-      [attr.aria-pressed]="pantallaCompleta()"
-      [attr.aria-label]="pantallaCompleta() ? 'Salir de pantalla completa' : 'Pantalla completa'"
-      [attr.title]="pantallaCompleta() ? 'Salir de pantalla completa · Esc' : 'Pantalla completa'"
-      (click)="alternarPantalla()"
-    >
-      <app-icono [nombre]="pantallaCompleta() ? 'reducir' : 'ampliar'" [tamano]="21" />
-    </button>
+    <div class="kc-flotantes" role="group" aria-label="Controles del tablero">
+      <button
+        type="button"
+        class="kc-sonido"
+        [attr.aria-pressed]="sonido.activo()"
+        [attr.aria-label]="sonido.activo() ? 'Silenciar avisos de pedidos' : 'Activar sonido de pedidos'"
+        [attr.title]="!sonido.disponible ? 'Este navegador no admite sonido de pedidos' : sonido.activo() ? 'Silenciar avisos de pedidos' : 'Activar sonido de pedidos'"
+        [disabled]="!sonido.disponible || sonido.activando()"
+        (click)="sonido.alternar()"
+      >
+        <app-icono [nombre]="sonido.activo() ? 'sonido' : 'silencio'" [tamano]="21" />
+      </button>
+      <button
+        type="button"
+        class="kc-pantalla"
+        [attr.aria-pressed]="pantallaCompleta()"
+        [attr.aria-label]="pantallaCompleta() ? 'Salir de pantalla completa' : 'Pantalla completa'"
+        [attr.title]="pantallaCompleta() ? 'Salir de pantalla completa · Esc' : 'Pantalla completa'"
+        (click)="alternarPantalla()"
+      >
+        <app-icono [nombre]="pantallaCompleta() ? 'reducir' : 'ampliar'" [tamano]="21" />
+      </button>
+    </div>
   </section>
 </div>

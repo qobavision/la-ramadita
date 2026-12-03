@@ -65,6 +65,14 @@ El filtro **Para llevar** muestra los takeaway visibles en la zona actual (libre
 
 Misma marca que Mesas: primer `fecha_envio` en UTC. Cocina muestra `mm:ss` y, al confirmar Pedido terminado, fija el tiempo de preparación. Mesas sigue contando hasta cerrar la atención (pago).
 
+## Aviso sonoro
+
+- El control de sonido es un botón flotante de solo icono, justo encima del de pantalla completa. El altavoz indica si está activo o silenciado; al pulsarlo se activa o desactiva. Al activar se escucha un doble tono de prueba. Tras recargar o volver a abrir el panel se activa de nuevo con un clic, como requieren los navegadores para reproducir audio.
+- Un pedido nuevo o un adicional con platos activos por preparar en la zona seleccionada emite un doble tono breve. Los para llevar sin zona asignada avisan en todas las zonas, igual que sus tarjetas.
+- No hay notificación emergente. Funciona en vista normal y pantalla completa, incluso con el filtro Listos seleccionado, y genera el audio localmente sin Internet.
+- La primera carga no suena por pedidos anteriores. Los checks, anulaciones, cambios de estado, filtros y reconexiones sin envíos nuevos tampoco repiten el sonido. Varias llegadas simultáneas se agrupan para evitar tonos superpuestos.
+- El panel debe permanecer abierto y el dispositivo con volumen. Si el navegador suspende el audio, se puede volver a activar desde el mismo control.
+
 ## API (`/api/v1`)
 
 | Método y ruta | Acción |
@@ -83,4 +91,4 @@ Migraciones: V16 (preparación en cocina), V17 (`zona_despacho_id`). No modifica
 
 - Auto-listo de aguas y gaseosas (no jugos).
 - Pestaña Carta / agotados para el cocinero.
-- Cobro (Caja), inventario al preparar, sonidos, impresión de comandas.
+- Cobro (Caja), inventario al preparar e impresión de comandas.

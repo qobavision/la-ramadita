@@ -58,6 +58,9 @@ application-secret.yml
 *.env.local
 .envrc
 
+# Codigos personales de recuperacion 2FA; conservar solo en local.
+/la-ramadita-recuperacion-2fa.txt
+
 
 # --------------------
 # SISTEMA OPERATIVO

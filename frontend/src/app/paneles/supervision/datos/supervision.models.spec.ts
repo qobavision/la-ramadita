@@ -37,7 +37,7 @@ describe('supervision.models turnos', () => {
     expect(etiquetaFuncionActual(carlos)).toBe('Mesero');
     expect(etiquetaRolTemporal(ana)).toBe('Caja');
     expect(etiquetaRolTemporal(carlos)).toBe('Mesero');
-    expect(claseRolTemporal(ana)).toBe('lr-estado--abierta');
+    expect(claseRolTemporal(ana)).toBe('lr-estado--temporal');
     expect(claseRolTemporal(carlos)).toBe('lr-estado--activo');
   });
 

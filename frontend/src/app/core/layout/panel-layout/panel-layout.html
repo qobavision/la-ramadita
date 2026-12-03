@@ -50,13 +50,6 @@
   </aside>
 
   <div class="panel__cuerpo">
-    @if (config.compacto && panelPropio(); as destino) {
-      <nav class="panel__retorno-operativo" aria-label="Volver a mi panel">
-        <a class="panel__regresar" [routerLink]="destino" [attr.aria-label]="'Volver a ' + rolEtiqueta()">
-          <app-icono nombre="volver" [tamano]="16" /> Volver a {{ rolEtiqueta() }}
-        </a>
-      </nav>
-    }
     @if (mostrarAvisosOperativos) {
       <app-mesero-globo />
     }
@@ -69,7 +62,7 @@
       @if (usuario(); as u) {
         <div class="panel__usuario">
           @if (panelPropio(); as destino) {
-            <a class="panel__regresar" [routerLink]="destino" title="Volver a mi panel">
+            <a class="panel__regresar" [routerLink]="destino" [attr.aria-label]="'Volver a ' + rolEtiqueta()">
               <app-icono nombre="volver" [tamano]="16" />
               <span>Volver a {{ rolEtiqueta() }}</span>
             </a>

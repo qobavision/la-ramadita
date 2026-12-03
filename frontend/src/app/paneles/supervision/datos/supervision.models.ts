@@ -402,7 +402,7 @@ export function claseRolTemporal(persona: Pick<PersonalTurno, 'funcionActual' | 
   return persona.funcionActual.toUpperCase() === persona.rolPermanente ||
     funcionOperativaDe(persona) === persona.rolPermanente
     ? 'lr-estado--activo'
-    : 'lr-estado--abierta';
+    : 'lr-estado--temporal';
 }
 
 export function coincidePersonalTurno(
