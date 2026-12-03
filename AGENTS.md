@@ -362,6 +362,8 @@ El frontend puede ocultar opciones según el rol, pero el backend debe impedir c
 
 \- SUPERVISOR no crea usuarios, no modifica cuentas ni asigna roles permanentes. Dentro de un turno abierto puede asignar función temporal MESERO, COCINA o CAJA y expulsar a esa persona. No puede asignar SUPERVISOR ni gestionar a un ADMINISTRADOR.
 
+En Turnos y personal, ningún usuario puede cambiar su propia función temporal ni quitarse del turno. Su propia fila no muestra las acciones de asignar función ni quitar del turno, también cuando opera como ADMINISTRADOR. El backend valida esta restricción por el ID del usuario autenticado.
+
 \- EMPLEADO y USUARIO son entidades distintas: empleado es cualquier trabajador de La Ramadita; usuario es una cuenta de acceso al sistema vinculada a un empleado existente. No todos los empleados tienen usuario.
 
 \- El username es el identificador para iniciar sesión. Es distinto del correo personal del empleado.
@@ -458,11 +460,23 @@ Una cuenta puede recibir varios pagos y diferentes métodos de pago.
 
 Una cuenta solo queda pagada cuando su saldo llega a cero.
 
+Caja (M09/M10) está conectada a Spring Boot y SQL Server. El flujo habitual cobra el saldo completo; la excepción por productos permite elegir unidades completas y deja el resto pendiente. Se pueden combinar medios dentro del mismo cobro. La precuenta no registra pago. Cada cobro emite una boleta simulada con copia del consumo; el pago final solo incluye lo restante. Al saldar se cierra la atención y se libera la mesa en la misma transacción. Los reintentos usan una clave de operación única para devolver la misma boleta sin cobrar otra vez. Cada cajero opera su propia sesión; movimientos y cierres conservan usuario, fecha/hora y motivo. El turno no finaliza con cajas abiertas. No hay integración SUNAT ni consulta real RENIEC; correcciones/anulaciones y devoluciones siguen pendientes.
+
+Dashboard, Reportes / BI y Control de caja del administrador consultan Spring Boot y SQL Server en solo lectura (`GET /api/v1/admin/analitica`). No usan datos de muestra. Reportes abre en Productos y sigue con Horarios de atención, Importes por día y Análisis inteligente. Ese análisis lee los mismos cobros del periodo; no llama a un servicio de inteligencia artificial ni calcula ganancia. La hora pico es la franja con más mesas ocupadas a la vez. En Ambos nombra cada negocio («Restaurante de 3 a 4 p. m.»); si se mira uno solo, muestra únicamente el horario, en grande. Debajo dice «Horario con más afluencia». Sin mesas muestra «—» y «Sin ocupación registrada». El gráfico de Control de caja se llama «Cierres de caja»: debía haber frente a lo contado. Si en un grupo hay faltantes y sobrantes, dice «Con diferencia» y no «Cuadró». «Ver análisis» del Dashboard abre Importes por día. Al salir de un panel operativo, Volver a Administrador regresa a Accesos operativos, junto al nombre, y no al Dashboard.
 
 
-Una mesa vuelve a estar disponible después de completar el pago.
+
+Cuando cocina confirma Pedido listo de todos los envíos activos de esa mesa, el salón pasa a Por cobrar (`PENDIENTE_PAGO`) para caja. Un envío adicional vuelve a Esperando pedido hasta el siguiente Pedido listo. No hay botón de entrega del mesero.
+
+Una mesa con consumo vuelve a estar disponible después de completar el pago. Como excepción sin consumo, al salir de la pantalla de pedido se libera automáticamente si no quedan productos activos ni borradores: nunca hubo envíos o todos se anularon mientras estaban pendientes, antes de iniciar preparación. Se conserva la atención cerrada y el historial de anulaciones. Recargar, cerrar el navegador o perder conexión no libera la mesa. No se incorpora un botón de liberación en esta etapa.
+
+En cocina se muestra una tarjeta por atención de mesa o para llevar, con todos sus envíos y platos en una lista. Los estados visibles son Nuevo (rojo), En proceso (anaranjado) y Listo (verde). Iniciar preparación toma los envíos nuevos y registra al cocinero responsable; desde entonces el backend bloquea la anulación directa. Los checks individuales son opcionales y notifican al mesero, pero incluso el último check mantiene En proceso: el cocinero confirma con Pedido terminado (API listo). Ese botón también prepara todas las líneas activas restantes. Los adicionales se integran en la misma tarjeta; durante En proceso conservan responsable y bloqueo, después de Listo vuelven la tarjeta a Nuevo sin reiniciar el tiempo. Un para llevar Nuevo se ve en todas las zonas hasta que un cocinero inicia preparación y lo afilia a la suya. Los platos iguales con la misma nota se agrupan. Los demás cocineros ven el responsable y no pueden tomar ni modificar una preparación ajena (ADMINISTRADOR conserva control). Pueden cambiar libremente entre las zonas configuradas para apoyar otra sala. El reloj de Mesas comienza con el primer envío y comparte ese origen con cocina; antes de enviar no muestra minutos. En el salón, Pedido terminado de todo lo activo pasa la mesa a Por cobrar.
 
 
+
+Excepción aprobada para bebidas: todos los productos de categoría BEBIDA (botellas, chicha, limonada y otras preparadas) admiten anulación desde Mesero mientras su envío esté pendiente o en preparación, incluso si la bebida tiene un check individual. Al confirmar Pedido terminado, ese envío queda bloqueado también para bebidas y continúa hacia Caja. Un adicional no vuelve a habilitar la anulación de bebidas de envíos ya terminados. Los demás productos conservan el bloqueo actual. Se conserva el historial y se actualiza el consumo por WebSocket. Si solo quedan bebidas anuladas y ningún consumo ni borrador, al salir se permite el cierre sin consumo aunque se hubiera iniciado su preparación. Esta excepción no incorpora devoluciones ni revierte cobros.
+
+Los nombres de clientes para llevar se guardan con inicial mayúscula por palabra y el resto en minúsculas, independientemente de cómo se escriban. En cocina los checks se ocultan antes de Iniciar preparación; durante la preparación y en Listo para recoger conservan su presentación y funcionamiento.
 
 Registrar una compra no debe aumentar automáticamente el inventario.
 
@@ -567,6 +581,22 @@ Actualmente existen:
 `V13\\\_\\\_turno\\\_asistencia\\\_funcion\\\_temporal.sql`
 
 `V14\\\_\\\_turno\\\_funcion\\\_temporal\\\_supervisor.sql`
+
+`V15\\\_\\\_atencion\\\_cliente\\\_comensales.sql`
+
+`V16\\\_\\\_cocina\\\_en\\\_preparacion.sql`
+
+`V17\\\_\\\_atencion\\\_zona\\\_despacho.sql`
+
+`V18__caja_cobros_y_boletas.sql`
+
+`V19__producto_imagen.sql`
+
+`V20__usuarios_mfa_totp.sql`
+
+El acceso interno requiere contraseña y TOTP (M01), también para ADMINISTRADOR. POST /auth/login devuelve únicamente un desafío opaco de cinco minutos (configuración o verificación), nunca JWT. Solo POST /auth/mfa/verificar entrega JWT después del segundo factor y registra último acceso/asistencia. El secreto TOTP se cifra con AES-256-GCM y MFA_ENCRYPTION_KEY, separada de JWT_SECRET; los códigos de recuperación se guardan como hash y se consumen una sola vez. El Administrador ve solo Activo/Pendiente y puede restablecer 2FA, invalidando sesiones, desafíos y recuperación anteriores. No exponer secretos ni códigos en listados/logs. Web pública, clientes, Google Sign-In y delivery quedan descartados por ahora; Google Authenticator es una aplicación TOTP, no autenticación con una cuenta Google. Véase docs/manuales/autenticacion-2fa.md.
+
+Las imágenes pertenecen a Producto (`imagen_clave`), no a receta_detalle. Se cargan desde Inventario (Recetas/Combos) o Carta; solo Supervisor/Administrador pueden modificarlas. Se admiten WebP/JPG/JPEG/PNG de hasta 1 MiB y 1600 px por lado, normalizadas a JPEG de hasta 800 px sin recortar. El adaptador local usa `CARTA_ARCHIVOS_DIR/productos`; no versionar imágenes de usuarios. La API expone una URL estable de catálogo para Mesero y conserva placeholder si falta. No añadir imágenes a Cocina ni Caja. Véase `docs/manuales/imagenes-productos.md`.
 
 
 

@@ -1,5 +1,7 @@
 \# Reglas de Negocio - La Ramadita
 
+Regla vigente de acceso M01: todos los usuarios internos, incluido ADMINISTRADOR, completan contraseña + TOTP. Validar solo contraseña no emite JWT ni registra asistencia/último acceso. El primer ingreso configura el autenticador y confirma un código antes de activarlo. Los siguientes requieren TOTP o un código de recuperación de un uso. El Administrador ve únicamente Activo/Pendiente y puede restablecer 2FA con confirmación, invalidando sesiones y recuperación previas; no conoce los secretos ni códigos del trabajador. Se conservan usuarios activos/inactivos, roles y funciones temporales. Véase docs/manuales/autenticacion-2fa.md.
+
 
 
 \## 1. Objetivo
@@ -56,7 +58,16 @@ La mesa debe estar Disponible antes de iniciar una atención nueva.
 
 
 
-Una mesa vuelve a estado Disponible únicamente después de que la cuenta correspondiente haya sido pagada completamente.
+Una mesa con consumo vuelve a estado Disponible después de que la cuenta correspondiente haya sido pagada completamente.
+
+Estados visibles en el salón del Mesero (no sustituyen Disponible/Ocupada/Pendiente de pago en SQL):
+
+- Libre: mesa `DISPONIBLE`.
+- Ocupada: atención abierta sin envíos pendientes de cocina (borrador o aún sin mandar).
+- Esperando pedido: hay líneas enviadas que cocina no ha confirmado con Pedido terminado.
+- Por cobrar: cocina confirmó todos los envíos activos (`PENDIENTE_PAGO` en mesa y atención). Un envío adicional vuelve a Esperando pedido hasta el siguiente Pedido terminado. No hay botón «entregado» del mesero.
+
+Excepción sin consumo: al salir de la pantalla de pedido, la mesa se libera automáticamente si no quedan productos activos ni borradores. Incluye quitar todo del borrador o anular todos los envíos antes de iniciar preparación. Si alguna línea está pendiente, en preparación o lista, o queda un borrador con productos, la atención continúa abierta. Se conservan los envíos anulados y su historial. Recargar, cerrar el navegador o perder conexión no libera la mesa. No hay botón de liberación en esta etapa.
 
 
 
@@ -77,6 +88,10 @@ El sistema debe permitir registrar pedidos sin mesa mediante la modalidad:
 
 
 Estos pedidos deben continuar teniendo identificación propia y seguir el flujo de pedido, cocina y pago.
+
+No tienen mesa ni zona propia. En el tablero de Cocina, un para llevar Nuevo se muestra en todas las zonas configuradas. Al Iniciar preparación, se afilia a la zona del cocinero que lo tomó (`zona_despacho_id`) y deja de verse en las demás. Esa afiliación no cambia con adicionales.
+
+Al salir de un pedido para llevar sin productos activos ni borradores, se cierra automáticamente su atención y sale del listado operativo, incluidos envíos totalmente anulados antes de preparar. Se conserva el registro con fecha de cierre e historial. Si hay consumo o productos en borrador, se conserva la atención. Recargar, cerrar el navegador o perder conexión no ejecuta ese cierre.
 
 
 
@@ -238,6 +253,8 @@ El usuario autorizado debe poder modificar la disponibilidad de productos sin mo
 
 Los combos se arman en Inventario y se ofrecen en carta con un nombre pensado para el mesero, sin prefijo `Combo`.
 
+La foto opcional pertenece al producto vendible, no a los insumos de su receta. Supervisor/Administrador la cargan, reemplazan o quitan en Recetas, Combos o la edición de Carta. Se comparte entre las cartas que usan ese producto y se muestra en Mesero, con placeholder si falta o no carga. No se incorpora a Cocina ni Caja. Se aceptan WebP, JPG/JPEG y PNG hasta 1 MiB y 1600 × 1600 px; se recomienda 800 × 800 px, relación 1:1. El backend valida y normaliza a JPEG de hasta 800 px por lado, sin recortar y sin metadatos; SQL guarda solo una clave. Véase `docs/manuales/imagenes-productos.md`.
+
 
 
 Un producto no debe repetirse en la misma sección de una carta. Si en consulta hay duplicado de producto y sección, prevalece el último.
@@ -288,13 +305,15 @@ Los estados principales son:
 
 
 
-\- Pendiente;
+\- Nuevo;
 
-\- Preparado.
+\- En proceso;
+
+\- Listo.
 
 
 
-El sistema no obliga a utilizar el estado intermedio `En preparación`.
+Decisión actual: una tarjeta por atención agrupa todos los envíos de la mesa o para llevar. Cocina muestra Nuevo (rojo), En proceso (anaranjado) y Listo (verde). Iniciar preparación toma solo los envíos nuevos (no los ya PREPARADO) y registra al cocinero responsable. Desde ese momento se impide la anulación directa. Iniciar y anular comparten bloqueo de atención; otro cocinero no puede tomar ni modificar una preparación ajena. ADMINISTRADOR conserva control. Cada check avisa al mesero responsable, pero la tarjeta continúa En proceso aunque todos estén marcados. En pantalla el conjunto se confirma con Pedido terminado (API `/listo`), que también prepara las líneas activas que faltan. Se conserva historial de envíos, usuario y fechas; no se preparan líneas anuladas. Platos iguales con la misma nota se agrupan en una fila. Los adicionales durante En proceso conservan cocinero y bloqueo. Tras Listo, un adicional vuelve la misma tarjeta a Nuevo para otra preparación, sin reiniciar el reloj. El tiempo parte siempre del primer envío, compartido con Mesas, y no comienza al abrir un borrador. Los cocineros eligen zonas reales (píldoras); el combo filtra Todos / Pendientes / Para llevar / Listos. Los listos se ordenan al final, el más reciente primero. No hay auto-listo de bebidas en esta etapa.
 
 
 
@@ -608,6 +627,8 @@ Esto aplica cuando corresponda a:
 
 \- indicadores.
 
+La consulta del administrador (Dashboard, Reportes / BI y Control de caja) usa los cobros y las cajas guardados en SQL. No inventa cifras si el periodo está vacío y no calcula ganancia, merma ni clientes recurrentes. La hora pico mira mesas ocupadas, no dinero ni personas. El texto visible es «Horario con más afluencia». Análisis inteligente es una lectura de esos mismos cobros, no un modelo externo.
+
 
 
 \---
@@ -888,7 +909,7 @@ SUPERVISOR no crea usuarios ni modifica roles permanentes.
 
 
 
-ADMINISTRADOR tiene control general del sistema y puede acceder a los paneles operativos con su misma identidad, sin cambiar de usuario ni de rol.
+ADMINISTRADOR tiene control general del sistema y puede acceder a los paneles operativos con su misma identidad, sin cambiar de usuario ni de rol. En esos paneles, «Volver a Administrador» queda junto a su nombre y regresa a Accesos operativos, no al Dashboard.
 
 
 
@@ -909,6 +930,8 @@ Solo ADMINISTRADOR puede asignar SUPERVISOR como función temporal.
 
 
 SUPERVISOR no puede asignar SUPERVISOR ni gestionar (asignar o expulsar) a un ADMINISTRADOR.
+
+En Turnos y personal, la propia fila del usuario autenticado no ofrece asignar función ni quitar del turno. Ningún usuario, incluido ADMINISTRADOR, puede realizar esas acciones sobre sí mismo; el backend lo valida por ID.
 
 
 
@@ -982,6 +1005,14 @@ El proceso programado no reabre un turno si ya existió uno ese día y esa unida
 
 Pollería solo se abre automáticamente si no hay otro turno `EN_CURSO`.
 
+Si el supervisor deja un turno abierto, no se abre otro aunque llegue la hora de la otra unidad.
+
+Si cierra antes de la siguiente ventana, no hay turno hasta esa hora: a las 16:00 se abre Pollería; a las 07:00, Restaurante. El proceso no reabre la misma unidad el mismo día.
+
+Cuando no hay turno abierto, “Próximo turno” es la otra unidad respecto del último cierre (tras Pollería, Restaurante; tras Restaurante, Pollería). Iniciar abre esa unidad. Si aún no hubo ningún cierre, se usa la ventana vigente.
+
+Si hace falta la misma unidad otra vez el mismo día (caso excepcional), se inicia y cierra el turno sugerido sin operar y después se inicia el que corresponde.
+
 
 
 La apertura automática no asigna supervisor: el responsable se muestra como `Apertura automática`.
@@ -993,6 +1024,8 @@ La apertura automática no asigna supervisor: el responsable se muestra como `Ap
 
 
 ADMINISTRADOR o SUPERVISOR pueden finalizar el turno. El cierre registra quién lo cerró.
+
+Preparar cierre pasa el turno a `EN_CIERRE` y avisa en tiempo real a mesero, cocina y caja. Al intentar finalizar, el supervisor ve qué falta, con las mesas concretas: ocupadas (mesero), pedidos en cocina y cuentas por cobrar (caja). No se cierra hasta que esa atención termine. Esos pedidos no pasan al turno siguiente. Si un turno ya cerrado dejó mesas ocupadas, al consultar o abrir el siguiente se liberan: no heredan al turno nuevo.
 
 
 

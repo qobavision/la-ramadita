@@ -1,19 +1,168 @@
-<app-encabezado-pagina
-  eyebrow="Monitor de producción"
-  titulo="Pedidos de cocina"
-  descripcion="Tablero de pedidos por estado. Se actualizará en tiempo real cuando se implemente el módulo de cocina (M08)."
->
-  <span acciones class="lr-pildora">Sin conexión en tiempo real</span>
-</app-encabezado-pagina>
+<div class="ms-salon">
+  <header class="ms-salon__tope kc-encabezado">
+    <div class="ms-salon__titulo"><h1>Cocina</h1></div>
+    <div class="ms-quien" [attr.title]="nombre() + ' · ' + correo()">
+      <div class="ms-avatar" aria-hidden="true">
+        <span>{{ iniciales() }}</span
+        ><i></i>
+      </div>
+      <span class="ms-quien__texto"
+        ><b>{{ nombre() }}</b
+        ><small>{{ correo() }}</small></span
+      >
+    </div>
+  </header>
+  <p class="ms-salon__local">
+    <span
+      class="ms-punto-vivo"
+      [class.ms-punto-vivo--off]="!turnoAbierto()"
+      aria-hidden="true"
+    ></span>
+    La Ramadita · {{ unidad() }}
+  </p>
 
-<section class="lr-rejilla lr-rejilla--ancha" aria-label="Tablero de pedidos">
-  @for (c of columnas; track c.clave) {
-    <article [class]="'lr-tarjeta lr-columna lr-columna--' + c.clave">
-      <header>
-        {{ c.titulo }}
-        <small>0</small>
+  <section class="kc-monitor" #monitor aria-label="Tablero de Cocina">
+    <div class="kc-herramientas">
+      <header class="kc-barra kc-barra--completa">
+        <div class="kc-barra__identidad">
+          <span class="kc-marca"><app-icono nombre="llama" [tamano]="23" /></span>
+          <h2>La Ramadita</h2>
+          <time class="kc-reloj" aria-label="Hora actual de Lima">{{ reloj() }}</time>
+        </div>
       </header>
-      <div>{{ c.detalle }}<br />Próximamente.</div>
-    </article>
-  }
-</section>
+      <div class="kc-estados" aria-label="Resumen de cocina">
+        <span class="kc-estados__nuevo"
+          ><i></i>Nuevos <b>{{ nuevos().length }}</b></span
+        >
+        <span class="kc-estados__proceso"
+          ><i></i>En proceso <b>{{ enProceso().length }}</b></span
+        >
+        <span class="kc-estados__listo"
+          ><i></i>Listos <b>{{ listos().length }}</b></span
+        >
+      </div>
+
+      <section class="ms-kpi kc-resumen" aria-label="Resumen de pedidos">
+        <article class="ms-kpi__card ms-kpi__card--rojo">
+          <span class="ms-kpi__icono"><app-icono nombre="reloj" [tamano]="16" /></span>
+          <div>
+            <strong>{{ nuevos().length }}</strong
+            ><small>Nuevos</small>
+          </div>
+        </article>
+        <article class="ms-kpi__card ms-kpi__card--ambar">
+          <span class="ms-kpi__icono"><app-icono nombre="cocina" [tamano]="16" /></span>
+          <div>
+            <strong>{{ enProceso().length }}</strong
+            ><small>En proceso</small>
+          </div>
+        </article>
+        <article class="ms-kpi__card ms-kpi__card--verde">
+          <span class="ms-kpi__icono"><app-icono nombre="listo" [tamano]="16" /></span>
+          <div>
+            <strong>{{ listos().length }}</strong
+            ><small>Listos</small>
+          </div>
+        </article>
+        <article class="ms-kpi__card ms-kpi__card--morado">
+          <span class="ms-kpi__icono"><app-icono nombre="pedidos" [tamano]="16" /></span>
+          <div>
+            <strong>{{ cantidad('todos') }}</strong
+            ><small>Total de pedidos</small>
+          </div>
+        </article>
+      </section>
+
+      <div class="kc-controles">
+        <label class="kc-zona"
+          >Pedidos
+          <select
+            #estadoActual
+            [value]="filtro()"
+            (change)="elegirFiltro(estadoActual.value)"
+            aria-label="Filtrar pedidos"
+          >
+            @for (estado of filtros; track estado.id) {
+              <option [value]="estado.id">{{ estado.etiqueta }}</option>
+            }
+          </select>
+        </label>
+        <app-segmento
+          class="kc-filtros"
+          etiqueta="Zona de cocina"
+          [opciones]="opcionesZonas()"
+          [valor]="zona()"
+          (valorChange)="elegirZona($event!)"
+        />
+      </div>
+    </div>
+
+    <div class="kc-tablero" aria-label="Comandas de cocina">
+      @for (pedido of visibles(); track pedido.id) {
+        <app-cocina-ticket
+          [pedido]="pedido"
+          [ahora]="ahora()"
+          [ocupado]="guardando().has(pedido.id)"
+          (iniciarPreparacion)="preparar(pedido.id, undefined, true)"
+          (prepararPlato)="preparar(pedido.id, $event)"
+          (prepararPedido)="preparar(pedido.id)"
+        />
+      } @empty {
+        <div class="kc-vacio">
+          <app-icono nombre="listo" [tamano]="36" />
+          <h3>
+            {{
+              filtro() === 'llevar'
+                ? 'No hay pedidos para llevar'
+                : filtro() === 'listos'
+                  ? 'Todavía no hay pedidos listos'
+                  : cargando()
+                    ? 'Cargando pedidos…'
+                    : !turnoAbierto()
+                      ? 'Sin turno abierto'
+                      : 'Sin pedidos pendientes'
+            }}
+          </h3>
+          <p>
+            {{
+              filtro() === 'llevar'
+                ? 'Los pedidos para llevar aparecerán aquí.'
+                : filtro() === 'listos'
+                  ? 'Los pedidos preparados aparecerán aquí.'
+                  : 'Los envíos a cocina aparecerán aquí.'
+            }}
+          </p>
+        </div>
+      }
+    </div>
+
+    @if (aviso(); as texto) {
+      <p class="kc-aviso" role="status">
+        {{ texto }} <button type="button" (click)="reintentar()">Reintentar</button>
+      </p>
+    }
+    <div class="kc-flotantes" role="group" aria-label="Controles del tablero">
+      <button
+        type="button"
+        class="kc-sonido"
+        [attr.aria-pressed]="sonido.activo()"
+        [attr.aria-label]="sonido.activo() ? 'Silenciar avisos de pedidos' : 'Activar sonido de pedidos'"
+        [attr.title]="!sonido.disponible ? 'Este navegador no admite sonido de pedidos' : sonido.activo() ? 'Silenciar avisos de pedidos' : 'Activar sonido de pedidos'"
+        [disabled]="!sonido.disponible || sonido.activando()"
+        (click)="sonido.alternar()"
+      >
+        <app-icono [nombre]="sonido.activo() ? 'sonido' : 'silencio'" [tamano]="21" />
+      </button>
+      <button
+        type="button"
+        class="kc-pantalla"
+        [attr.aria-pressed]="pantallaCompleta()"
+        [attr.aria-label]="pantallaCompleta() ? 'Salir de pantalla completa' : 'Pantalla completa'"
+        [attr.title]="pantallaCompleta() ? 'Salir de pantalla completa · Esc' : 'Pantalla completa'"
+        (click)="alternarPantalla()"
+      >
+        <app-icono [nombre]="pantallaCompleta() ? 'reducir' : 'ampliar'" [tamano]="21" />
+      </button>
+    </div>
+  </section>
+</div>

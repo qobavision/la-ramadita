@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+
+<html lang="es">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <meta content="web_standard" name="shell-type" />
+    <title>La Ramadita Pollería &amp; Restaurante</title>
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Work+Sans:wght@400;500;600&amp;display=swap"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <style>
+        @layer base {
+
+            html,
+            body {
+                margin: 0;
+                padding: 0;
+            }
+
+            body {
+                overscroll-behavior: none;
+            }
+
+            main>:first-child {
+                margin-top: 0 !important;
+            }
+
+            main>:last-child {
+                margin-bottom: 0 !important;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script
+        id="tailwind-config">tailwind.config = {darkMode: "class", theme: {extend: {"colors": {"on-tertiary-fixed-variant": "#4a4643", "on-error-container": "#93000a", "outline-variant": "#e4beb9", "on-tertiary-container": "#ded7d3", "on-secondary-container": "#663500", "secondary-container": "#fe932c", "on-surface-variant": "#5b403d", "error-container": "#ffdad6", "error": "#ba1a1a", "primary": "#93000b", "background": "#fbf9f6", "inverse-primary": "#ffb4ab", "inverse-on-surface": "#f2f0ed", "primary-fixed": "#ffdad6", "on-primary-container": "#ffcdc7", "on-surface": "#1b1c1a", "tertiary-fixed": "#e9e1dd", "surface-container-low": "#f5f3f0", "tertiary-fixed-dim": "#ccc5c2", "on-primary-fixed-variant": "#93000b", "on-secondary": "#ffffff", "on-tertiary-fixed": "#1e1b19", "on-background": "#1b1c1a", "on-secondary-fixed": "#2f1500", "on-primary": "#ffffff", "on-secondary-fixed-variant": "#6e3900", "surface-dim": "#dbdad7", "primary-container": "#b91c1c", "surface-bright": "#fbf9f6", "surface-variant": "#e4e2df", "surface-container": "#efeeeb", "secondary-fixed": "#ffdcc3", "inverse-surface": "#30312f", "outline": "#8f6f6c", "surface": "#fbf9f6", "secondary-fixed-dim": "#ffb77d", "on-primary-fixed": "#410002", "surface-container-high": "#eae8e5", "surface-container-highest": "#e4e2df", "on-tertiary": "#ffffff", "primary-fixed-dim": "#ffb4ab", "on-error": "#ffffff", "tertiary-container": "#625d5a", "secondary": "#904d00", "surface-tint": "#b91c1c", "surface-container-lowest": "#ffffff", "tertiary": "#4a4643"}, "borderRadius": {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"}, "spacing": {"space-xs": "0.25rem", "space-sm": "0.5rem", "gutter": "1rem", "gutter-desktop": "2rem", "margin": "1rem", "margin-tablet": "2rem", "space-lg": "1.5rem", "space-md": "1rem", "gutter-tablet": "1.5rem", "space-3xl": "4rem", "space-2xl": "3rem", "space-xl": "2rem", "margin-desktop": "3rem"}, "fontFamily": {"headline-xl": ["Plus Jakarta Sans"], "display-lg-mobile": ["Plus Jakarta Sans"], "label-lg": ["Plus Jakarta Sans"], "label-sm": ["Plus Jakarta Sans"], "label-md": ["Plus Jakarta Sans"], "body-md": ["Work Sans"], "headline-md": ["Plus Jakarta Sans"], "headline-lg": ["Plus Jakarta Sans"], "display-lg": ["Plus Jakarta Sans"], "body-sm": ["Work Sans"], "body-lg": ["Work Sans"], "headline-sm": ["Plus Jakarta Sans"], "headline-xl-mobile": ["Plus Jakarta Sans"]}, "fontSize": {"headline-xl": ["2.25rem", {"lineHeight": "2.75rem", "letterSpacing": "-0.01em", "fontWeight": "700"}], "display-lg-mobile": ["2.25rem", {"lineHeight": "2.75rem", "letterSpacing": "-0.01em", "fontWeight": "800"}], "label-lg": ["0.9375rem", {"lineHeight": "1.25rem", "fontWeight": "600"}], "label-sm": ["0.6875rem", {"lineHeight": "0.875rem", "letterSpacing": "0.04em", "fontWeight": "700"}], "label-md": ["0.8125rem", {"lineHeight": "1rem", "letterSpacing": "0.02em", "fontWeight": "600"}], "body-md": ["1rem", {"lineHeight": "1.5rem", "fontWeight": "400"}], "headline-md": ["1.25rem", {"lineHeight": "1.75rem", "fontWeight": "700"}], "headline-lg": ["1.75rem", {"lineHeight": "2.25rem", "fontWeight": "700"}], "display-lg": ["3rem", {"lineHeight": "3.5rem", "letterSpacing": "-0.02em", "fontWeight": "800"}], "body-sm": ["0.875rem", {"lineHeight": "1.25rem", "fontWeight": "400"}], "body-lg": ["1.125rem", {"lineHeight": "1.75rem", "fontWeight": "400"}], "headline-sm": ["1.125rem", {"lineHeight": "1.5rem", "fontWeight": "600"}], "headline-xl-mobile": ["1.75rem", {"lineHeight": "2.25rem", "letterSpacing": "0", "fontWeight": "700"}]}}}};</script>
+</head>
+
+<body class="bg-surface font-body-md text-on-surface antialiased">
+    <header
+        class="fixed top-0 left-0 w-full z-50 bg-surface/95 backdrop-blur-md shadow-[0_1px_8px_rgba(28,25,23,0.06)]">
+        <div
+            class="h-20 max-w-7xl mx-auto px-margin md:px-margin-tablet lg:px-margin-desktop flex items-center justify-between gap-space-md">
+            <div class="flex items-center gap-space-sm">
+                <div class="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-on-primary shadow-sm">
+                    <span class="material-symbols-outlined text-[24px]">local_fire_department</span></div>
+                <div class="flex flex-col"><span
+                        class="font-headline-md text-headline-md tracking-tight text-primary leading-none">La
+                        Ramadita</span><span
+                        class="font-label-sm text-label-sm tracking-wider uppercase text-on-surface-variant font-bold mt-1">Pollería
+                        &amp; Restaurante</span></div>
+            </div>
+            <nav class="hidden lg:flex items-center gap-space-lg"
+                data-active-classes="text-primary font-bold border-b-2 border-primary"><a
+                    class="font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors py-2"
+                    data-path="inicio" href="#">Inicio</a><a
+                    class="font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors py-2"
+                    data-path="menu" href="#">Menú</a><a
+                    class="font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors py-2"
+                    data-path="promociones" href="#">Promociones</a><a
+                    class="font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors py-2"
+                    data-path="nuestra-polleria" href="#">Nuestra Pollería</a><a
+                    class="font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors py-2"
+                    data-path="contacto" href="#">Contacto</a></nav>
+            <div class="flex items-center gap-space-md">
+                <div
+                    class="hidden sm:flex items-center gap-space-xs bg-surface-container px-space-md py-space-sm rounded-lg cursor-pointer hover:bg-surface-container-high transition-colors">
+                    <span class="material-symbols-outlined text-primary text-[18px]">location_on</span><span
+                        class="font-label-md text-label-md text-on-surface font-semibold">Lima, Perú</span><span
+                        class="material-symbols-outlined text-on-surface-variant text-[16px]">expand_more</span></div><a
+                    class="hidden md:flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant hover:text-primary transition-colors"
+                    data-path="iniciar-sesion" href="#"><span
+                        class="material-symbols-outlined text-[20px]">login</span><span>Iniciar sesión</span></a><button
+                    aria-label="Ver carrito de compras"
+                    class="relative flex items-center justify-center bg-secondary-container hover:bg-secondary text-on-secondary px-space-md py-space-sm rounded-lg shadow-sm transition-all"
+                    type="button"><span class="material-symbols-outlined text-[22px]">shopping_bag</span><span
+                        class="absolute -top-1.5 -right-1.5 bg-primary text-on-primary font-label-sm text-label-sm font-bold w-5 h-5 rounded-full flex items-center justify-center shadow-sm">2</span></button>
+                <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span
+                        class="material-symbols-outlined text-on-primary text-[18px]">person</span></div>
+            </div>
+        </div>
+    </header>
+    <main class="w-full pt-20 bg-surface">
+        <div class="flex flex-col w-full">
+            <!-- Progress Stepper & Breadcrumb Bar -->
+            <section class="w-full bg-surface-container-low py-space-md shadow-sm">
+                <div
+                    class="max-w-7xl mx-auto px-margin md:px-margin-tablet lg:px-margin-desktop flex flex-col md:flex-row items-start md:items-center justify-between gap-space-md">
+                    <!-- Back to Cart Link -->
+                    <a class="inline-flex items-center gap-space-xs text-on-surface-variant hover:text-primary font-label-md text-label-md transition-colors group"
+                        href="#">
+                        <span
+                            class="material-symbols-outlined text-[20px] transition-transform group-hover:-translate-x-1">arrow_back</span>
+                        <span>Volver al Carrito</span>
+                    </a>
+                    <!-- Visual Step Tracker -->
+                    <nav aria-label="Progreso de compra"
+                        class="flex items-center gap-space-sm sm:gap-space-md w-full md:w-auto justify-center">
+                        <!-- Step 1 -->
+                        <div class="flex items-center gap-space-xs text-on-surface-variant">
+                            <span
+                                class="w-7 h-7 rounded-full bg-surface-container-high flex items-center justify-center font-label-sm text-label-sm font-bold text-on-surface">1</span>
+                            <span class="font-label-md text-label-md hidden sm:inline">Carrito</span>
+                        </div>
+                        <span class="w-8 sm:w-12 h-0.5 bg-primary"></span>
+                        <!-- Step 2 (Active) -->
+                        <div class="flex items-center gap-space-xs text-primary font-bold">
+                            <span
+                                class="w-7 h-7 rounded-full bg-primary text-on-primary flex items-center justify-center font-label-sm text-label-sm shadow-sm">2</span>
+                            <span class="font-label-md text-label-md">Datos &amp; Entrega</span>
+                        </div>
+                        <span class="w-8 sm:w-12 h-0.5 bg-surface-variant"></span>
+                        <!-- Step 3 -->
+                        <div class="flex items-center gap-space-xs text-on-surface-variant opacity-60">
+                            <span
+                                class="w-7 h-7 rounded-full bg-surface-variant flex items-center justify-center font-label-sm text-label-sm">3</span>
+                            <span class="font-label-md text-label-md hidden sm:inline">Confirmación</span>
+                        </div>
+                    </nav>
+                    <!-- Customer Security Pill -->
+                    <div
+                        class="hidden lg:flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm bg-surface-container px-space-md py-1.5 rounded-full">
+                        <span class="material-symbols-outlined text-secondary text-[18px]">verified_user</span>
+                        <span>Compra 100% Segura y Protegida</span>
+                    </div>
+                </div>
+            </section>
+            <!-- Main Checkout Content Grid -->
+            <section class="w-full py-space-xl lg:py-space-2xl">
+                <div class="max-w-7xl mx-auto px-margin md:px-margin-tablet lg:px-margin-desktop">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-start">
+                        <!-- LEFT COLUMN: Forms & Delivery Method (7 cols) -->
+                        <div class="lg:col-span-7 flex flex-col gap-space-xl">
+                            <!-- Section Title Header -->
+                            <div class="flex flex-col gap-space-xs">
+                                <span
+                                    class="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-bold">Paso
+                                    2 de 3</span>
+                                <h1 class="font-headline-xl text-headline-xl text-on-surface tracking-tight">Finalizar
+                                    Compra</h1>
+                                <p class="font-body-md text-body-md text-on-surface-variant">Elige cómo recibirás tu
+                                    pedido y completa los datos de despacho.</p>
+                            </div>
+                            <!-- Fulfillment Type Selector (Tabs) -->
+                            <div class="flex flex-col gap-space-sm">
+                                <label class="font-headline-sm text-headline-sm text-on-surface">Modalidad de
+                                    entrega</label>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+                                    <!-- Tab 1: Delivery -->
+                                    <button
+                                        class="fulfillment-tab relative flex flex-col p-space-lg rounded-xl bg-surface-container-lowest shadow-md transition-all text-left ring-2 ring-primary"
+                                        id="tab-delivery-btn" type="button">
+                                        <div class="flex items-center justify-between w-full mb-space-sm">
+                                            <div
+                                                class="w-12 h-12 rounded-lg bg-primary-fixed flex items-center justify-center text-primary shadow-sm">
+                                                <span class="material-symbols-outlined text-[28px]">two_wheeler</span>
+                                            </div>
+                                            <span
+                                                class="bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm font-bold px-2.5 py-1 rounded-full flex items-center gap-1">
+                                                <span class="material-symbols-outlined text-[14px]">schedule</span>
+                                                35 - 45 min
+                                            </span>
+                                        </div>
+                                        <div class="flex items-center gap-space-xs">
+                                            <span
+                                                class="fulfillment-radio w-4 h-4 rounded-full bg-primary flex items-center justify-center">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-on-primary"></span>
+                                            </span>
+                                            <span
+                                                class="font-headline-sm text-headline-sm text-on-surface font-bold">Envío
+                                                a Domicilio</span>
+                                        </div>
+                                        <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Directo a tu
+                                            puerta, caliente y recién salido de las brasas.</p>
+                                        <div
+                                            class="mt-space-sm pt-space-xs font-label-md text-label-md text-primary font-bold">
+                                            Tarifa: S/ 6.00
+                                        </div>
+                                    </button>
+                                    <!-- Tab 2: Pickup in Store -->
+                                    <button
+                                        class="fulfillment-tab relative flex flex-col p-space-lg rounded-xl bg-surface-container-low shadow-sm transition-all text-left hover:bg-surface-container"
+                                        id="tab-pickup-btn" type="button">
+                                        <div class="flex items-center justify-between w-full mb-space-sm">
+                                            <div
+                                                class="w-12 h-12 rounded-lg bg-surface-container-high flex items-center justify-center text-on-surface shadow-sm">
+                                                <span class="material-symbols-outlined text-[28px]">storefront</span>
+                                            </div>
+                                            <span
+                                                class="bg-surface-container-highest text-on-surface font-label-sm text-label-sm font-bold px-2.5 py-1 rounded-full flex items-center gap-1">
+                                                <span class="material-symbols-outlined text-[14px]">bolt</span>
+                                                20 - 25 min
+                                            </span>
+                                        </div>
+                                        <div class="flex items-center gap-space-xs">
+                                            <span
+                                                class="fulfillment-radio w-4 h-4 rounded-full bg-surface-variant flex items-center justify-center"></span>
+                                            <span
+                                                class="font-headline-sm text-headline-sm text-on-surface font-bold">Recojo
+                                                en Local</span>
+                                        </div>
+                                        <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Recógelo en tu
+                                            sede preferida sin costo adicional.</p>
+                                        <div
+                                            class="mt-space-sm pt-space-xs font-label-md text-label-md text-secondary font-bold">
+                                            ¡Gratis! (S/ 0.00)
+                                        </div>
+                                    </button>
+                                </div>
+                            </div>
+                            <!-- DYNAMIC CONTENT: Delivery Address Form -->
+                            <div class="flex flex-col gap-space-lg bg-surface-container-lowest p-space-lg md:p-space-xl rounded-xl shadow-sm"
+                                id="section-delivery-fields">
+                                <div class="flex items-center gap-space-sm">
+                                    <span class="material-symbols-outlined text-primary text-[24px]">location_on</span>
+                                    <h2 class="font-headline-md text-headline-md text-on-surface">Dirección de Despacho
+                                    </h2>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+                                    <!-- District Selector -->
+                                    <div class="flex flex-col gap-space-xs">
+                                        <label class="font-label-md text-label-md font-bold text-on-surface"
+                                            for="district-select">Distrito <span class="text-primary">*</span></label>
+                                        <div class="relative">
+                                            <select
+                                                class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md px-space-md py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary appearance-none cursor-pointer"
+                                                id="district-select">
+                                                <option selected="" value="miraflores">Miraflores (Cobertura directa)
+                                                </option>
+                                                <option value="surco">Santiago de Surco</option>
+                                                <option value="san-miguel">San Miguel</option>
+                                                <option value="san-isidro">San Isidro</option>
+                                                <option value="barranco">Barranco</option>
+                                                <option value="jesus-maria">Jesús María / Magdalena</option>
+                                            </select>
+                                            <span
+                                                class="material-symbols-outlined text-on-surface-variant absolute right-3 top-3.5 pointer-events-none text-[20px]">expand_more</span>
+                                        </div>
+                                    </div>
+                                    <!-- Street Address & Number -->
+                                    <div class="flex flex-col gap-space-xs">
+                                        <label class="font-label-md text-label-md font-bold text-on-surface"
+                                            for="street-address">Dirección exacta <span
+                                                class="text-primary">*</span></label>
+                                        <input
+                                            class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md px-space-md py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                            id="street-address" placeholder="Av. Alfredo Benavides 1234, Dpto 402"
+                                            type="text" />
+                                    </div>
+                                    <!-- Urbanization / Neighborhood -->
+                                    <div class="flex flex-col gap-space-xs">
+                                        <label class="font-label-md text-label-md font-bold text-on-surface"
+                                            for="urbanization">Urbanización o Zona</label>
+                                        <input
+                                            class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md px-space-md py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                            id="urbanization" placeholder="Urb. San Antonio / Aurora" type="text" />
+                                    </div>
+                                    <!-- Reference -->
+                                    <div class="flex flex-col gap-space-xs">
+                                        <label class="font-label-md text-label-md font-bold text-on-surface"
+                                            for="reference">Referencia de entrega <span
+                                                class="text-primary">*</span></label>
+                                        <input
+                                            class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md px-space-md py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                            id="reference" placeholder="Frente al parque, portón marrón, timbre 201"
+                                            type="text" />
+                                    </div>
+                                    <!-- Delivery notes / Instructions (Full Width) -->
+                                    <div class="flex flex-col gap-space-xs md:col-span-2">
+                                        <label
+                                            class="font-label-md text-label-md font-bold text-on-surface flex items-center justify-between"
+                                            for="driver-notes">
+                                            <span>Instrucciones para el repartidor (opcional)</span>
+                                            <span
+                                                class="font-label-sm text-label-sm text-on-surface-variant font-normal">Máx.
+                                                120 caracteres</span>
+                                        </label>
+                                        <textarea
+                                            class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md px-space-md py-2.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+                                            id="driver-notes"
+                                            placeholder="Dejar en recepción con vigilancia / No tocar timbre fuerte, bebé durmiendo..."
+                                            rows="2"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- DYNAMIC CONTENT: Pickup Sede Selector Form (Hidden by default, toggled via JS) -->
+                            <div class="hidden flex flex-col gap-space-lg bg-surface-container-lowest p-space-lg md:p-space-xl rounded-xl shadow-sm"
+                                id="section-pickup-fields">
+                                <div class="flex items-center gap-space-sm">
+                                    <span class="material-symbols-outlined text-secondary text-[24px]">store</span>
+                                    <h2 class="font-headline-md text-headline-md text-on-surface">Selecciona la Sede de
+                                        Recojo</h2>
+                                </div>
+                                <div class="grid grid-cols-1 gap-space-md">
+                                    <!-- Sede Option 1 -->
+                                    <label
+                                        class="pickup-sede-option flex items-start gap-space-md p-space-md rounded-lg bg-surface-container-low hover:bg-surface-container cursor-pointer transition-all ring-2 ring-primary">
+                                        <input checked="" class="mt-1 text-primary focus:ring-primary h-4 w-4"
+                                            name="pickup_store" type="radio" value="miraflores" />
+                                        <div class="flex-1">
+                                            <div class="flex items-center justify-between">
+                                                <span class="font-headline-sm text-headline-sm text-on-surface">Sede
+                                                    Miraflores (Principal)</span>
+                                                <span
+                                                    class="bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm font-bold px-2 py-0.5 rounded">A
+                                                    1.2 km</span>
+                                            </div>
+                                            <p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Av. José
+                                                Larco 820, Miraflores</p>
+                                            <p class="font-label-sm text-label-sm text-secondary font-semibold mt-1">
+                                                Horario de retiro hoy: 12:00 pm - 10:00 pm</p>
+                                        </div>
+                                    </label>
+                                    <!-- Sede Option 2 -->
+                                    <label
+                                        class="pickup-sede-option flex items-start gap-space-md p-space-md rounded-lg bg-surface-container-low hover:bg-surface-container cursor-pointer transition-all">
+                                        <input class="mt-1 text-primary focus:ring-primary h-4 w-4" name="pickup_store"
+                                            type="radio" value="surco" />
+                                        <div class="flex-1">
+                                            <div class="flex items-center justify-between">
+                                                <span class="font-headline-sm text-headline-sm text-on-surface">Sede
+                                                    Santiago de Surco</span>
+                                                <span
+                                                    class="bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm font-bold px-2 py-0.5 rounded">A
+                                                    4.8 km</span>
+                                            </div>
+                                            <p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Av.
+                                                Alfredo Benavides 3410, Surco</p>
+                                            <p
+                                                class="font-label-sm text-label-sm text-on-surface-variant font-semibold mt-1">
+                                                Horario de retiro hoy: 12:00 pm - 10:00 pm</p>
+                                        </div>
+                                    </label>
+                                    <!-- Sede Option 3 -->
+                                    <label
+                                        class="pickup-sede-option flex items-start gap-space-md p-space-md rounded-lg bg-surface-container-low hover:bg-surface-container cursor-pointer transition-all">
+                                        <input class="mt-1 text-primary focus:ring-primary h-4 w-4" name="pickup_store"
+                                            type="radio" value="san-miguel" />
+                                        <div class="flex-1">
+                                            <div class="flex items-center justify-between">
+                                                <span class="font-headline-sm text-headline-sm text-on-surface">Sede San
+                                                    Miguel</span>
+                                                <span
+                                                    class="bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm font-bold px-2 py-0.5 rounded">A
+                                                    7.5 km</span>
+                                            </div>
+                                            <p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Av. La
+                                                Marina 1980, San Miguel</p>
+                                            <p
+                                                class="font-label-sm text-label-sm text-on-surface-variant font-semibold mt-1">
+                                                Horario de retiro hoy: 12:00 pm - 10:00 pm</p>
+                                        </div>
+                                    </label>
+                                </div>
+                                <!-- Estimated pickup time banner -->
+                                <div
+                                    class="flex items-center gap-space-sm p-space-md rounded-lg bg-secondary-fixed/50 text-on-secondary-fixed">
+                                    <span class="material-symbols-outlined text-[24px]">timer</span>
+                                    <div class="font-body-sm text-body-sm">
+                                        Tu pedido estará empacado y caliente en cocina en aproximadamente <strong>20 a
+                                            25 minutos</strong> tras confirmar.
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Section: Customer Personal Data -->
+                            <div
+                                class="flex flex-col gap-space-lg bg-surface-container-lowest p-space-lg md:p-space-xl rounded-xl shadow-sm">
+                                <div class="flex items-center gap-space-sm">
+                                    <span class="material-symbols-outlined text-primary text-[24px]">person</span>
+                                    <h2 class="font-headline-md text-headline-md text-on-surface">Datos de Contacto y
+                                        Recepción</h2>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+                                    <div class="flex flex-col gap-space-xs md:col-span-2">
+                                        <label class="font-label-md text-label-md font-bold text-on-surface"
+                                            for="client-name">Nombre y Apellidos completos <span
+                                                class="text-primary">*</span></label>
+                                        <input
+                                            class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md px-space-md py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                            id="client-name" placeholder="Ej. Juan Pérez" type="text"
+                                            value="Rodrigo Morales Pacheco" />
+                                    </div>
+                                    <div class="flex flex-col gap-space-xs">
+                                        <label class="font-label-md text-label-md font-bold text-on-surface"
+                                            for="client-phone">Teléfono celular (coordinación) <span
+                                                class="text-primary">*</span></label>
+                                        <div class="relative flex items-center">
+                                            <span
+                                                class="absolute left-3 font-label-md text-label-md text-on-surface-variant font-bold">+51</span>
+                                            <input
+                                                class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md pl-12 pr-space-md py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                                id="client-phone" placeholder="999 888 777" type="tel"
+                                                value="987 654 321" />
+                                        </div>
+                                    </div>
+                                    <div class="flex flex-col gap-space-xs">
+                                        <label class="font-label-md text-label-md font-bold text-on-surface"
+                                            for="client-email">Correo electrónico (envío de comprobante) <span
+                                                class="text-primary">*</span></label>
+                                        <input
+                                            class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md px-space-md py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                            id="client-email" placeholder="correo@ejemplo.com" type="email"
+                                            value="rodrigo.morales@correo.com" />
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Section: Payment Coordination / Method Selector -->
+                            <div
+                                class="flex flex-col gap-space-lg bg-surface-container-lowest p-space-lg md:p-space-xl rounded-xl shadow-sm">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-space-sm">
+                                        <span class="material-symbols-outlined text-primary text-[24px]">payments</span>
+                                        <h2 class="font-headline-md text-headline-md text-on-surface">Método de Pago
+                                            contra entrega / digital</h2>
+                                    </div>
+                                    <span
+                                        class="font-label-sm text-label-sm text-secondary font-bold uppercase tracking-wider">Sin
+                                        comisión</span>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+                                    <!-- Option 1: Yape / Plin -->
+                                    <label
+                                        class="pay-method-card flex items-center gap-space-md p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container cursor-pointer transition-all ring-2 ring-primary">
+                                        <input checked="" class="text-primary focus:ring-primary h-4 w-4"
+                                            name="payment_choice" type="radio" value="billetera" />
+                                        <div class="flex-1">
+                                            <div class="flex items-center gap-2">
+                                                <span
+                                                    class="font-headline-sm text-headline-sm text-on-surface font-bold">Yape
+                                                    / Plin</span>
+                                                <span
+                                                    class="bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm font-bold px-1.5 py-0.5 rounded">Rápido</span>
+                                            </div>
+                                            <p class="font-body-sm text-body-sm text-on-surface-variant">Pagas
+                                                escaneando el QR del repartidor o caja.</p>
+                                        </div>
+                                    </label>
+                                    <!-- Option 2: POS Tarjeta -->
+                                    <label
+                                        class="pay-method-card flex items-center gap-space-md p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container cursor-pointer transition-all">
+                                        <input class="text-primary focus:ring-primary h-4 w-4" name="payment_choice"
+                                            type="radio" value="tarjeta_pos" />
+                                        <div class="flex-1">
+                                            <div class="flex items-center gap-2">
+                                                <span
+                                                    class="font-headline-sm text-headline-sm text-on-surface font-bold">P.O.S.
+                                                    Tarjeta</span>
+                                            </div>
+                                            <p class="font-body-sm text-body-sm text-on-surface-variant">Visa,
+                                                Mastercard, Amex o débito al recibir.</p>
+                                        </div>
+                                    </label>
+                                    <!-- Option 3: Efectivo -->
+                                    <label
+                                        class="pay-method-card flex items-center gap-space-md p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container cursor-pointer transition-all">
+                                        <input class="text-primary focus:ring-primary h-4 w-4" name="payment_choice"
+                                            type="radio" value="efectivo" />
+                                        <div class="flex-1">
+                                            <div class="flex items-center gap-2">
+                                                <span
+                                                    class="font-headline-sm text-headline-sm text-on-surface font-bold">Efectivo</span>
+                                            </div>
+                                            <p class="font-body-sm text-body-sm text-on-surface-variant">Pagas en
+                                                billetes o monedas. Puedes indicar tu vuelto.</p>
+                                        </div>
+                                    </label>
+                                    <!-- Option 4: Pago en Línea -->
+                                    <label
+                                        class="pay-method-card flex items-center gap-space-md p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container cursor-pointer transition-all">
+                                        <input class="text-primary focus:ring-primary h-4 w-4" name="payment_choice"
+                                            type="radio" value="online" />
+                                        <div class="flex-1">
+                                            <div class="flex items-center gap-2">
+                                                <span
+                                                    class="font-headline-sm text-headline-sm text-on-surface font-bold">Tarjeta
+                                                    Web</span>
+                                                <span
+                                                    class="bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm font-bold px-1.5 py-0.5 rounded">En
+                                                    línea</span>
+                                            </div>
+                                            <p class="font-body-sm text-body-sm text-on-surface-variant">Pago inmediato
+                                                seguro procesado con Niubiz/Izipay.</p>
+                                        </div>
+                                    </label>
+                                </div>
+                                <!-- Cash change field helper (Conditional) -->
+                                <div class="hidden flex items-center gap-space-md p-space-md rounded-lg bg-surface-container-low"
+                                    id="cash-change-container">
+                                    <span
+                                        class="material-symbols-outlined text-on-surface-variant text-[20px]">currency_exchange</span>
+                                    <div
+                                        class="flex-1 flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
+                                        <span class="font-body-sm text-body-sm text-on-surface">¿Con cuánto efectivo
+                                            pagarás? (Para llevar tu vuelto exacto)</span>
+                                        <input
+                                            class="w-full sm:w-36 bg-surface-container-lowest text-on-surface px-space-md py-1.5 rounded-lg text-body-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary"
+                                            placeholder="Ej: S/ 200.00" type="text" />
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Section: Billing Document Selection (Boleta / Factura) -->
+                            <div
+                                class="flex flex-col gap-space-lg bg-surface-container-lowest p-space-lg md:p-space-xl rounded-xl shadow-sm">
+                                <div class="flex items-center gap-space-sm">
+                                    <span class="material-symbols-outlined text-primary text-[24px]">receipt_long</span>
+                                    <h2 class="font-headline-md text-headline-md text-on-surface">Comprobante de Pago
+                                        Electrónico</h2>
+                                </div>
+                                <!-- Document Toggle Buttons -->
+                                <div class="flex items-center gap-space-md">
+                                    <label
+                                        class="doc-type-radio flex items-center gap-space-xs cursor-pointer font-label-md text-label-md font-bold text-on-surface">
+                                        <input checked="" class="text-primary focus:ring-primary h-4 w-4"
+                                            name="doc_type" type="radio" value="boleta" />
+                                        <span>Boleta de Venta</span>
+                                    </label>
+                                    <label
+                                        class="doc-type-radio flex items-center gap-space-xs cursor-pointer font-label-md text-label-md font-bold text-on-surface">
+                                        <input class="text-primary focus:ring-primary h-4 w-4" name="doc_type"
+                                            type="radio" value="factura" />
+                                        <span>Factura Comercial</span>
+                                    </label>
+                                </div>
+                                <!-- Boleta Fields -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md" id="boleta-fields">
+                                    <div class="flex flex-col gap-space-xs">
+                                        <label class="font-label-md text-label-md font-bold text-on-surface"
+                                            for="dni-input">Número de DNI / C.E.</label>
+                                        <input
+                                            class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md px-space-md py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                            id="dni-input" placeholder="8 dígitos" type="text" value="47891234" />
+                                    </div>
+                                    <div class="flex flex-col gap-space-xs">
+                                        <label class="font-label-md text-label-md font-bold text-on-surface"
+                                            for="dni-name">Nombre para el comprobante</label>
+                                        <input
+                                            class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md px-space-md py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                            id="dni-name" placeholder="Nombre completo" type="text"
+                                            value="Rodrigo Morales Pacheco" />
+                                    </div>
+                                </div>
+                                <!-- Factura Fields (Hidden by default) -->
+                                <div class="hidden grid grid-cols-1 md:grid-cols-2 gap-space-md" id="factura-fields">
+                                    <div class="flex flex-col gap-space-xs">
+                                        <label class="font-label-md text-label-md font-bold text-on-surface"
+                                            for="ruc-input">Número de RUC <span class="text-primary">*</span></label>
+                                        <input
+                                            class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md px-space-md py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                            id="ruc-input" placeholder="20XXXXXXXXX (11 dígitos)" type="text" />
+                                    </div>
+                                    <div class="flex flex-col gap-space-xs">
+                                        <label class="font-label-md text-label-md font-bold text-on-surface"
+                                            for="razon-social">Razón Social <span class="text-primary">*</span></label>
+                                        <input
+                                            class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md px-space-md py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                            id="razon-social" placeholder="Empresa S.A.C." type="text" />
+                                    </div>
+                                    <div class="flex flex-col gap-space-xs md:col-span-2">
+                                        <label class="font-label-md text-label-md font-bold text-on-surface"
+                                            for="fiscal-address">Dirección Fiscal <span
+                                                class="text-primary">*</span></label>
+                                        <input
+                                            class="w-full bg-surface-container-low text-on-surface font-body-md text-body-md px-space-md py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                            id="fiscal-address" placeholder="Av. Principal 456, Lima" type="text" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- RIGHT COLUMN: Order Summary Sidebar (5 cols, Sticky) -->
+                        <aside class="lg:col-span-5 flex flex-col gap-space-lg lg:sticky lg:top-24">
+                            <!-- Summary Container Card -->
+                            <div
+                                class="bg-surface-container-lowest rounded-xl shadow-lg p-space-lg md:p-space-xl flex flex-col gap-space-lg">
+                                <div
+                                    class="flex items-center justify-between pb-space-sm border-b border-surface-variant">
+                                    <h2 class="font-headline-md text-headline-md text-on-surface">Resumen del Pedido
+                                    </h2>
+                                    <span
+                                        class="bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm font-bold px-2 py-0.5 rounded-full">3
+                                        ítems</span>
+                                </div>
+                                <!-- Mini Item List in Cart -->
+                                <div class="flex flex-col gap-space-md divide-y divide-surface-variant/40">
+                                    <!-- Item 1: Combo Familiar -->
+                                    <div class="pt-space-sm first:pt-0 flex items-center gap-space-md">
+                                        <div
+                                            class="relative w-16 h-16 rounded-lg overflow-hidden bg-surface-container flex-shrink-0 shadow-sm">
+                                            <img class="w-full h-full object-cover"
+                                                data-alt="Golden crisp Peruvian rotisserie chicken served whole with rustic French fries, large avocado salad and homemade dipping sauces on a ceramic plate with warm lighting."
+                                                src="https://lh3.googleusercontent.com/aida-public/AB6AXuCNzpoJy_gFqwOxjdkhejgQVGrDBt5ThJ_dT2Z1tNlpEpTcmCAQ7aXBFPKtVSY1vRaMNB0SPLJWoffc6I9Oqsq8AYKnHb_rAFLyCIbfp5tgMjTsWaWmXv4qIjpoSHR-Q9O3HVFaltFq4CPiEJ1KY6RIdAMKjLBbE4DbB3kyFafXBDLsDbM6Z0ERsUl8_z5N7d15GJC5XgJ8Obl9EnTbM2coWdbSSSyGM78Qx5GtRC3L" />
+                                            <span
+                                                class="absolute bottom-0 right-0 bg-primary text-on-primary font-label-sm text-label-sm px-1 font-bold rounded-tl">x1</span>
+                                        </div>
+                                        <div class="flex-1 min-w-0">
+                                            <h3 class="font-headline-sm text-headline-sm text-on-surface truncate">Combo
+                                                Familiar Ramadita</h3>
+                                            <p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-1">1
+                                                Pollo entero + Papas familiares + Ensalada</p>
+                                            <span
+                                                class="font-label-sm text-label-sm text-secondary font-semibold">Incluye
+                                                4 cremas artesanales</span>
+                                        </div>
+                                        <div class="text-right flex-shrink-0">
+                                            <span class="font-headline-sm text-headline-sm text-on-surface font-bold">S/
+                                                84.90</span>
+                                        </div>
+                                    </div>
+                                    <!-- Item 2: 1/2 Pollo x2 -->
+                                    <div class="pt-space-md flex items-center gap-space-md">
+                                        <div
+                                            class="relative w-16 h-16 rounded-lg overflow-hidden bg-surface-container flex-shrink-0 shadow-sm">
+                                            <img class="w-full h-full object-cover"
+                                                data-alt="Two portions of half rotisserie charcoal chicken with glistening roasted skin and golden potato fries arranged in warm cozy restaurant ambiance."
+                                                src="https://lh3.googleusercontent.com/aida-public/AB6AXuA8AQplRI9ZXn8GmhySHWCaZ0A_Q_to-Pw_GMpLRIdCLYVP3E_onZZrO8-Lap6T26-l9wgElkTTeN0OE2wRqM09ik61QC1gApqPedHeQiBBdFydWXsr8HYypAYskA_dLdzIbO-8iSNgv76eH0vjFLY70f28CbAYqzG56rU9syOhtcE4mQV14MMJG7s0p-dnvczWkg08xAp_WhyU8bYS48q4SedEowZbtxGbSwQ9rqHA" />
+                                            <span
+                                                class="absolute bottom-0 right-0 bg-primary text-on-primary font-label-sm text-label-sm px-1 font-bold rounded-tl">x2</span>
+                                        </div>
+                                        <div class="flex-1 min-w-0">
+                                            <h3 class="font-headline-sm text-headline-sm text-on-surface truncate">1/2
+                                                Pollo a la Brasa</h3>
+                                            <p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-1">
+                                                Con papas fritas y ensalada clásica</p>
+                                            <span class="font-label-sm text-label-sm text-on-surface-variant">S/ 31.90
+                                                c/u</span>
+                                        </div>
+                                        <div class="text-right flex-shrink-0">
+                                            <span class="font-headline-sm text-headline-sm text-on-surface font-bold">S/
+                                                63.80</span>
+                                        </div>
+                                    </div>
+                                    <!-- Item 3: Chicha Morada -->
+                                    <div class="pt-space-md flex items-center gap-space-md">
+                                        <div
+                                            class="relative w-16 h-16 rounded-lg overflow-hidden bg-surface-container flex-shrink-0 shadow-sm">
+                                            <img class="w-full h-full object-cover"
+                                                data-alt="Pitcher of dark purple Peruvian chicha morada beverage with sliced limes, cinnamon stick, and condensation droplets on the glass surface."
+                                                src="https://lh3.googleusercontent.com/aida-public/AB6AXuDR8rFDYza5_aVsszKwcR1B8SEkL7Z5fQGqX6mnKqPnApFwiAqOjOgiXdJsV-pcDMxawdiSmUyMFv5jEcrTawbgXzyP0WX6ZRsizpSYamF0QA70Fguw9CqRI86SrDwKJqR85GM2EKHonUUiepttILjr6-luExFLMdw65bldFH6agceQM20i7oriro8xrw9vpKDm2PDj_RlYIiBhHomZ8kYGhZ0ZvD1HgKyyyblsqEG7" />
+                                            <span
+                                                class="absolute bottom-0 right-0 bg-primary text-on-primary font-label-sm text-label-sm px-1 font-bold rounded-tl">x1</span>
+                                        </div>
+                                        <div class="flex-1 min-w-0">
+                                            <h3 class="font-headline-sm text-headline-sm text-on-surface truncate">
+                                                Chicha Morada de Maíz 1L</h3>
+                                            <p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-1">
+                                                Receta artesanal con toques de canela y piña</p>
+                                            <span class="font-label-sm text-label-sm text-secondary font-semibold">100%
+                                                natural heladita</span>
+                                        </div>
+                                        <div class="text-right flex-shrink-0">
+                                            <span class="font-headline-sm text-headline-sm text-on-surface font-bold">S/
+                                                15.00</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Financial Breakdown -->
+                                <div class="bg-surface-container-low p-space-md rounded-xl flex flex-col gap-space-sm">
+                                    <div
+                                        class="flex items-center justify-between font-body-md text-body-md text-on-surface-variant">
+                                        <span>Subtotal de productos</span>
+                                        <span class="text-on-surface font-semibold">S/ 163.70</span>
+                                    </div>
+                                    <div
+                                        class="flex items-center justify-between font-body-md text-body-md text-secondary">
+                                        <span class="flex items-center gap-1">
+                                            <span class="material-symbols-outlined text-[16px]">local_offer</span>
+                                            Descuento Cupón Web (-6%)
+                                        </span>
+                                        <span class="font-semibold">- S/ 10.00</span>
+                                    </div>
+                                    <div class="flex items-center justify-between font-body-md text-body-md text-on-surface-variant"
+                                        id="delivery-cost-row">
+                                        <span class="flex items-center gap-1">
+                                            <span class="material-symbols-outlined text-[16px]">delivery_dining</span>
+                                            <span>Costo de Envío</span>
+                                        </span>
+                                        <span class="text-on-surface font-semibold" id="delivery-cost-val">S/
+                                            6.00</span>
+                                    </div>
+                                    <div
+                                        class="pt-space-sm flex items-center justify-between border-t border-surface-variant">
+                                        <div class="flex flex-col">
+                                            <span class="font-headline-md text-headline-md text-on-surface">Total
+                                                Final</span>
+                                            <span class="font-label-sm text-label-sm text-on-surface-variant">Impuestos
+                                                y empaques incluidos</span>
+                                        </div>
+                                        <div class="text-right">
+                                            <span
+                                                class="font-display-lg text-display-lg text-primary leading-none font-bold"
+                                                id="order-total-price">S/ 159.70</span>
+                                            <span
+                                                class="block font-label-sm text-label-sm text-secondary font-bold mt-1">Ganas
+                                                159 Ramadita Puntos</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Main High-Conversion CTA Button -->
+                                <button
+                                    class="w-full bg-primary hover:bg-primary-container text-on-primary py-4 px-space-lg rounded-xl font-label-lg text-label-lg font-bold flex items-center justify-center gap-space-sm shadow-md transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer group"
+                                    id="confirm-order-btn" type="button">
+                                    <span>Confirmar Pedido y Continuar</span>
+                                    <span
+                                        class="material-symbols-outlined text-[22px] transition-transform group-hover:translate-x-1">arrow_forward</span>
+                                </button>
+                                <!-- Satisfaction & WhatsApp Support Guarantee -->
+                                <div class="flex flex-col gap-space-sm pt-space-xs text-center">
+                                    <div
+                                        class="flex items-center justify-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm">
+                                        <span
+                                            class="material-symbols-outlined text-secondary text-[18px]">restaurant</span>
+                                        <span>Garantía de sabor: Pollo crujiente al punto de leña</span>
+                                    </div>
+                                    <a class="inline-flex items-center justify-center gap-space-xs text-secondary hover:text-on-surface font-label-md text-label-md font-bold transition-colors"
+                                        href="#">
+                                        <span class="material-symbols-outlined text-[18px]">chat</span>
+                                        <span>¿Dudas con tu dirección? Chatea al WhatsApp (01 500-2020)</span>
+                                    </a>
+                                </div>
+                            </div>
+                            <!-- Extra Confidence Microcard -->
+                            <div class="bg-surface-container-low p-space-md rounded-xl flex items-center gap-space-md">
+                                <div
+                                    class="w-10 h-10 rounded-full bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed flex-shrink-0">
+                                    <span class="material-symbols-outlined text-[20px]">thumb_up</span>
+                                </div>
+                                <div class="flex flex-col">
+                                    <span class="font-headline-sm text-headline-sm text-on-surface">Cocinado en Tiempo
+                                        Real</span>
+                                    <span class="font-body-sm text-body-sm text-on-surface-variant">Tu pedido entra
+                                        directo al asador y cocina al recibir la orden.</span>
+                                </div>
+                            </div>
+                        </aside>
+                    </div>
+                </div>
+            </section>
+            <!-- Client-side Behavior Script for Tabs and Fields Interaction -->
+            <script>
+                (function initCheckoutInteraction() {
+                    // Elements
+                    const deliveryBtn = document.getElementById('tab-delivery-btn');
+                    const pickupBtn = document.getElementById('tab-pickup-btn');
+                    const deliverySection = document.getElementById('section-delivery-fields');
+                    const pickupSection = document.getElementById('section-pickup-fields');
+                    const deliveryCostRow = document.getElementById('delivery-cost-row');
+                    const deliveryCostVal = document.getElementById('delivery-cost-val');
+                    const orderTotal = document.getElementById('order-total-price');
+
+                    // Payment cash toggler
+                    const payOptions = document.querySelectorAll('input[name="payment_choice"]');
+                    const cashContainer = document.getElementById('cash-change-container');
+
+                    // Document type toggler
+                    const docRadios = document.querySelectorAll('input[name="doc_type"]');
+                    const boletaFields = document.getElementById('boleta-fields');
+                    const facturaFields = document.getElementById('factura-fields');
+
+                    // Fulfillment Mode Handler
+                    function setFulfillmentMode(mode) {
+                        if (mode === 'delivery') {
+                            // Tabs UI
+                            deliveryBtn.classList.remove('bg-surface-container-low', 'hover:bg-surface-container');
+                            deliveryBtn.classList.add('bg-surface-container-lowest', 'ring-2', 'ring-primary', 'shadow-md');
+
+                            pickupBtn.classList.add('bg-surface-container-low', 'hover:bg-surface-container');
+                            pickupBtn.classList.remove('bg-surface-container-lowest', 'ring-2', 'ring-primary', 'shadow-md');
+
+                            // Radios indicator
+                            deliveryBtn.querySelector('.fulfillment-radio').classList.add('bg-primary');
+                            deliveryBtn.querySelector('.fulfillment-radio').innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-on-primary"></span>';
+                            pickupBtn.querySelector('.fulfillment-radio').classList.remove('bg-primary');
+                            pickupBtn.querySelector('.fulfillment-radio').innerHTML = '';
+
+                            // Sections visibility
+                            deliverySection.classList.remove('hidden');
+                            pickupSection.classList.add('hidden');
+
+                            // Financial Adjustment
+                            deliveryCostVal.innerText = 'S/ 6.00';
+                            deliveryCostVal.classList.remove('text-secondary');
+                            orderTotal.innerText = 'S/ 159.70';
+                        } else {
+                            // Pickup UI
+                            pickupBtn.classList.remove('bg-surface-container-low', 'hover:bg-surface-container');
+                            pickupBtn.classList.add('bg-surface-container-lowest', 'ring-2', 'ring-primary', 'shadow-md');
+
+                            deliveryBtn.classList.add('bg-surface-container-low', 'hover:bg-surface-container');
+                            deliveryBtn.classList.remove('bg-surface-container-lowest', 'ring-2', 'ring-primary', 'shadow-md');
+
+                            // Radios indicator
+                            pickupBtn.querySelector('.fulfillment-radio').classList.add('bg-primary');
+                            pickupBtn.querySelector('.fulfillment-radio').innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-on-primary"></span>';
+                            deliveryBtn.querySelector('.fulfillment-radio').classList.remove('bg-primary');
+                            deliveryBtn.querySelector('.fulfillment-radio').innerHTML = '';
+
+                            // Sections visibility
+                            pickupSection.classList.remove('hidden');
+                            deliverySection.classList.add('hidden');
+
+                            // Financial Adjustment (Free Delivery for pickup)
+                            deliveryCostVal.innerText = 'S/ 0.00 (Gratis)';
+                            deliveryCostVal.classList.add('text-secondary');
+                            orderTotal.innerText = 'S/ 153.70';
+                        }
+                    }
+
+                    deliveryBtn.addEventListener('click', () => setFulfillmentMode('delivery'));
+                    pickupBtn.addEventListener('click', () => setFulfillmentMode('pickup'));
+
+                    // Payment Cash change field reveal
+                    payOptions.forEach(radio => {
+                        radio.addEventListener('change', (e) => {
+                            if (e.target.value === 'efectivo') {
+                                cashContainer.classList.remove('hidden');
+                            } else {
+                                cashContainer.classList.add('hidden');
+                            }
+                            // Highlight active card
+                            document.querySelectorAll('.pay-method-card').forEach(c => c.classList.remove('ring-2', 'ring-primary'));
+                            e.target.closest('.pay-method-card').classList.add('ring-2', 'ring-primary');
+                        });
+                    });
+
+                    // Invoice / Bill Switching
+                    docRadios.forEach(radio => {
+                        radio.addEventListener('change', (e) => {
+                            if (e.target.value === 'factura') {
+                                boletaFields.classList.add('hidden');
+                                facturaFields.classList.remove('hidden');
+                            } else {
+                                boletaFields.classList.remove('hidden');
+                                facturaFields.classList.add('hidden');
+                            }
+                        });
+                    });
+
+                    // Pickup Sedes Radio Card Highlight
+                    const sedeRadios = document.querySelectorAll('input[name="pickup_store"]');
+                    sedeRadios.forEach(sr => {
+                        sr.addEventListener('change', (e) => {
+                            document.querySelectorAll('.pickup-sede-option').forEach(card => {
+                                card.classList.remove('ring-2', 'ring-primary');
+                            });
+                            e.target.closest('.pickup-sede-option').classList.add('ring-2', 'ring-primary');
+                        });
+                    });
+
+                    // Interactive button click feedback
+                    const confirmBtn = document.getElementById('confirm-order-btn');
+                    confirmBtn.addEventListener('click', () => {
+                        confirmBtn.innerHTML = '<span class="material-symbols-outlined animate-spin text-[22px]">progress_activity</span><span>Procesando Pedido...</span>';
+                        setTimeout(() => {
+                            confirmBtn.innerHTML = '<span class="material-symbols-outlined text-[22px]">check_circle</span><span>¡Pedido Confirmado con Éxito!</span>';
+                            confirmBtn.classList.remove('bg-primary');
+                            confirmBtn.classList.add('bg-secondary-container', 'text-on-secondary-container');
+                        }, 1200);
+                    });
+                })();
+            </script>
+        </div>
+    </main>
+    <footer class="w-full bg-inverse-surface text-inverse-on-surface">
+        <div class="max-w-7xl mx-auto px-margin md:px-margin-tablet lg:px-margin-desktop pt-space-3xl pb-space-2xl">
+            <div
+                class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-xl pb-space-2xl border-b border-tertiary-container/30">
+                <div class="space-y-space-md">
+                    <div class="flex items-center gap-space-sm">
+                        <div
+                            class="w-10 h-10 rounded-lg bg-primary-container flex items-center justify-center text-on-primary">
+                            <span class="material-symbols-outlined text-[24px]">local_fire_department</span></div>
+                        <div>
+                            <h3 class="font-headline-md text-headline-md text-surface-bright leading-none">La Ramadita
+                            </h3>
+                            <p class="font-label-sm text-label-sm text-tertiary-fixed-dim mt-1">Pollería &amp;
+                                Restaurante</p>
+                        </div>
+                    </div>
+                    <p class="font-body-sm text-body-sm text-tertiary-fixed-dim">El auténtico sabor del pollo a la brasa
+                        al fuego de carbón, crocante por fuera y jugoso por dentro.</p>
+                    <div class="flex items-center gap-space-sm"><span
+                            class="w-9 h-9 rounded-lg bg-inverse-surface/80 flex items-center justify-center text-surface-bright hover:bg-primary transition-colors cursor-pointer"><span
+                                class="material-symbols-outlined text-[20px]">share</span></span><span
+                            class="w-9 h-9 rounded-lg bg-inverse-surface/80 flex items-center justify-center text-surface-bright hover:bg-primary transition-colors cursor-pointer"><span
+                                class="material-symbols-outlined text-[20px]">photo_camera</span></span><span
+                            class="w-9 h-9 rounded-lg bg-inverse-surface/80 flex items-center justify-center text-surface-bright hover:bg-primary transition-colors cursor-pointer"><span
+                                class="material-symbols-outlined text-[20px]">video_library</span></span><span
+                            class="w-9 h-9 rounded-lg bg-inverse-surface/80 flex items-center justify-center text-surface-bright hover:bg-primary transition-colors cursor-pointer"><span
+                                class="material-symbols-outlined text-[20px]">chat</span></span></div>
+                </div>
+                <div class="space-y-space-md">
+                    <h4 class="font-headline-sm text-headline-sm text-surface-bright">Horarios y Central</h4>
+                    <div class="space-y-space-sm">
+                        <div class="flex items-start gap-space-xs text-tertiary-fixed-dim font-body-sm text-body-sm">
+                            <span
+                                class="material-symbols-outlined text-secondary-container text-[18px] mt-0.5">schedule</span>
+                            <div>
+                                <p class="text-surface-bright font-semibold">Lunes a Jueves:</p>
+                                <p>12:00 pm - 10:00 pm</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-space-xs text-tertiary-fixed-dim font-body-sm text-body-sm">
+                            <span
+                                class="material-symbols-outlined text-secondary-container text-[18px] mt-0.5">schedule</span>
+                            <div>
+                                <p class="text-surface-bright font-semibold">Viernes a Domingo:</p>
+                                <p>12:00 pm - 11:30 pm</p>
+                            </div>
+                        </div>
+                        <div
+                            class="flex items-center gap-space-xs text-tertiary-fixed-dim font-body-sm text-body-sm pt-space-xs">
+                            <span class="material-symbols-outlined text-primary-fixed text-[18px]">call</span>
+                            <div><span class="text-tertiary-fixed-dim">Pedidos: </span><span
+                                    class="text-surface-bright font-bold">(01) 500-2020</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="space-y-space-md">
+                    <h4 class="font-headline-sm text-headline-sm text-surface-bright">Nuestras Sedes</h4>
+                    <ul class="space-y-space-sm font-body-sm text-body-sm text-tertiary-fixed-dim">
+                        <li class="flex items-start gap-space-xs"><span
+                                class="material-symbols-outlined text-secondary-container text-[18px] mt-0.5">storefront</span>
+                            <div>
+                                <p class="text-surface-bright font-semibold">Sede Miraflores</p>
+                                <p>Av. Larco 820</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-space-xs"><span
+                                class="material-symbols-outlined text-secondary-container text-[18px] mt-0.5">storefront</span>
+                            <div>
+                                <p class="text-surface-bright font-semibold">Sede Surco</p>
+                                <p>Av. Benavides 3410</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-space-xs"><span
+                                class="material-symbols-outlined text-secondary-container text-[18px] mt-0.5">storefront</span>
+                            <div>
+                                <p class="text-surface-bright font-semibold">Sede San Miguel</p>
+                                <p>Av. La Marina 1980</p>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+                <div class="space-y-space-md">
+                    <h4 class="font-headline-sm text-headline-sm text-surface-bright">Atención al Cliente</h4>
+                    <div class="space-y-space-sm font-body-sm text-body-sm text-tertiary-fixed-dim"><a
+                            class="block hover:text-surface-bright transition-colors"
+                            data-path="politicas-de-privacidad" href="#">Políticas de Privacidad</a><a
+                            class="block hover:text-surface-bright transition-colors" data-path="terminos-y-condiciones"
+                            href="#">Términos y Condiciones</a><a
+                            class="block hover:text-surface-bright transition-colors" data-path="preguntas-frecuentes"
+                            href="#">Preguntas Frecuentes</a><a
+                            class="mt-space-md inline-flex items-center gap-space-xs bg-surface-container-lowest text-on-surface px-space-md py-space-sm rounded-lg font-label-md text-label-md font-bold hover:bg-surface-container-high transition-colors"
+                            data-path="libro-de-reclamaciones" href="#"><span
+                                class="material-symbols-outlined text-primary text-[20px]">menu_book</span><span>Libro
+                                de Reclamaciones</span></a></div>
+                </div>
+            </div>
+            <div
+                class="pt-space-lg flex flex-col md:flex-row items-center justify-between gap-space-md text-tertiary-fixed-dim font-body-sm text-body-sm">
+                <div>
+                    <p>© 2024 La Ramadita Pollería &amp; Restaurante. Todos los derechos reservados.</p>
+                </div>
+                <div class="flex items-center gap-space-sm flex-wrap justify-center"><span
+                        class="font-label-sm text-label-sm uppercase tracking-wider text-tertiary-fixed">Métodos de
+                        pago:</span><span
+                        class="px-2 py-1 rounded bg-inverse-surface/80 text-surface-bright font-label-sm text-label-sm">Visa</span><span
+                        class="px-2 py-1 rounded bg-inverse-surface/80 text-surface-bright font-label-sm text-label-sm">Mastercard</span><span
+                        class="px-2 py-1 rounded bg-inverse-surface/80 text-secondary-container font-label-sm text-label-sm font-bold">Yape</span><span
+                        class="px-2 py-1 rounded bg-inverse-surface/80 text-surface-bright font-label-sm text-label-sm font-bold">Plin</span><span
+                        class="px-2 py-1 rounded bg-inverse-surface/80 text-surface-bright font-label-sm text-label-sm">Efectivo</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+
+</html>

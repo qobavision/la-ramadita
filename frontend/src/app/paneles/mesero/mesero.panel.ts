@@ -1,13 +1,13 @@
 import { ConfiguracionPanel } from '../../core/layout/panel-layout/panel.config';
 
-/** Menú del panel de MESERO (uso en tablet): mesas, pedidos y cuentas. */
+/** Mesas, listado de pedidos y avisos. El badge de Alertas lo pinta el layout. */
 export const PANEL_MESERO: ConfiguracionPanel = {
-  nombre: 'Atención en salón',
+  nombre: 'Mesas',
   eyebrow: 'Mesero',
+  compacto: true,
   menu: [
-    { etiqueta: 'Inicio', icono: 'inicio', ruta: '', disponible: true },
-    { etiqueta: 'Mesas', icono: 'mesas', ruta: 'mesas' },
-    { etiqueta: 'Pedidos', icono: 'pedidos', ruta: 'pedidos' },
-    { etiqueta: 'Cuentas', icono: 'ventas', ruta: 'cuentas' },
+    { etiqueta: 'Mesas', icono: 'mesas', ruta: '', disponible: true },
+    { etiqueta: 'Pedidos', icono: 'pedidos', ruta: 'llevar', disponible: true },
+    { etiqueta: 'Alertas', icono: 'campana', ruta: 'alertas', disponible: true },
   ],
 };

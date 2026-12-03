@@ -27,15 +27,22 @@ import org.springframework.web.bind.annotation.RestController;
 public class UsuarioController {
 
 	private final UsuarioService service;
+    private final com.laramadita.backend.seguridad.mfa.MfaService mfa;
 
-	public UsuarioController(UsuarioService service) {
+	public UsuarioController(UsuarioService service,com.laramadita.backend.seguridad.mfa.MfaService mfa) {
 		this.service = service;
+        this.mfa = mfa;
 	}
 
 	@GetMapping
 	public List<UsuarioResponse> listar() {
 		return service.listar();
 	}
+
+    @PatchMapping("/{id}/mfa/restablecer")
+    public UsuarioResponse restablecerMfa(@PathVariable Integer id,Authentication auth) {
+        return mfa.restablecer(id,auth.getName());
+    }
 
 	@GetMapping("/{id}")
 	public UsuarioResponse obtener(@PathVariable Integer id) {

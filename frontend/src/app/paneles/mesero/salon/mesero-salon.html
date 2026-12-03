@@ -1,0 +1,94 @@
+<div class="ms-salon">
+  @if (aviso(); as texto) {
+    <p class="ms-aviso" role="status">{{ texto }}</p>
+  }
+
+  <header class="ms-salon__tope">
+    <div class="ms-salon__titulo">
+      <h1>Mesas</h1>
+      <time>{{ fechaHoy() }}</time>
+    </div>
+    <div class="ms-quien" [attr.title]="nombre() + ' · ' + correo()">
+      <div class="ms-avatar" aria-hidden="true">
+        <span>{{ iniciales() }}</span>
+        <i></i>
+      </div>
+      <span class="ms-quien__texto">
+        <b>{{ nombre() }}</b>
+        <small>{{ correo() }}</small>
+      </span>
+    </div>
+  </header>
+  <p class="ms-salon__local">
+    <span class="ms-punto-vivo" [class.ms-punto-vivo--off]="!turnoAbierto()" aria-hidden="true"></span>
+    La Ramadita · {{ unidad() }}
+  </p>
+
+  <section class="ms-kpi" aria-label="Resumen del salón">
+    <article class="ms-kpi__card ms-kpi__card--verde">
+      <span class="ms-kpi__icono"><app-icono nombre="mesas" [tamano]="16" /></span>
+      <div>
+        <strong>{{ activas() }}</strong>
+        <small>Activas</small>
+      </div>
+    </article>
+    <article class="ms-kpi__card ms-kpi__card--ambar">
+      <span class="ms-kpi__icono"><app-icono nombre="reloj" [tamano]="16" /></span>
+      <div>
+        <strong>{{ pendientes() }}</strong>
+        <small>Pendientes</small>
+      </div>
+    </article>
+    <article class="ms-kpi__card ms-kpi__card--morado">
+      <span class="ms-kpi__icono"><app-icono nombre="pago" [tamano]="16" /></span>
+      <div>
+        <strong>{{ porCobrar() }}</strong>
+        <small>Por cobrar</small>
+      </div>
+    </article>
+  </section>
+
+  @if (zonas().length > 1) {
+    <div class="ms-pisos" role="tablist" aria-label="Zona">
+      @for (zona of zonas(); track zona.id) {
+        <button type="button" role="tab" [class.ms-pisos__boton--activo]="zonaId() === zona.id" [attr.aria-selected]="zonaId() === zona.id" (click)="elegirZona(zona.id)">
+          {{ zona.nombre }} <span>{{ zona.cantidad }}</span>
+        </button>
+      }
+    </div>
+  }
+
+  @if (!turnoAbierto()) {
+    <section class="ms-vacio">
+      <app-icono nombre="reloj" [tamano]="36" />
+      <h3>Sin turno abierto</h3>
+      <p>Cuando el supervisor abra el turno, aquí verás las mesas.</p>
+    </section>
+  } @else {
+    <div class="ms-rejilla" role="list">
+      @for (mesa of mesas(); track mesa.id) {
+        <button type="button" role="listitem" class="ms-mesa" [class]="'ms-mesa ms-mesa--' + vista(mesa)" (click)="abrir(mesa)">
+          <span class="ms-mesa__icono"><app-icono nombre="mesas" [tamano]="16" /></span>
+          <span class="ms-mesa__num">Mesa {{ numeroMesa(mesa.numero) }}</span>
+          @if (vista(mesa) === 'libre') {
+            <span class="ms-mesa__estado">Libre</span>
+          } @else {
+            <span class="ms-mesa__meta">
+              @if (personas(mesa) !== null) { {{ personas(mesa) }} pers. }
+              @let espera = minutos(mesa);
+              @if (espera !== null) {
+                @if (personas(mesa) !== null) { · }
+                <span title="Desde el primer envío a cocina">{{ espera }} min</span>
+              }
+            </span>
+            <span class="ms-mesa__estado">{{ etiquetaVista(vista(mesa)) }}</span>
+            @if (total(mesa) > 0) {
+              <span class="ms-mesa__total">{{ formatoSoles(total(mesa)) }}</span>
+            }
+          }
+        </button>
+      }
+    </div>
+  }
+
+</div>

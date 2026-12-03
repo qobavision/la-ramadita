@@ -1,8 +1,4 @@
-<app-encabezado-pagina
-  eyebrow="Gestión"
-  titulo="Compras y recepción"
-  descripcion="La compra no sube el stock. El inventario aumenta al confirmar cada recepción."
->
+<app-encabezado-pagina descripcion="Registras lo que compras y confirmas lo que llega. El stock sube al recibir.">
   @if (vista() === 'compras') {
     <button acciones type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" (click)="abrirCompra()">
       <app-icono nombre="mas" [tamano]="16" />
@@ -19,31 +15,72 @@
 
 <div class="lr-herramientas">
   <app-segmento etiqueta="Sección" [opciones]="vistas" [(valor)]="vista" />
+  @if (vista() === 'compras') {
+    <label class="lr-buscador">
+      <app-icono nombre="buscar" [tamano]="16" />
+      <input
+        type="search"
+        placeholder="Proveedor, contenido o código"
+        [value]="busquedaCompra()"
+        (input)="actualizarBusquedaCompra($event)"
+      />
+    </label>
+  }
   @if (vista() === 'recepcion') {
-    <app-segmento etiqueta="Recepciones" [opciones]="filtrosRecepcion" [(valor)]="filtroRecepcion" />
+    <label class="lr-buscador">
+      <app-icono nombre="buscar" [tamano]="16" />
+      <input
+        type="search"
+        placeholder="Proveedor, producto o número"
+        [value]="busquedaRecepcion()"
+        (input)="actualizarBusquedaRecepcion($event)"
+      />
+    </label>
+    <app-segmento
+      class="lr-herramientas__derecha"
+      etiqueta="Recepciones"
+      [opciones]="filtrosRecepcion"
+      [valor]="filtroRecepcion()"
+      (valorChange)="cambiarRecepcion($event)"
+    />
+  }
+  @if (vista() === 'proveedores') {
+    <label class="lr-buscador">
+      <app-icono nombre="buscar" [tamano]="16" />
+      <input
+        type="search"
+        placeholder="Nombre, documento, celular o contacto"
+        [value]="busquedaProveedor()"
+        (input)="actualizarBusquedaProveedor($event)"
+      />
+    </label>
   }
 </div>
 
 @if (vista() === 'compras') {
-  @if (compras().length === 0) {
+  @if (comprasFiltradas().length === 0) {
     <app-tabla-listado
       [columnas]="columnasCompras"
       [total]="0"
       vacioIcono="compras"
-      vacioTitulo="Todavía no hay compras"
-      vacioDescripcion="Registra un proveedor y los insumos. Luego arma la compra con varios ítems."
+      [vacioTitulo]="vacioCompraPorFiltro() ? 'Ninguna compra coincide con la búsqueda' : 'Todavía no hay compras'"
+      [vacioDescripcion]="
+        vacioCompraPorFiltro()
+          ? 'Prueba con otro proveedor, contenido o código.'
+          : 'Registra un proveedor y los insumos. Luego arma la compra con varios ítems.'
+      "
     />
   } @else {
     <div class="lr-tabla-marco--escritorio">
-      <app-tabla-listado [columnas]="columnasCompras" [total]="compras().length">
-        @for (c of compras(); track c.id) {
+      <app-tabla-listado [columnas]="columnasCompras" [total]="comprasFiltradas().length">
+        @for (c of comprasPagina(); track c.id) {
           <tr filas>
             <td><strong>{{ c.codigo }}</strong></td>
             <td>{{ c.proveedor }}</td>
             <td>{{ resumenDe(c.lineas) }}</td>
             <td>{{ c.fecha }}</td>
             <td class="num">{{ soles(totalDe(c)) }}</td>
-            <td><span class="lr-estado {{ claseCompra(estadoDe(c)) }}">{{ estadoDe(c) }}</span></td>
+            <td class="sv-col-estado"><span class="lr-estado {{ claseCompra(estadoDe(c)) }}">{{ estadoDe(c) }}</span></td>
             <td class="num lr-tabla__acciones">
               <div class="lr-acciones">
                 <button type="button" class="lr-accion" title="Ver detalle" (click)="ver(c)">
@@ -66,7 +103,7 @@
       </app-tabla-listado>
     </div>
     <div class="lr-tarjetas-listado">
-      @for (c of compras(); track c.id) {
+      @for (c of comprasPagina(); track c.id) {
         <article class="lr-tarjeta lr-tarjeta-fila">
           <header>
             <div>
@@ -99,22 +136,38 @@
         </article>
       }
     </div>
+    <app-paginacion
+      [pagina]="paginaComprasVisible()"
+      [total]="comprasFiltradas().length"
+      [tamano]="tamanoPagina()"
+      (paginaChange)="irPagina('compras', $event)"
+    />
   }
 }
 
 @if (vista() === 'recepcion') {
-  @if (listaRecepcion().length === 0) {
+  @if (recepcionFiltrada().length === 0) {
     <app-tabla-listado
       [columnas]="columnasRecepcion"
       [total]="0"
       vacioIcono="compras"
-      [vacioTitulo]="filtroRecepcion() === 'recibidas' ? 'Aún no hay compras recibidas' : 'No hay compras por recibir'"
-      vacioDescripcion="Cuando registres una compra aparecerá aquí para recibirla por insumo."
+      [vacioTitulo]="
+        vacioRecepcionPorFiltro()
+          ? 'Ninguna recepción coincide con la búsqueda'
+          : filtroRecepcion() === 'recibidas'
+            ? 'Aún no hay compras recibidas'
+            : 'No hay compras por recibir'
+      "
+      [vacioDescripcion]="
+        vacioRecepcionPorFiltro()
+          ? 'Prueba con otro proveedor, producto o número de compra.'
+          : 'Cuando registres una compra aparecerá aquí para recibirla por insumo.'
+      "
     />
   } @else {
     <div class="lr-tabla-marco--escritorio">
-      <app-tabla-listado [columnas]="columnasRecepcion" [total]="listaRecepcion().length">
-        @for (c of listaRecepcion(); track c.id) {
+      <app-tabla-listado [columnas]="columnasRecepcion" [total]="recepcionFiltrada().length">
+        @for (c of recepcionPagina(); track c.id) {
           <tr filas>
             <td><strong>{{ c.codigo }}</strong></td>
             <td>{{ c.proveedor }}</td>
@@ -136,7 +189,7 @@
       </app-tabla-listado>
     </div>
     <div class="lr-tarjetas-listado">
-      @for (c of listaRecepcion(); track c.id) {
+      @for (c of recepcionPagina(); track c.id) {
         <article class="lr-tarjeta lr-tarjeta-fila">
           <header>
             <div>
@@ -157,29 +210,39 @@
         </article>
       }
     </div>
+    <app-paginacion
+      [pagina]="paginaRecepcionVisible()"
+      [total]="recepcionFiltrada().length"
+      [tamano]="tamanoPagina()"
+      (paginaChange)="irPagina('recepcion', $event)"
+    />
   }
 }
 
 @if (vista() === 'proveedores') {
-  @if (proveedores().length === 0) {
+  @if (proveedoresFiltrados().length === 0) {
     <app-tabla-listado
       [columnas]="columnasProv"
       [total]="0"
       vacioIcono="compras"
-      vacioTitulo="Todavía no hay proveedores"
-      vacioDescripcion="Registra el proveedor antes de armar una compra."
+      [vacioTitulo]="vacioProveedorPorFiltro() ? 'Ningún proveedor coincide con la búsqueda' : 'Todavía no hay proveedores'"
+      [vacioDescripcion]="
+        vacioProveedorPorFiltro()
+          ? 'Prueba con otro nombre, documento, celular o contacto.'
+          : 'Registra el proveedor antes de armar una compra.'
+      "
     />
   } @else {
     <div class="lr-tabla-marco--escritorio">
-      <app-tabla-listado [columnas]="columnasProv" [total]="proveedores().length">
-        @for (p of proveedores(); track p.id) {
+      <app-tabla-listado [columnas]="columnasProv" [total]="proveedoresFiltrados().length">
+        @for (p of proveedoresPagina(); track p.id) {
           <tr filas>
             <td><strong>{{ p.nombre }}</strong></td>
             <td>{{ documentoDe(p) }}</td>
             <td>{{ p.telefono || '—' }}</td>
             <td>{{ p.contacto || '—' }}</td>
             <td>
-              <span class="lr-estado" [class.lr-estado--activo]="p.activo" [class.lr-estado--inactivo]="!p.activo">
+              <span class="lr-estado" [class.lr-estado--activo]="p.activo" [class.lr-estado--alerta]="!p.activo">
                 {{ p.activo ? 'Activo' : 'Inactivo' }}
               </span>
             </td>
@@ -198,14 +261,14 @@
       </app-tabla-listado>
     </div>
     <div class="lr-tarjetas-listado">
-      @for (p of proveedores(); track p.id) {
+      @for (p of proveedoresPagina(); track p.id) {
         <article class="lr-tarjeta lr-tarjeta-fila">
           <header>
             <div>
               <strong>{{ p.nombre }}</strong>
               <small>{{ documentoDe(p) }}</small>
             </div>
-            <span class="lr-estado" [class.lr-estado--activo]="p.activo">{{ p.activo ? 'Activo' : 'Inactivo' }}</span>
+            <span class="lr-estado" [class.lr-estado--activo]="p.activo" [class.lr-estado--alerta]="!p.activo">{{ p.activo ? 'Activo' : 'Inactivo' }}</span>
           </header>
           <dl>
             <dt>Celular</dt>
@@ -224,35 +287,46 @@
         </article>
       }
     </div>
+    <app-paginacion
+      [pagina]="paginaProveedoresVisible()"
+      [total]="proveedoresFiltrados().length"
+      [tamano]="tamanoPagina()"
+      (paginaChange)="irPagina('proveedores', $event)"
+    />
   }
 }
 
 @if (dialogo() === 'detalle' && compraSel(); as c) {
   <app-dialogo eyebrow="Compra" [titulo]="c.codigo" [descripcion]="c.proveedor + ' · ' + c.fecha" (cerrar)="cerrar()">
-    <p class="mb-3">
-      <span class="lr-estado {{ claseCompra(estadoDe(c)) }}">{{ estadoDe(c) }}</span>
-    </p>
-    @for (l of c.lineas; track l.id) {
-      <article class="lr-tarjeta lr-tarjeta-fila mb-2">
-        <header>
-          <div>
-            <strong>{{ l.insumo }}</strong>
-            <small>{{ cant(l.cantidad) }} {{ unidadDe(l.unidad) }} · {{ soles(l.cantidad * l.precioUnitario) }}</small>
-          </div>
-        </header>
-        <dl>
-          <dt>Pedido</dt>
-          <dd>{{ cant(l.cantidad) }} {{ unidadDe(l.unidad) }}</dd>
-          <dt>Recibido</dt>
-          <dd>{{ cant(l.recibido) }} {{ unidadDe(l.unidad) }}</dd>
-          <dt>Importe</dt>
-          <dd>{{ soles(l.cantidad * l.precioUnitario) }}</dd>
-        </dl>
-      </article>
-    }
-    <p class="fw-bold mt-3 mb-3">TOTAL {{ soles(totalDe(c)) }}</p>
-    <div class="lr-formulario__pie">
-      <button type="button" class="btn btn-outline-secondary" (click)="cerrar()">Cerrar</button>
+    <div class="lr-alta-ficha lr-receta-modal">
+      <section class="lr-receta-datos">
+        <span class="lr-estado {{ claseCompra(estadoDe(c)) }}">{{ estadoDe(c) }}</span>
+        @for (l of c.lineas; track l.id) {
+          <article class="lr-compra-linea">
+            <header>
+              <strong>{{ l.insumo }}</strong>
+            </header>
+            <dl>
+              <div>
+                <dt>Pedido</dt>
+                <dd>{{ cant(l.cantidad) }} {{ unidadDe(l.unidad) }}</dd>
+              </div>
+              <div>
+                <dt>Recibido</dt>
+                <dd>{{ cant(l.recibido) }} {{ unidadDe(l.unidad) }}</dd>
+              </div>
+              <div>
+                <dt>Importe</dt>
+                <dd>{{ soles(l.cantidad * l.precioUnitario) }}</dd>
+              </div>
+            </dl>
+          </article>
+        }
+        <p class="lr-compra-total"><span>Total</span><strong>{{ soles(totalDe(c)) }}</strong></p>
+      </section>
+      <div class="lr-formulario__pie">
+        <button type="button" class="btn btn-outline-secondary" (click)="cerrar()">Cerrar</button>
+      </div>
     </div>
   </app-dialogo>
 }
@@ -262,155 +336,198 @@
     ancho="ancho"
     eyebrow="Compras"
     [titulo]="compraId() ? 'Editar compra' : 'Registrar compra'"
-    descripcion="La unidad sale del insumo. El stock sube al recibir."
     (cerrar)="cerrar()"
   >
-    @if (error(); as texto) {
-      <div class="alert alert-danger py-2 small" role="alert">{{ texto }}</div>
-    }
-    @if (proveedoresActivos().length === 0 || insumos().length === 0) {
-      <p class="lr-nota mb-3">
-        <app-icono nombre="alerta" [tamano]="16" />
-        <span>Primero registra un proveedor activo y al menos un insumo.</span>
-      </p>
-    }
-    <div class="lr-formulario">
-      <div>
-        <label class="form-label" for="comp-prov">Proveedor</label>
-        <select id="comp-prov" class="form-select" [ngModel]="compraProveedorId()" (ngModelChange)="compraProveedorId.set($event)">
-          <option [ngValue]="0">Selecciona un proveedor</option>
-          @for (p of proveedoresParaCompra(); track p.id) {
-            <option [ngValue]="p.id">{{ p.nombre }}</option>
+    <div class="lr-receta-modal lr-receta-ficha lr-alta-ficha">
+      @if (error(); as texto) {
+        <div class="alert alert-danger py-2 small mb-0" role="alert">{{ texto }}</div>
+      }
+      @if (proveedoresActivos().length === 0 || insumos().length === 0) {
+        <p class="lr-nota mb-0">
+          <app-icono nombre="alerta" [tamano]="16" />
+          <span>Primero registra un proveedor activo y al menos un insumo.</span>
+        </p>
+      }
+      <section class="lr-receta-datos">
+        <div class="lr-receta-datos__tope">
+          <h3>Datos de la compra</h3>
+          @if (!compraId()) {
+            <span>Nueva</span>
           }
-        </select>
-      </div>
-      <div>
-        <label class="form-label">Fecha de registro</label>
-        <input class="form-control" [value]="compraFecha()" disabled />
-      </div>
-    </div>
+        </div>
+        <div class="lr-receta-datos__par">
+          <div>
+            <label class="form-label" for="comp-prov">Proveedor</label>
+            <select id="comp-prov" class="form-select" [ngModel]="compraProveedorId()" (ngModelChange)="compraProveedorId.set($event)">
+              <option [ngValue]="0">Elige un proveedor</option>
+              @for (p of proveedoresParaCompra(); track p.id) {
+                <option [ngValue]="p.id">{{ p.nombre }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label class="form-label" for="comp-fecha">Fecha de registro</label>
+            <input id="comp-fecha" class="form-control" [value]="compraFecha()" disabled />
+          </div>
+        </div>
+      </section>
 
-    <h2 class="lr-seccion">Insumos</h2>
-    @for (l of lineasForm(); track l.clave) {
-      <div class="lr-receta-linea">
-        <div class="lr-receta-linea__insumo">
-          <label class="form-label" [attr.for]="'comp-ins-' + l.clave">Insumo</label>
-          <select
-            class="form-select"
-            [id]="'comp-ins-' + l.clave"
-            [ngModel]="l.insumoId"
-            (ngModelChange)="cambiarLinea(l.clave, 'insumoId', $event)"
-          >
-            <option [ngValue]="0">Selecciona</option>
-            @for (i of insumos(); track i.id) {
-              <option [ngValue]="i.id">{{ i.nombre }}</option>
-            }
-          </select>
+      <section class="lr-receta-ingredientes">
+        <h3>Insumos</h3>
+        <p class="lr-receta-bloque__ayuda">
+          <app-icono nombre="lista" [tamano]="15" />
+          <span>Aquí van los insumos de esta compra, la cantidad y el importe.</span>
+        </p>
+        <div class="lr-receta-cols lr-receta-cols--compra" aria-hidden="true">
+          <span>Insumo</span><span>Cantidad</span><span>Unidad</span><span>Importe</span><span></span>
         </div>
-        <div>
-          <label class="form-label" [attr.for]="'comp-cant-' + l.clave">
-            Cantidad{{ insumoDe(l.insumoId) ? ' (' + unidadDe(insumoDe(l.insumoId)!.unidad) + ')' : '' }}
-          </label>
-          <input
-            class="form-control"
-            [id]="'comp-cant-' + l.clave"
-            type="number"
-            min="0"
-            step="any"
-            [ngModel]="l.cantidad"
-            (ngModelChange)="cambiarLinea(l.clave, 'cantidad', $event)"
-          />
-        </div>
-        <div>
-          <label class="form-label" [attr.for]="'comp-imp-' + l.clave">Importe</label>
-          <input
-            class="form-control"
-            [id]="'comp-imp-' + l.clave"
-            type="number"
-            min="0"
-            step="0.01"
-            placeholder="S/"
-            [ngModel]="l.importe"
-            (ngModelChange)="cambiarLinea(l.clave, 'importe', $event)"
-          />
-        </div>
-        <div class="lr-receta-linea__quitar">
-          <button type="button" class="lr-accion" title="Quitar insumo" (click)="quitarLinea(l.clave)">
-            <app-icono nombre="cerrar" [tamano]="16" />
-          </button>
-        </div>
+        @for (l of lineasForm(); track l.clave) {
+          <div class="lr-receta-linea lr-receta-linea--compra">
+            <div class="lr-receta-linea__insumo">
+              <label class="form-label" [attr.for]="'comp-ins-' + l.clave">Insumo</label>
+              <select
+                class="form-select"
+                [id]="'comp-ins-' + l.clave"
+                [ngModel]="l.insumoId"
+                (ngModelChange)="cambiarLinea(l.clave, 'insumoId', $event)"
+              >
+                <option [ngValue]="0">Elige un insumo</option>
+                @for (i of insumos(); track i.id) {
+                  <option [ngValue]="i.id">{{ i.nombre }}</option>
+                }
+              </select>
+            </div>
+            <div>
+              <label class="form-label" [attr.for]="'comp-cant-' + l.clave">Cantidad</label>
+              <input
+                class="form-control"
+                [id]="'comp-cant-' + l.clave"
+                type="number"
+                min="0"
+                step="any"
+                placeholder="0"
+                [ngModel]="l.cantidad"
+                (ngModelChange)="cambiarLinea(l.clave, 'cantidad', $event)"
+              />
+            </div>
+            <div class="lr-receta-linea__unidad">
+              <label class="form-label" [attr.for]="'comp-uni-' + l.clave">Unidad</label>
+              <input
+                class="form-control"
+                [id]="'comp-uni-' + l.clave"
+                [value]="insumoDe(l.insumoId) ? unidadDe(insumoDe(l.insumoId)!.unidad) : '—'"
+                disabled
+              />
+            </div>
+            <div class="lr-receta-linea__importe">
+              <label class="form-label" [attr.for]="'comp-imp-' + l.clave">Importe</label>
+              <input
+                class="form-control"
+                [id]="'comp-imp-' + l.clave"
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="0.00"
+                [ngModel]="l.importe"
+                (ngModelChange)="cambiarLinea(l.clave, 'importe', $event)"
+              />
+            </div>
+            <div class="lr-receta-linea__quitar">
+              <button type="button" class="lr-accion" title="Quitar insumo" (click)="quitarLinea(l.clave)">
+                <app-icono nombre="eliminar" [tamano]="16" />
+              </button>
+            </div>
+          </div>
+        }
+        <button type="button" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2" (click)="agregarLinea()">
+          <app-icono nombre="mas" [tamano]="16" />
+          Agregar insumo
+        </button>
+        <p class="lr-compra-total"><span>Total</span><strong>{{ soles(totalForm()) }}</strong></p>
+      </section>
+
+      <div class="lr-formulario__pie">
+        <button type="button" class="btn btn-outline-secondary" (click)="cerrar()">Cancelar</button>
+        <button type="button" class="btn btn-primary" (click)="guardarCompra()" [disabled]="enviando()">Guardar</button>
       </div>
-    }
-    <button type="button" class="btn btn-outline-secondary mb-3" (click)="agregarLinea()">+ Agregar insumo</button>
-    <p class="fw-bold">TOTAL {{ soles(totalForm()) }}</p>
-    <div class="lr-formulario__pie">
-      <button type="button" class="btn btn-outline-secondary" (click)="cerrar()">Cancelar</button>
-      <button type="button" class="btn btn-primary" (click)="guardarCompra()" [disabled]="enviando()">Guardar</button>
     </div>
   </app-dialogo>
 }
 
 @if (dialogo() === 'recepcion' && compraSel(); as c) {
   <app-dialogo ancho="ancho" eyebrow="Recepción" [titulo]="c.codigo" [descripcion]="c.proveedor" (cerrar)="cerrar()">
-    @if (error(); as texto) {
-      <div class="alert alert-danger py-2 small" role="alert">{{ texto }}</div>
-    }
-    <p class="mb-3">
-      <span class="lr-estado {{ claseCompra(estadoDe(c)) }}">{{ estadoDe(c) }}</span>
-    </p>
-    @for (l of c.lineas; track l.id) {
-      <article class="lr-tarjeta lr-tarjeta-fila mb-2">
-        <header>
-          <div>
-            <strong>{{ l.insumo }}</strong>
-            <small>{{ unidadDe(l.unidad) }}</small>
-          </div>
-          <span class="lr-estado {{ claseCompra(estadoItem(l)) }}">{{ estadoItem(l) }}</span>
-        </header>
-        <dl>
-          <dt>Pedido</dt>
-          <dd>{{ cant(l.cantidad) }} {{ unidadDe(l.unidad) }}</dd>
-          <dt>Ya recibido</dt>
-          <dd>{{ cant(l.recibido) }} {{ unidadDe(l.unidad) }}</dd>
-          <dt>Pendiente</dt>
-          <dd>{{ cant(pendienteDe(l)) }} {{ unidadDe(l.unidad) }}</dd>
-        </dl>
-        @if (pendienteDe(l) > 0) {
-          @if (formRecepcion(l.id); as f) {
-            <div class="lr-formulario">
+    <div class="lr-receta-modal lr-receta-ficha lr-alta-ficha">
+      @if (error(); as texto) {
+        <div class="alert alert-danger py-2 small mb-0" role="alert">{{ texto }}</div>
+      }
+      <section class="lr-receta-ingredientes">
+        <div class="lr-compra-cabecera">
+          <h3>Recepción</h3>
+          <span class="lr-estado {{ claseCompra(estadoDe(c)) }}">{{ estadoDe(c) }}</span>
+        </div>
+        <p class="lr-receta-bloque__ayuda">
+          <app-icono nombre="lista" [tamano]="15" />
+          <span>Aquí anotas cuánto llega de cada insumo.</span>
+        </p>
+        @for (l of c.lineas; track l.id) {
+          <article class="lr-compra-linea">
+            <header>
+              <strong>{{ l.insumo }}</strong>
+              <span class="lr-estado {{ claseCompra(estadoItem(l)) }}">{{ estadoItem(l) }}</span>
+            </header>
+            <dl>
               <div>
-                <label class="form-label" [attr.for]="'rec-ahora-' + l.id">Recibir ahora</label>
-                <input
-                  [id]="'rec-ahora-' + l.id"
-                  class="form-control"
-                  type="number"
-                  min="0"
-                  step="any"
-                  [ngModel]="f.cantidadAhora"
-                  (ngModelChange)="cambiarCantidadAhora(l, $event)"
-                />
+                <dt>Pedido</dt>
+                <dd>{{ cant(l.cantidad) }} {{ unidadDe(l.unidad) }}</dd>
               </div>
-              <div class="d-flex align-items-end pb-1">
-                <label class="form-check">
-                  <input
-                    class="form-check-input"
-                    type="checkbox"
-                    [ngModel]="f.completo"
-                    (ngModelChange)="marcarCompleto(l, $event)"
-                  />
-                  <span class="form-check-label">Completo</span>
-                </label>
+              <div>
+                <dt>Ya recibido</dt>
+                <dd>{{ cant(l.recibido) }} {{ unidadDe(l.unidad) }}</dd>
               </div>
-            </div>
-          }
-        } @else {
-          <p class="form-text mb-0">Este insumo ya está completo y no se puede recibir más.</p>
+              <div>
+                <dt>Pendiente</dt>
+                <dd>{{ cant(pendienteDe(l)) }} {{ unidadDe(l.unidad) }}</dd>
+              </div>
+            </dl>
+            @if (pendienteDe(l) > 0) {
+              @if (formRecepcion(l.id); as f) {
+                <div class="lr-receta-datos__par">
+                  <div>
+                    <label class="form-label" [attr.for]="'rec-ahora-' + l.id">Recibir ahora</label>
+                    <input
+                      [id]="'rec-ahora-' + l.id"
+                      class="form-control"
+                      type="number"
+                      min="0"
+                      step="any"
+                      placeholder="0"
+                      [ngModel]="f.cantidadAhora"
+                      (ngModelChange)="cambiarCantidadAhora(l, $event)"
+                    />
+                  </div>
+                  <div class="lr-compra-completo">
+                    <label class="form-check">
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        [ngModel]="f.completo"
+                        (ngModelChange)="marcarCompleto(l, $event)"
+                      />
+                      <span class="form-check-label">Completo</span>
+                    </label>
+                  </div>
+                </div>
+              }
+            } @else {
+              <p class="form-text mb-0">Este insumo ya está completo.</p>
+            }
+          </article>
         }
-      </article>
-    }
-    <div class="lr-formulario__pie">
-      <button type="button" class="btn btn-outline-secondary" (click)="cerrar()">Cancelar</button>
-      <button type="button" class="btn btn-primary" (click)="confirmarRecepcion()" [disabled]="enviando()">Confirmar recepción</button>
+      </section>
+      <div class="lr-formulario__pie">
+        <button type="button" class="btn btn-outline-secondary" (click)="cerrar()">Cancelar</button>
+        <button type="button" class="btn btn-primary" (click)="confirmarRecepcion()" [disabled]="enviando()">Confirmar recepción</button>
+      </div>
     </div>
   </app-dialogo>
 }
@@ -444,59 +561,79 @@
 }
 
 @if (dialogo() === 'proveedor') {
-  <app-dialogo eyebrow="Proveedores" [titulo]="proveedorSel() ? 'Editar proveedor' : 'Registrar proveedor'" (cerrar)="cerrar()">
-    @if (error(); as texto) {
-      <div class="alert alert-danger py-2 small" role="alert">{{ texto }}</div>
-    }
-    <div class="lr-formulario">
-      <div class="lr-campo--completo">
-        <label class="form-label" for="prov-nom">Nombre / Razón social</label>
-        <input id="prov-nom" class="form-control" [ngModel]="proveedorNombre()" (ngModelChange)="proveedorNombre.set($event)" />
-      </div>
-      <div>
-        <label class="form-label" for="prov-tipo">Tipo de documento</label>
-        <select id="prov-tipo" class="form-select" [ngModel]="proveedorTipo()" (ngModelChange)="cambiarTipoDocumento($event)">
-          <option [ngValue]="'RUC'">RUC</option>
-          <option [ngValue]="'DNI'">DNI</option>
-        </select>
-      </div>
-      <div>
-        <label class="form-label" for="prov-doc">Número de documento</label>
-        <input
-          id="prov-doc"
-          class="form-control"
-          inputmode="numeric"
-          [maxlength]="longitudDoc()"
-          [placeholder]="ayudaDocumento()"
-          [ngModel]="proveedorDoc()"
-          (ngModelChange)="cambiarDocumento($event)"
-        />
-        <div class="form-text">{{ ayudaDocumento() }}</div>
-      </div>
-      <div>
-        <label class="form-label" for="prov-tel">Celular</label>
-        <input
-          id="prov-tel"
-          class="form-control"
-          inputmode="numeric"
-          maxlength="9"
-          placeholder="9 dígitos"
-          [ngModel]="proveedorTel()"
-          (ngModelChange)="cambiarCelular($event)"
-        />
-        <div class="form-text">Opcional. Si lo completas, deben ser 9 dígitos.</div>
-      </div>
-      <div>
-        <label class="form-label" for="prov-con">Persona de contacto</label>
-        <input id="prov-con" class="form-control" [ngModel]="proveedorContacto()" (ngModelChange)="proveedorContacto.set($event)" />
-      </div>
-      <div>
-        <label class="form-label" for="prov-est">Estado</label>
-        <select id="prov-est" class="form-select" [ngModel]="proveedorActivo()" (ngModelChange)="proveedorActivo.set($event)">
-          <option [ngValue]="true">Activo</option>
-          <option [ngValue]="false">Inactivo</option>
-        </select>
-      </div>
+  <app-dialogo
+    eyebrow="Proveedores"
+    [titulo]="proveedorSel() ? 'Editar proveedor' : 'Registrar proveedor'"
+    descripcion="Aquí anotas el nombre, el documento y el contacto."
+    (cerrar)="cerrar()"
+  >
+    <div class="lr-alta-ficha lr-receta-modal">
+      @if (error(); as texto) {
+        <div class="alert alert-danger py-2 small mb-0" role="alert">{{ texto }}</div>
+      }
+      <section class="lr-receta-datos">
+        <div class="lr-formulario">
+          <div class="lr-campo--completo">
+            <label class="form-label" for="prov-nom">Nombre / Razón social</label>
+            <input
+              id="prov-nom"
+              class="form-control"
+              placeholder="Ejemplo: avícola el sol"
+              [ngModel]="proveedorNombre()"
+              (ngModelChange)="proveedorNombre.set($event)"
+            />
+          </div>
+          <div>
+            <label class="form-label" for="prov-tipo">Tipo de documento</label>
+            <select id="prov-tipo" class="form-select" [ngModel]="proveedorTipo()" (ngModelChange)="cambiarTipoDocumento($event)">
+              <option [ngValue]="'RUC'">RUC</option>
+              <option [ngValue]="'DNI'">DNI</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label" for="prov-doc">Número de documento</label>
+            <input
+              id="prov-doc"
+              class="form-control"
+              inputmode="numeric"
+              [maxlength]="longitudDoc()"
+              [placeholder]="ayudaDocumento()"
+              [ngModel]="proveedorDoc()"
+              (ngModelChange)="cambiarDocumento($event)"
+            />
+          </div>
+          <div>
+            <label class="form-label" for="prov-tel">Celular</label>
+            <input
+              id="prov-tel"
+              class="form-control"
+              inputmode="numeric"
+              maxlength="9"
+              placeholder="9 dígitos"
+              [ngModel]="proveedorTel()"
+              (ngModelChange)="cambiarCelular($event)"
+            />
+            <div class="form-text">Opcional. Si lo completas, deben ser 9 dígitos.</div>
+          </div>
+          <div>
+            <label class="form-label" for="prov-con">Persona de contacto</label>
+            <input
+              id="prov-con"
+              class="form-control"
+              placeholder="Ejemplo: Juan Pérez"
+              [ngModel]="proveedorContacto()"
+              (ngModelChange)="proveedorContacto.set($event)"
+            />
+          </div>
+          <div>
+            <label class="form-label" for="prov-est">Estado</label>
+            <select id="prov-est" class="form-select" [ngModel]="proveedorActivo()" (ngModelChange)="proveedorActivo.set($event)">
+              <option [ngValue]="true">Activo</option>
+              <option [ngValue]="false">Inactivo</option>
+            </select>
+          </div>
+        </div>
+      </section>
       <div class="lr-formulario__pie">
         <button type="button" class="btn btn-outline-secondary" (click)="cerrar()">Cancelar</button>
         <button type="button" class="btn btn-primary" (click)="guardarProveedor()" [disabled]="enviando()">Guardar</button>

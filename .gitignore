@@ -58,6 +58,9 @@ application-secret.yml
 *.env.local
 .envrc
 
+# Codigos personales de recuperacion 2FA; conservar solo en local.
+/la-ramadita-recuperacion-2fa.txt
+
 
 # --------------------
 # SISTEMA OPERATIVO
@@ -65,6 +68,14 @@ application-secret.yml
 .DS_Store
 Thumbs.db
 desktop.ini
+
+
+# Fotos de carta subidas en local. Se generan al guardar recetas.
+backend/datos/carta/**
+datos/carta/**
+# Fotos locales aportadas para pruebas/carga; no son assets del frontend.
+/imagenes/
+!backend/datos/carta/.gitkeep
 
 
 # --------------------

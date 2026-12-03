@@ -13,7 +13,7 @@ export const PERIODOS: readonly OpcionSegmento<Periodo>[] = [
 ];
 
 export const UNIDADES: readonly OpcionSegmento<UnidadFiltro>[] = [
-  { valor: 'consolidado', etiqueta: 'Consolidado' },
+  { valor: 'consolidado', etiqueta: 'Ambos' },
   { valor: 'restaurante', etiqueta: 'Restaurante' },
   { valor: 'polleria', etiqueta: 'Pollería' },
 ];

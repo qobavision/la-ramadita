@@ -40,6 +40,7 @@ export interface EmpleadoResumen {
 }
 
 export interface UsuarioAdmin {
+  mfaActivo?: boolean;
   id: number;
   empleadoId: number;
   username: string;

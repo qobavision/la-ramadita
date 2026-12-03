@@ -14,7 +14,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
         @if (eyebrow()) {
           <span class="eyebrow">{{ eyebrow() }}</span>
         }
-        <h1>{{ titulo() }}</h1>
+        @if (titulo()) {
+          <h1>{{ titulo() }}</h1>
+        }
         @if (descripcion()) {
           <p>{{ descripcion() }}</p>
         }
@@ -33,17 +35,27 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       flex-wrap: wrap;
       margin-bottom: 24px;
 
+      .eyebrow {
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0;
+        text-transform: none;
+        color: #94a3b8;
+      }
+
       h1 {
-        margin: 4px 0;
-        font-size: clamp(26px, 3vw, 34px);
+        margin: 2px 0 0;
+        font-size: 26px;
         font-weight: 800;
-        letter-spacing: -0.02em;
+        letter-spacing: -0.04em;
+        color: #0f172a;
       }
 
       p {
         margin: 0;
-        font-size: 14px;
-        color: var(--lr-gris);
+        font-size: 12px;
+        font-weight: 600;
+        color: #64748b;
       }
     }
 
@@ -55,7 +67,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   `,
 })
 export class EncabezadoPagina {
-  readonly titulo = input.required<string>();
+  readonly titulo = input<string>();
   readonly eyebrow = input<string>();
   readonly descripcion = input<string>();
 }

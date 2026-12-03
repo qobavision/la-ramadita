@@ -13,6 +13,7 @@ public record CartaDetalleResponse(
 		BigDecimal precioBase,
 		BigDecimal precioEfectivo,
 		String estado,
+		String imagenUrl,
 		List<ComponenteResponse> componentes) {
 
 	public static CartaDetalleResponse de(CartaDetalle detalle) {
@@ -25,6 +26,7 @@ public record CartaDetalleResponse(
 				detalle.getProducto().getPrecio(),
 				detalle.precioEfectivo(),
 				detalle.getEstado().name(),
+				detalle.getProducto().getImagenUrl(),
 				detalle.getProducto().getComponentes().stream().map(ComponenteResponse::de).toList());
 	}
 }

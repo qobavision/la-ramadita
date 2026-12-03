@@ -1,7 +1,10 @@
+import { coincideBusqueda } from '../../../shared/texto/busqueda';
 import { EstadoMesaOp, MesaDemo, formatoSoles } from '../datos/supervision.models';
 
-export type FiltroMesasInicio = 'Ocupada' | 'Libre' | 'Todas';
-export type EstadoCocinaInicio = 'En preparación' | 'Preparado';
+export type FiltroMesasInicio = 'Ocupada' | 'Libre' | 'Por cobrar' | 'Todas';
+export type FiltroCajasInicio = 'Todas' | 'Abierta' | 'Cerrada';
+export type FiltroCocinaInicio = 'Todos' | 'Nuevo' | 'En preparación' | 'Preparado';
+export type EstadoCocinaInicio = 'Nuevo' | 'En preparación' | 'Preparado';
 
 export interface CajaMonitoreo {
   id: number;
@@ -76,11 +79,52 @@ export function resumenMesas(mesas: readonly MesaMonitoreo[]): string {
   return `${ocupadas} ocupadas · ${libres} libres`;
 }
 
-export function filtrarMesasMonitoreo(mesas: readonly MesaMonitoreo[], filtro: FiltroMesasInicio): MesaMonitoreo[] {
-  if (filtro === 'Todas') {
-    return [...mesas];
-  }
-  return mesas.filter((m) => m.estado === filtro);
+export function filtrarMesasMonitoreo(
+  mesas: readonly MesaMonitoreo[],
+  filtro: FiltroMesasInicio,
+  busqueda = '',
+): MesaMonitoreo[] {
+  return mesas.filter((m) => {
+    const estado = filtro === 'Todas' || m.estado === filtro;
+    const coincide =
+      coincideBusqueda(m.nombre, busqueda) ||
+      coincideBusqueda(m.zona, busqueda) ||
+      coincideBusqueda(m.mesero, busqueda) ||
+      coincideBusqueda(m.pedido, busqueda);
+    return estado && coincide;
+  });
+}
+
+export function filtrarCajasMonitoreo(
+  cajas: readonly CajaMonitoreo[],
+  filtro: FiltroCajasInicio,
+  busqueda = '',
+): CajaMonitoreo[] {
+  return cajas.filter((c) => {
+    const estado = filtro === 'Todas' || c.estado === filtro;
+    const coincide =
+      coincideBusqueda(String(c.id), busqueda) ||
+      coincideBusqueda(`#${c.id}`, busqueda) ||
+      coincideBusqueda(c.responsable, busqueda) ||
+      coincideBusqueda(c.zona, busqueda);
+    return estado && coincide;
+  });
+}
+
+export function filtrarCocinaMonitoreo(
+  pedidos: readonly PedidoCocinaMonitoreo[],
+  filtro: FiltroCocinaInicio,
+  busqueda = '',
+): PedidoCocinaMonitoreo[] {
+  return pedidos.filter((p) => {
+    const estado = filtro === 'Todos' || p.estado === filtro;
+    const coincide =
+      coincideBusqueda(p.id, busqueda) ||
+      coincideBusqueda(p.origen, busqueda) ||
+      coincideBusqueda(p.mesero, busqueda) ||
+      p.productos.some((item) => coincideBusqueda(item, busqueda));
+    return estado && coincide;
+  });
 }
 
 export function textoOpcional(valor: string | null | undefined): string {
@@ -91,6 +135,13 @@ export function totalMesa(mesa: MesaMonitoreo): string {
   return mesa.total == null ? '—' : formatoSoles(mesa.total);
 }
 
+export function claseEstadoCajaInicio(estado: CajaMonitoreo['estado']): string {
+  return estado === 'Abierta' ? 'sv-estado sv-estado--abierta' : 'sv-estado sv-estado--cerrada';
+}
+
 export function claseEstadoCocinaInicio(estado: EstadoCocinaInicio): string {
-  return estado === 'Preparado' ? 'lr-estado--activo' : 'lr-estado--alerta';
+  if (estado === 'Preparado') {
+    return 'sv-estado sv-estado--listo';
+  }
+  return estado === 'Nuevo' ? 'sv-estado sv-estado--nuevo' : 'sv-estado sv-estado--proceso';
 }

@@ -28,9 +28,12 @@ import { Icono } from '../icono/icono';
               <p>{{ descripcion() }}</p>
             }
           </div>
-          <button type="button" class="lr-accion" (click)="cerrar.emit()" aria-label="Cerrar">
-            <app-icono nombre="cerrar" [tamano]="18" />
-          </button>
+          <ng-content select="[accion]" />
+          @if (conCierre()) {
+            <button type="button" class="lr-accion" (click)="cerrar.emit()" aria-label="Cerrar">
+              <app-icono nombre="cerrar" [tamano]="18" />
+            </button>
+          }
         </header>
         <div class="lr-dialogo__cuerpo">
           <ng-content />
@@ -47,6 +50,8 @@ export class Dialogo {
   readonly eyebrow = input<string>();
   readonly descripcion = input<string>();
   readonly ancho = input<'normal' | 'ancho'>('normal');
+  /** La X de la cabecera. Si es falso, el cierre queda en el contenido o en el fondo. */
+  readonly conCierre = input(true);
   readonly cerrar = output<void>();
 
   protected readonly tituloId = `dialogo-${Math.random().toString(36).slice(2, 8)}`;

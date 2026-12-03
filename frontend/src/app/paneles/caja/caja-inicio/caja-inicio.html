@@ -1,36 +1,740 @@
-<app-encabezado-pagina
-  eyebrow="Caja"
-  titulo="Cobros y control de caja"
-  descripcion="Cobro de cuentas, registro de pagos y control del turno. Las funciones se habilitarán con los módulos M09 y M10."
->
-  <span acciones class="lr-pildora">Sin turno de caja abierto</span>
-</app-encabezado-pagina>
+<div class="ms-salon cj-pagina" [class.cj-pagina--cobros]="vista === 'cobros'">
+  <header class="ms-salon__tope">
+    <div class="ms-salon__titulo">
+      <h1>{{ titulo }}</h1>
+    </div>
+    <div class="ms-quien" [attr.title]="nombre() + ' · ' + correo()">
+      <div class="ms-avatar" aria-hidden="true">
+        <span>{{ iniciales() }}</span
+        ><i></i>
+      </div>
+      <span class="ms-quien__texto"
+        ><b>{{ nombre() }}</b
+        ><small>{{ correo() }}</small></span
+      >
+    </div>
+  </header>
+  <div class="cj-contexto">
+    <p class="ms-salon__local">
+      <span class="ms-punto-vivo" [class.ms-punto-vivo--off]="!cajaApi.caja().abierta"></span>La
+      Ramadita · {{ cajaApi.caja().unidad }}
+    </p>
+  </div>
 
-<section class="lr-rejilla lr-rejilla--ancha" aria-label="Estado de caja">
-  <article class="lr-tarjeta lr-columna lr-columna--pendiente">
-    <header>
-      Cuentas por cobrar
-      <small>0</small>
-    </header>
-    <div>Las cuentas que el salón envíe a caja aparecerán aquí.<br />Próximamente.</div>
-  </article>
-  <article class="lr-kpi">
-    <span>Turno de caja</span>
-    <strong aria-label="Sin datos">—</strong>
-    <small>Apertura y cierre disponibles con M10</small>
-    <app-icono nombre="reloj" [tamano]="18" />
-  </article>
-</section>
-
-<h2 class="lr-seccion">Operaciones</h2>
-<section class="lr-rejilla lr-rejilla--ancha">
-  @for (a of accesos; track a.ruta) {
-    <app-tarjeta-modulo
-      [titulo]="a.etiqueta"
-      [descripcion]="a.detalle"
-      [icono]="a.icono"
-      [ruta]="a.ruta"
-      [disponible]="a.disponible === true"
-    />
+  @if (cajaApi.errorConexion()) {
+    <div class="cj-alerta" role="alert">{{ cajaApi.errorConexion() }}</div>
   }
-</section>
+  @if (cajaApi.cargando()) {
+    <span class="cj-estado-carga" role="status">Actualizando caja…</span>
+  }
+  @if (aviso()) {
+    <div class="cj-aviso" role="status">
+      <app-icono nombre="listo" [tamano]="18" /><span>{{ aviso() }}</span>
+      <button class="lr-accion" aria-label="Cerrar aviso" (click)="aviso.set('')">
+        <app-icono nombre="cerrar" [tamano]="16" />
+      </button>
+    </div>
+  }
+
+  @if (vista === 'control') {
+    <section class="cj-turno">
+      <div class="cj-turno__identidad">
+        <span class="cj-turno__icono"><app-icono nombre="caja" [tamano]="26" /></span>
+        <div>
+          <h2>
+            {{
+              cajaApi.caja().abierta
+                ? 'Caja abierta'
+                : cajaApi.caja().id
+                  ? 'Caja cerrada'
+                  : 'Caja sin abrir'
+            }}
+          </h2>
+          @if (cajaApi.caja().id) {
+            <p>
+              {{
+                cajaApi.caja().abierta
+                  ? 'Abierta desde las ' + hora(cajaApi.caja().apertura!)
+                  : 'Cierre a las ' + hora(cajaApi.caja().cierre!)
+              }}
+            </p>
+          } @else {
+            <p>
+              {{
+                cajaApi.turnoAbierto()
+                  ? 'Registra tu fondo para comenzar.'
+                  : 'No hay un turno abierto.'
+              }}
+            </p>
+          }
+        </div>
+      </div>
+      <div class="cj-turno__acciones">
+        @if (cajaApi.caja().abierta) {
+          <button
+            class="btn btn-outline-secondary"
+            [disabled]="cajaApi.procesando() || cajaApi.cargando()"
+            (click)="abrirModal('movimiento')"
+          >
+            <app-icono nombre="mas" [tamano]="17" />Entrada / salida
+          </button>
+          <button
+            class="btn btn-primary"
+            [disabled]="cajaApi.procesando() || cajaApi.cargando()"
+            (click)="abrirModal('cierre')"
+          >
+            Cerrar caja
+          </button>
+        } @else {
+          <button
+            class="btn btn-primary"
+            [disabled]="!cajaApi.turnoAbierto() || cajaApi.procesando() || cajaApi.cargando()"
+            (click)="abrirModal('apertura')"
+          >
+            Abrir caja
+          </button>
+        }
+      </div>
+    </section>
+    <section class="ms-kpi" aria-label="Resumen de mi caja">
+      <article class="ms-kpi__card ms-kpi__card--morado">
+        <span class="ms-kpi__icono"><app-icono nombre="caja" [tamano]="16" /></span>
+        <div>
+          <strong>{{ dinero(cajaApi.fondoActual()) }}</strong
+          ><small>Fondo de apertura</small>
+        </div>
+      </article>
+      <article class="ms-kpi__card ms-kpi__card--verde">
+        <span class="ms-kpi__icono"><app-icono nombre="pago" [tamano]="16" /></span>
+        <div>
+          <strong>{{ dinero(cajaApi.recaudado()) }}</strong
+          ><small>Total de cobros</small>
+        </div>
+      </article>
+      <article class="ms-kpi__card ms-kpi__card--ambar">
+        <span class="ms-kpi__icono"><app-icono nombre="ventas" [tamano]="16" /></span>
+        <div>
+          <strong>{{ dinero(cajaApi.efectivoEsperado()) }}</strong
+          ><small>Efectivo esperado</small>
+        </div>
+      </article>
+    </section>
+    <div class="cj-control">
+      <section class="cj-panel">
+        <div class="cj-seccion">
+          <h2>Cobrado por método</h2>
+          <app-icono nombre="pago" [tamano]="19" />
+        </div>
+        @for (parte of cajaApi.porMetodo(); track parte.metodo) {
+          <div class="cj-metodo">
+            <span
+              ><i [class]="'cj-punto cj-punto--' + parte.metodo.toLowerCase()"></i
+              >{{ parte.metodo }}</span
+            ><b>{{ dinero(parte.importe) }}</b>
+          </div>
+        }
+        <div class="cj-efectivo-desglose">
+          <span
+            >Fondo inicial <b>{{ dinero(cajaApi.fondoActual()) }}</b></span
+          >
+          <span
+            >Cobros en efectivo <b>+ {{ dinero(cajaApi.porMetodo()[0].importe) }}</b></span
+          >
+          <span
+            >Entradas y salidas
+            <b>{{
+              dinero(
+                cajaApi.efectivoEsperado() - cajaApi.fondoActual() - cajaApi.porMetodo()[0].importe
+              )
+            }}</b></span
+          >
+          <strong
+            >En el cajón debería haber <b>{{ dinero(cajaApi.efectivoEsperado()) }}</b></strong
+          >
+        </div>
+      </section>
+      <section class="cj-panel">
+        <div class="cj-seccion">
+          <h2>Actividad de caja</h2>
+          <span>{{ actividad().length }} operaciones</span>
+        </div>
+        <div class="cj-actividad">
+          @for (a of actividad(); track a.id) {
+            <div>
+              <span class="cj-actividad__icono" [class.cj-actividad__icono--egreso]="a.importe < 0"
+                ><app-icono
+                  [nombre]="
+                    a.tipo === 'Cobro' ? 'ventas' : a.tipo === 'Ingreso' ? 'recibir' : 'salir'
+                  "
+                  [tamano]="17"
+              /></span>
+              <span
+                ><b>{{ a.titulo }}</b
+                ><small>{{ hora(a.fecha) }} · {{ a.detalle }}</small></span
+              >
+              <strong [class.cj-rojo]="a.importe < 0"
+                >{{ a.importe > 0 ? '+' : '−' }}
+                {{ dinero(a.importe < 0 ? -a.importe : a.importe) }}</strong
+              >
+            </div>
+          } @empty {
+            <p class="cj-indicacion">
+              Los cobros y las entradas o salidas de efectivo aparecerán aquí.
+            </p>
+          }
+        </div>
+      </section>
+    </div>
+  } @else if (vista === 'cobros') {
+    <section class="ms-kpi" aria-label="Resumen de cobros">
+      <article class="ms-kpi__card ms-kpi__card--ambar">
+        <span class="ms-kpi__icono"><app-icono nombre="reloj" [tamano]="16" /></span>
+        <div>
+          <strong>{{ cajaApi.pendientes().length }}</strong
+          ><small>Cuentas por cobrar</small>
+        </div>
+      </article>
+      <article class="ms-kpi__card ms-kpi__card--morado">
+        <span class="ms-kpi__icono"><app-icono nombre="caja" [tamano]="16" /></span>
+        <div>
+          <strong>{{ dinero(cajaApi.porCobrar()) }}</strong
+          ><small>Saldo pendiente</small>
+        </div>
+      </article>
+      <article class="ms-kpi__card ms-kpi__card--verde">
+        <span class="ms-kpi__icono"><app-icono nombre="listo" [tamano]="16" /></span>
+        <div>
+          <strong>{{ dinero(cajaApi.recaudado()) }}</strong
+          ><small>Cobrado en caja</small>
+        </div>
+      </article>
+    </section>
+    <div class="cj-operacion">
+      <section class="cj-cola" aria-label="Cuentas pendientes">
+        <label class="lr-buscador cj-busqueda"
+          ><app-icono nombre="buscar" [tamano]="17" /><input
+            type="search"
+            aria-label="Buscar mesa o cliente"
+            placeholder="Buscar mesa o cliente"
+            [ngModel]="busqueda()"
+            (ngModelChange)="busqueda.set($event)"
+        /></label>
+        <app-segmento
+          class="cj-filtros"
+          etiqueta="Filtrar cuentas"
+          [opciones]="filtros"
+          [valor]="filtro()"
+          (valorChange)="filtro.set($event!)"
+        />
+        <div class="cj-cuentas" tabindex="0" aria-label="Lista de cuentas pendientes">
+          @for (cuenta of cuentas(); track cuenta.id) {
+            <button
+              type="button"
+              class="cj-cuenta"
+              [class.cj-cuenta--activa]="elegidaId() === cuenta.id"
+              [attr.aria-pressed]="elegidaId() === cuenta.id"
+              (click)="elegir(cuenta.id)"
+            >
+              <span class="cj-cuenta__cabecera"
+                ><span class="cj-cuenta__icono"
+                  ><app-icono [nombre]="cuenta.mesa ? 'mesas' : 'compras'" [tamano]="18" /></span
+                ><span
+                  ><b>{{ cuenta.mesa ? 'Mesa ' + cuenta.mesa : cuenta.cliente }}</b
+                  ><small>{{ cuenta.zona }}</small></span
+                ><app-icono nombre="flecha" [tamano]="15"
+              /></span>
+              <span class="cj-cuenta__pie"
+                ><strong>{{ dinero(cajaApi.saldo(cuenta.id)) }}</strong
+                ><small>{{ espera(cuenta) }}</small></span
+              >
+              @if (cajaApi.pagosDe(cuenta.id).length) {
+                <span class="cj-cuenta__restante">Saldo de productos pendientes</span>
+              }
+            </button>
+          } @empty {
+            <div class="cj-vacio">
+              <app-icono nombre="listo" [tamano]="30" />
+              <h3>{{ cajaApi.pendientes().length ? 'Sin coincidencias' : 'Todo al día' }}</h3>
+              <p>
+                {{
+                  cajaApi.pendientes().length
+                    ? 'Prueba con otra mesa o cliente.'
+                    : 'No quedan cuentas por cobrar.'
+                }}
+              </p>
+            </div>
+          }
+        </div>
+      </section>
+      @if (elegida(); as cuenta) {
+        <section class="cj-cobro" aria-label="Detalle y cobro de cuenta">
+          <header class="cj-cobro__cabecera">
+            <div>
+              <h2>{{ etiqueta(cuenta) }}</h2>
+              <p>{{ cuenta.zona }} · Mesero: {{ cuenta.mesero }} · Cuenta {{ cuenta.codigo }}</p>
+            </div>
+            <button
+              type="button"
+              class="btn btn-outline-primary cj-precuenta-btn"
+              [disabled]="saldo() <= 0 || cargandoPrecuenta() || cajaApi.cargando()"
+              (click)="verPrecuenta()"
+            >
+              <app-icono nombre="imprimir" [tamano]="16" />Precuenta
+            </button>
+          </header>
+          <div class="cj-detalle-grid">
+            <div class="cj-resumen">
+              <div class="cj-consumo">
+                <div class="cj-seccion">
+                  <h3>Detalle de consumo</h3>
+                  <span class="cj-chip">Por cobrar</span>
+                </div>
+                <ul tabindex="0" aria-label="Productos consumidos">
+                  @for (producto of cuenta.productos; track producto.id) {
+                    <li
+                      [class.cj-consumo__pagado]="
+                        cajaApi.saldoProducto(cuenta.id, producto.id) === 0
+                      "
+                    >
+                      <span class="cj-cantidad">{{ producto.cantidad }}×</span>
+                      <span class="cj-consumo__nombre"
+                        >{{ producto.nombre
+                        }}<small
+                          >{{ dinero(producto.precio) }} c/u
+                          @if (
+                            cajaApi.saldoProducto(cuenta.id, producto.id) <
+                            producto.precio * producto.cantidad
+                          ) {
+                            ·
+                            {{
+                              cajaApi.saldoProducto(cuenta.id, producto.id)
+                                ? cajaApi.cantidadPendiente(cuenta.id, producto.id) + ' por pagar'
+                                : 'Pagado'
+                            }}
+                          }
+                        </small></span
+                      >
+                      <b>{{ dinero(producto.precio * producto.cantidad) }}</b>
+                    </li>
+                  }
+                </ul>
+              </div>
+              <div class="cj-subtotales">
+                @if (cajaApi.pagosDe(cuenta.id).length) {
+                  <span
+                    >Consumo total <b>{{ dinero(total(cuenta)) }}</b></span
+                  >
+                  <span
+                    >Productos ya pagados
+                    <b class="cj-verde">− {{ dinero(total(cuenta) - saldo()) }}</b></span
+                  >
+                }
+              </div>
+              <div class="cj-total">
+                <span>Total por pagar</span><strong>{{ dinero(saldo()) }}</strong>
+              </div>
+              @if (cajaApi.pagosDe(cuenta.id).length) {
+                <details class="cj-abonos">
+                  <summary>Pagos anteriores</summary>
+                  @for (pago of cajaApi.pagosDe(cuenta.id); track pago.id) {
+                    @for (parte of pago.partes; track $index) {
+                      <div>
+                        <span>{{ hora(pago.fecha) }} · {{ parte.metodo }}</span
+                        ><b>{{ dinero(parte.importe) }}</b>
+                      </div>
+                    }
+                  }
+                </details>
+              }
+            </div>
+            <div class="cj-formulario">
+              <div class="cj-formulario__campos">
+                <div class="cj-seccion">
+                  <h3>Registrar cobro</h3>
+                  <button
+                    type="button"
+                    class="cj-enlace"
+                    [disabled]="filasPago().length >= metodos.length"
+                    (click)="agregarMetodo()"
+                  >
+                    <app-icono nombre="mas" [tamano]="14" />Combinar pago
+                  </button>
+                </div>
+                @for (pago of filasPago(); track $index; let i = $index) {
+                  <div class="cj-pago" [class.cj-pago--simple]="filasPago().length === 1">
+                    <label class="cj-campo"
+                      >Método<select
+                        class="form-select"
+                        [attr.aria-label]="'Método de pago ' + (i + 1)"
+                        [ngModel]="pago.metodo"
+                        (ngModelChange)="editarPago(i, 'metodo', $event)"
+                      >
+                        @for (metodo of metodos; track metodo) {
+                          <option [value]="metodo">{{ metodo }}</option>
+                        }
+                      </select></label
+                    >
+                    @if (filasPago().length === 1) {
+                      <div class="cj-campo cj-campo--importe">
+                        Importe<output class="cj-importe-fijo" aria-label="Importe a cobrar">{{
+                          dinero(objetivo())
+                        }}</output>
+                      </div>
+                    } @else {
+                      <label class="cj-campo"
+                        >Importe (S/)<input
+                          class="form-control"
+                          inputmode="decimal"
+                          [attr.aria-label]="'Importe de pago ' + (i + 1)"
+                          [ngModel]="pago.importe"
+                          (ngModelChange)="editarPago(i, 'importe', $event)"
+                      /></label>
+                    }
+                    @if (filasPago().length > 1) {
+                      <button
+                        type="button"
+                        class="lr-accion"
+                        [attr.aria-label]="'Quitar método ' + (i + 1)"
+                        (click)="quitarMetodo(i)"
+                      >
+                        <app-icono nombre="cerrar" [tamano]="16" />
+                      </button>
+                    }
+                    @if (pago.metodo !== 'Efectivo') {
+                      <details class="cj-referencia">
+                        <summary>Referencia de operación</summary>
+                        <input
+                          class="form-control"
+                          [attr.aria-label]="'Referencia de ' + pago.metodo"
+                          placeholder="N.º de operación (opcional)"
+                          [ngModel]="pago.referencia"
+                          (ngModelChange)="editarPago(i, 'referencia', $event)"
+                        />
+                      </details>
+                    }
+                  </div>
+                }
+                @if (objetivo() > 0 && asignado() !== objetivo()) {
+                  <p class="cj-indicacion cj-ambar">
+                    {{
+                      asignado() < objetivo()
+                        ? 'Falta asignar ' + dinero(objetivo() - asignado())
+                        : 'Los métodos exceden el cobro en ' + dinero(asignado() - objetivo())
+                    }}
+                  </p>
+                }
+                @if (efectivo() > 0) {
+                  <div class="cj-efectivo">
+                    <label class="cj-campo"
+                      >Recibido (S/)<input
+                        class="form-control"
+                        aria-label="Efectivo recibido"
+                        [attr.aria-invalid]="!!errorRecibido()"
+                        [attr.aria-describedby]="errorRecibido() ? 'cj-error-recibido' : null"
+                        [class.is-invalid]="!!errorRecibido()"
+                        inputmode="decimal"
+                        [ngModel]="recibido()"
+                        (ngModelChange)="recibido.set($event)"
+                      />
+                      @if (errorRecibido()) {
+                        <small id="cj-error-recibido" class="cj-error-campo" aria-live="polite">{{
+                          errorRecibido()
+                        }}</small>
+                      }
+                    </label>
+                    <div>
+                      <small>Vuelto</small><strong>{{ dinero(vuelto()) }}</strong>
+                    </div>
+                  </div>
+                }
+                <div class="cj-datos-boleta">
+                  <div class="cj-seccion">
+                    <h3>Datos de la boleta</h3>
+                    <span>Opcionales</span>
+                  </div>
+                  <div class="cj-cliente-fila">
+                    <label class="cj-campo"
+                      >DNI<input
+                        class="form-control"
+                        aria-label="DNI del cliente"
+                        title="Autocompletado de muestra. No consulta ni valida identidad en RENIEC."
+                        inputmode="numeric"
+                        maxlength="8"
+                        placeholder="8 dígitos"
+                        [ngModel]="documento"
+                        (ngModelChange)="cambiarDni($event)"
+                    /></label>
+                    <label class="cj-campo"
+                      >Nombre<input
+                        class="form-control"
+                        aria-label="Nombre del cliente"
+                        maxlength="120"
+                        placeholder="Consumidor final"
+                        [(ngModel)]="cliente"
+                    /></label>
+                  </div>
+                </div>
+                <details
+                  class="cj-dividir"
+                  [open]="modo() === 'productos'"
+                  (toggle)="cambiarModo($any($event.target).open ? 'productos' : 'completa')"
+                >
+                  <summary>
+                    <app-icono nombre="dividir" [tamano]="16" />Pagar por productos<span
+                      >Opcional</span
+                    >
+                  </summary>
+                  <p class="cj-indicacion">Elige las cantidades que esta persona va a pagar.</p>
+                  <div class="cj-seleccion-productos">
+                    @for (producto of cuenta.productos; track producto.id) {
+                      @if (cajaApi.cantidadPendiente(cuenta.id, producto.id) > 0) {
+                        <label
+                          ><span
+                            >{{ producto.nombre
+                            }}<small
+                              >{{ dinero(producto.precio) }} c/u ·
+                              {{ cajaApi.cantidadPendiente(cuenta.id, producto.id) }}
+                              disponibles</small
+                            ></span
+                          ><input
+                            type="number"
+                            class="form-control"
+                            min="0"
+                            step="1"
+                            [max]="cajaApi.cantidadPendiente(cuenta.id, producto.id)"
+                            [attr.aria-label]="'Cantidad a pagar de ' + producto.nombre"
+                            [ngModel]="productos()[producto.id] ?? 0"
+                            (ngModelChange)="seleccionarProducto(producto.id, $event)"
+                        /></label>
+                      }
+                    }
+                  </div>
+                </details>
+              </div>
+              <div class="cj-cobro-accion">
+                @if (error()) {
+                  <p class="cj-error" role="alert">{{ error() }}</p>
+                }
+                @if (modo() === 'productos') {
+                  <p class="cj-indicacion">
+                    Quedará por pagar: <b>{{ dinero(saldo() - objetivo()) }}</b>
+                  </p>
+                }
+                <button
+                  type="button"
+                  class="cj-confirmar btn btn-primary"
+                  [disabled]="
+                    !puedeCobrar() ||
+                    !cajaApi.caja().abierta ||
+                    cajaApi.procesando() ||
+                    cajaApi.cargando()
+                  "
+                  (click)="confirmarCobro()"
+                >
+                  <app-icono nombre="pago" [tamano]="18" />{{
+                    cajaApi.procesando() ? 'Registrando…' : 'Cobrar ' + dinero(objetivo())
+                  }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      } @else {
+        <section class="cj-cobro cj-vacio">
+          <app-icono nombre="caja" [tamano]="40" />
+          <h2>Todo listo para el siguiente cobro</h2>
+          <p>Selecciona una mesa o pedido para llevar.</p>
+        </section>
+      }
+    </div>
+  } @else {
+    <div class="cj-comprobantes-tope">
+      <label class="lr-buscador cj-busqueda"
+        ><app-icono nombre="buscar" [tamano]="17" /><input
+          type="search"
+          aria-label="Buscar comprobante"
+          placeholder="Boleta, mesa, cliente o DNI"
+          [ngModel]="busqueda()"
+          (ngModelChange)="busqueda.set($event)"
+      /></label>
+      <span class="cj-chip cj-chip--verde">{{ cajaApi.boletas().length }} emitidas</span>
+    </div>
+    <app-tabla-listado
+      [columnas]="columnas"
+      [total]="comprobantes().length"
+      vacioTitulo="Sin comprobantes"
+      vacioDescripcion="Los comprobantes emitidos aparecerán aquí."
+      vacioIcono="ventas"
+    >
+      @for (b of comprobantes(); track b.id) {
+        <tr filas>
+          <td data-label="Comprobante">
+            <b>{{ b.numero }}</b
+            ><small class="cj-tabla-fecha">{{ fecha(b.fecha) }} · {{ hora(b.fecha) }}</small>
+          </td>
+          <td data-label="Mesa / pedido">
+            {{ etiqueta(b.cuenta)
+            }}<small class="cj-tabla-fecha">Cuenta {{ b.cuenta.codigo }}</small>
+          </td>
+          <td data-label="Cliente">
+            {{ b.cliente }}
+            @if (b.documento) {
+              <small class="cj-tabla-fecha">DNI {{ b.documento }}</small>
+            }
+          </td>
+          <td data-label="Total" class="num">
+            <b>{{ dinero(b.total) }}</b>
+          </td>
+          <td data-label="Acciones" class="num">
+            <div class="cj-acciones-fila">
+              <button
+                class="lr-accion"
+                [attr.aria-label]="'Ver ' + b.numero"
+                (click)="verBoleta(b)"
+              >
+                <app-icono nombre="ver" [tamano]="17" /></button
+              ><button
+                class="lr-accion"
+                [attr.aria-label]="'Imprimir ' + b.numero"
+                (click)="imprimir(b)"
+              >
+                <app-icono nombre="imprimir" [tamano]="17" />
+              </button>
+            </div>
+          </td>
+        </tr>
+      }
+    </app-tabla-listado>
+  }
+</div>
+
+@if (precuenta(); as p) {
+  <app-dialogo class="cj-dialogo-documento" titulo="Precuenta" (cerrar)="precuenta.set(null)">
+    <app-caja-precuenta [precuenta]="p" />
+    <div class="cj-dialogo-acciones">
+      <button class="btn btn-outline-secondary" (click)="precuenta.set(null)">Volver</button
+      ><button class="btn btn-primary" (click)="imprimirPrecuenta(p)">
+        <app-icono nombre="imprimir" [tamano]="17" />Imprimir precuenta
+      </button>
+    </div>
+  </app-dialogo>
+}
+@if (boleta(); as b) {
+  <app-dialogo
+    class="cj-dialogo-documento"
+    [titulo]="recienPagada() ? 'Cobro registrado' : 'Detalle del comprobante'"
+    (cerrar)="cerrarBoleta()"
+  >
+    @if (recienPagada()) {
+      <p class="cj-resultado-pago" role="status">
+        <app-icono nombre="listo" [tamano]="17" />{{
+          saldo() > 0
+            ? 'Productos pagados. Queda ' + dinero(saldo()) + ' en esta cuenta.'
+            : 'Cuenta pagada.'
+        }}
+      </p>
+    }
+    <app-caja-boleta [boleta]="b" />
+    <div class="cj-dialogo-acciones">
+      <button class="btn btn-outline-secondary" (click)="cerrarBoleta()">Volver</button
+      ><button class="btn btn-primary" (click)="imprimir(b)">
+        <app-icono nombre="imprimir" [tamano]="17" />Imprimir boleta
+      </button>
+    </div>
+    @if (vista === 'cobros') {
+      <button class="cj-enlace cj-ver-comprobantes" (click)="irComprobantes()">
+        Ver comprobantes <app-icono nombre="flecha" [tamano]="14" />
+      </button>
+    }
+  </app-dialogo>
+}
+@if (modal(); as tipo) {
+  <app-dialogo
+    [titulo]="
+      tipo === 'movimiento'
+        ? 'Entrada / salida de efectivo'
+        : tipo === 'cierre'
+          ? 'Cerrar mi caja'
+          : 'Abrir mi caja'
+    "
+    (cerrar)="modal.set(null)"
+  >
+    @if (tipo === 'movimiento') {
+      <p class="cj-indicacion">
+        Registra dinero que entra o sale del cajón y no corresponde al cobro de una cuenta.
+      </p>
+      <label class="cj-campo"
+        >Operación<select class="form-select" [(ngModel)]="tipoMovimiento">
+          <option value="Ingreso">Entrada de efectivo</option>
+          <option value="Egreso">Salida de efectivo</option>
+        </select></label
+      >
+      <label class="cj-campo"
+        >Importe (S/)<input
+          class="form-control"
+          inputmode="decimal"
+          placeholder="0.00"
+          [(ngModel)]="importeMovimiento"
+      /></label>
+      <label class="cj-campo"
+        >Motivo<input
+          class="form-control"
+          maxlength="200"
+          placeholder="Ej. retiro de efectivo o reposición de sencillo"
+          [(ngModel)]="motivo"
+      /></label>
+    } @else if (tipo === 'cierre') {
+      <p class="cj-indicacion">
+        Cuenta el efectivo del cajón, incluido el fondo inicial. Los pagos digitales no se cuentan
+        aquí.
+      </p>
+      <div class="cj-cierre-resumen">
+        <span>Efectivo esperado</span><b>{{ dinero(cajaApi.efectivoEsperado()) }}</b>
+      </div>
+      <label class="cj-campo"
+        >Efectivo contado (S/)<input
+          class="form-control"
+          inputmode="decimal"
+          placeholder="0.00"
+          [ngModel]="contado()"
+          (ngModelChange)="contado.set($event)"
+      /></label>
+      @if (contado()) {
+        <div class="cj-cierre-resumen" [class.cj-rojo]="diferencia() !== 0">
+          <span>Diferencia</span><b>{{ dinero(diferencia()) }}</b>
+        </div>
+      }
+      <label class="cj-campo"
+        >Observación
+        {{ diferencia() !== 0 && contado() ? '(requerida por la diferencia)' : '(opcional)'
+        }}<textarea
+          class="form-control"
+          rows="2"
+          maxlength="300"
+          [(ngModel)]="observacion"
+        ></textarea>
+      </label>
+      <p class="cj-indicacion">Al cerrar, se detienen los cobros hasta la siguiente apertura.</p>
+    } @else {
+      <p class="cj-indicacion">Ingresa el efectivo con el que empiezas para dar vuelto.</p>
+      <label class="cj-campo"
+        >Fondo de apertura (S/)<input class="form-control" inputmode="decimal" [(ngModel)]="fondo"
+      /></label>
+    }
+    @if (error()) {
+      <p class="cj-error" role="alert">{{ error() }}</p>
+    }
+    <div class="cj-dialogo-acciones">
+      <button class="btn btn-outline-secondary" (click)="modal.set(null)">Cancelar</button
+      ><button class="btn btn-primary" [disabled]="cajaApi.procesando()" (click)="guardarCaja()">
+        {{
+          tipo === 'movimiento'
+            ? 'Registrar'
+            : tipo === 'cierre'
+              ? 'Confirmar cierre'
+              : 'Abrir caja'
+        }}
+      </button>
+    </div>
+  </app-dialogo>
+}

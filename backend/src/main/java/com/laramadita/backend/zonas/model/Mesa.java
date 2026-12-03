@@ -56,6 +56,33 @@ public class Mesa {
 		return activo && estado == EstadoMesa.DISPONIBLE;
 	}
 
+	public void ocupar() {
+		if (!activo) {
+			throw new IllegalStateException("La mesa no está activa");
+		}
+		if (estado != EstadoMesa.DISPONIBLE) {
+			throw new IllegalStateException("La mesa no está disponible");
+		}
+		this.estado = EstadoMesa.OCUPADA;
+	}
+
+	public void liberar() {
+		this.estado = EstadoMesa.DISPONIBLE;
+	}
+
+	public void marcarPorCobrar() {
+		if (estado == EstadoMesa.DISPONIBLE) {
+			throw new IllegalStateException("La mesa no está en atención");
+		}
+		this.estado = EstadoMesa.PENDIENTE_PAGO;
+	}
+
+	public void reanudarServicio() {
+		if (estado == EstadoMesa.PENDIENTE_PAGO) {
+			this.estado = EstadoMesa.OCUPADA;
+		}
+	}
+
 	public Integer getId() {
 		return id;
 	}

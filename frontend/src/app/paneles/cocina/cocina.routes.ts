@@ -4,16 +4,16 @@ import { rutaProximamente } from '../../shared/paginas/proximamente/proximamente
 import { CocinaInicio } from './cocina-inicio/cocina-inicio';
 import { PANEL_COCINA } from './cocina.panel';
 
-export const COCINA_ROUTES: Routes = rutasPanel(PANEL_COCINA, ['COCINA'], [
-  { path: '', component: CocinaInicio, title: 'Cocina · La Ramadita' },
-  rutaProximamente('pedidos', {
-    titulo: 'Pedidos en cocina',
-    descripcion: 'Pedidos recibidos en tiempo real, cambio de estado y aviso al mesero.',
-    modulo: 'M08',
-  }),
-  rutaProximamente('historial', {
-    titulo: 'Historial',
-    descripcion: 'Pedidos preparados durante el turno.',
-    modulo: 'M08',
-  }),
-]);
+export const COCINA_ROUTES: Routes = rutasPanel(
+  PANEL_COCINA,
+  ['COCINA'],
+  [
+    { path: '', component: CocinaInicio, title: 'Cocina · La Ramadita' },
+    { path: 'pedidos', redirectTo: '', pathMatch: 'full' },
+    rutaProximamente('historial', {
+      titulo: 'Historial',
+      descripcion: 'Pedidos preparados durante el turno.',
+      modulo: 'M08',
+    }),
+  ],
+);

@@ -12,6 +12,7 @@ public record ProductoResponse(
 		BigDecimal precio,
 		boolean activo,
 		boolean compuesto,
+		String imagenUrl,
 		List<ComponenteResponse> componentes) {
 
 	public static ProductoResponse de(Producto producto) {
@@ -26,6 +27,7 @@ public record ProductoResponse(
 				producto.getPrecio(),
 				producto.isActivo(),
 				!piezas.isEmpty(),
+				producto.getImagenUrl(),
 				piezas);
 	}
 }

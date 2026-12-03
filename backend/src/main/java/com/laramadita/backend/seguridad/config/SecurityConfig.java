@@ -35,9 +35,9 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
  * Configuración de Spring Security 7 para una API REST sin estado protegida
  * con JWT (HS256) y contraseñas con BCrypt.
  *
- * Solo {@code POST /api/v1/auth/login} es público. Todo lo demás requiere un
- * token válido de un usuario activo; la autorización fina se declara con
- * {@code @PreAuthorize} en los controladores.
+ * Login es público. El handshake de {@code /ws/pedidos} exige un pase de un
+ * solo uso emitido por la API autenticada. El resto requiere JWT de una cuenta
+ * activa; los controladores y servicios validan sus permisos.
  */
 @Configuration
 @EnableMethodSecurity
@@ -79,6 +79,9 @@ public class SecurityConfig {
 				.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(a -> a
 						.requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/mfa/verificar").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/productos/imagenes/*").permitAll()
+						.requestMatchers(HttpMethod.GET, "/ws/pedidos").permitAll()
 						.requestMatchers("/error").permitAll()
 						.anyRequest().authenticated())
 				.exceptionHandling(e -> e

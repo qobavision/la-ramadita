@@ -1,6 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
+import { EditorImagenProducto } from '../../../carta/editor-imagen-producto';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { debounceTime, fromEvent, of, switchMap, tap } from 'rxjs';
 import { mensajeDeError } from '../../../core/errores/api-error';
+import { coincideBusqueda } from '../../../shared/texto/busqueda';
 import {
   FiltroEstadoInsumo,
   convertirCantidadUnidad,
@@ -17,6 +21,7 @@ import { Dialogo } from '../../../shared/ui/dialogo/dialogo';
 import { EncabezadoPagina } from '../../../shared/ui/encabezado-pagina/encabezado-pagina';
 import { Icono } from '../../../shared/ui/icono/icono';
 import { OpcionSegmento, Segmento } from '../../../shared/ui/segmento/segmento';
+import { Paginacion, paginaValida, recortePagina, tamanoPaginaDe } from '../../../shared/ui/paginacion/paginacion';
 import { ColumnaTabla, TablaListado } from '../../../shared/ui/tabla-listado/tabla-listado';
 import {
   AmbitoProducto,
@@ -54,17 +59,30 @@ const INSUMOS_EN_TABLA = 2;
 @Component({
   selector: 'app-supervision-inventario',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, EncabezadoPagina, Icono, Segmento, TablaListado, Dialogo],
+  imports: [FormsModule, EncabezadoPagina, Icono, Segmento, TablaListado, Dialogo, Paginacion, EditorImagenProducto],
   templateUrl: './supervision-inventario.html',
+  styles: `
+    :host {
+      display: block;
+      margin-top: -3px;
+    }
+  `,
 })
 export class SupervisionInventario {
+  protected readonly imagenEditor = viewChild(EditorImagenProducto);
   private readonly insumosApi = inject(InsumosService);
   private readonly movimientosApi = inject(MovimientosService);
   private readonly recetasApi = inject(RecetasService);
   private readonly productosApi = inject(ProductosService);
   private siguienteClave = 1;
+  private readonly ancho = signal(globalThis.innerWidth || 1280);
+  private readonly alto = signal(globalThis.innerHeight || 800);
 
   protected readonly vista = signal<VistaInventario>('insumos');
+  protected readonly paginaInsumos = signal(1);
+  protected readonly paginaRecetas = signal(1);
+  protected readonly paginaCombos = signal(1);
+  protected readonly paginaMovimientos = signal(1);
   protected readonly insumos = this.insumosApi.lista;
   protected readonly movimientos = this.movimientosApi.lista;
   protected readonly recetas = this.recetasApi.lista;
@@ -135,12 +153,10 @@ export class SupervisionInventario {
   });
 
   protected readonly recetasFiltradas = computed(() => {
-    const texto = this.busquedaReceta().trim().toLowerCase();
+    const texto = this.busquedaReceta();
     return this.recetas().filter(
       (r) =>
-        !texto ||
-        r.nombre.toLowerCase().includes(texto) ||
-        r.insumos.some((i) => i.insumo.toLowerCase().includes(texto)),
+        coincideBusqueda(r.nombre, texto) || r.insumos.some((i) => coincideBusqueda(i.insumo, texto)),
     );
   });
 
@@ -153,12 +169,11 @@ export class SupervisionInventario {
   );
 
   protected readonly combosFiltrados = computed(() => {
-    const texto = this.busquedaCombo().trim().toLowerCase();
+    const texto = this.busquedaCombo();
     return this.combos().filter(
       (c) =>
-        !texto ||
-        c.nombre.toLowerCase().includes(texto) ||
-        (c.componentes ?? []).some((p) => p.nombre.toLowerCase().includes(texto)),
+        coincideBusqueda(c.nombre, texto) ||
+        (c.componentes ?? []).some((p) => coincideBusqueda(p.nombre, texto)),
     );
   });
 
@@ -168,11 +183,46 @@ export class SupervisionInventario {
 
   protected readonly recetasParaCombo = computed(() => this.recetas().filter((r) => r.insumos.length > 0));
 
+  protected readonly tamanoPagina = computed(() => tamanoPaginaDe(this.ancho(), this.alto()));
+  /** Movimientos no tiene buscador ni filtro de estado, así que cabe una fila más. */
+  protected readonly tamanoPaginaMovimientos = computed(() => {
+    const base = this.tamanoPagina();
+    if (this.ancho() < 768) {
+      return base;
+    }
+    const tope = this.ancho() < 1200 ? 10 : 14;
+    return Math.min(tope, base + 1);
+  });
+  protected readonly paginaInsumosVisible = computed(() =>
+    paginaValida(this.paginaInsumos(), this.filtrados().length, this.tamanoPagina()),
+  );
+  protected readonly paginaRecetasVisible = computed(() =>
+    paginaValida(this.paginaRecetas(), this.recetasFiltradas().length, this.tamanoPagina()),
+  );
+  protected readonly paginaCombosVisible = computed(() =>
+    paginaValida(this.paginaCombos(), this.combosFiltrados().length, this.tamanoPagina()),
+  );
+  protected readonly paginaMovimientosVisible = computed(() =>
+    paginaValida(this.paginaMovimientos(), this.movimientos().length, this.tamanoPaginaMovimientos()),
+  );
+  protected readonly insumosPagina = computed(() =>
+    recortePagina(this.filtrados(), this.paginaInsumos(), this.tamanoPagina()),
+  );
+  protected readonly recetasPagina = computed(() =>
+    recortePagina(this.recetasFiltradas(), this.paginaRecetas(), this.tamanoPagina()),
+  );
+  protected readonly combosPagina = computed(() =>
+    recortePagina(this.combosFiltrados(), this.paginaCombos(), this.tamanoPagina()),
+  );
+  protected readonly movimientosPagina = computed(() =>
+    recortePagina(this.movimientos(), this.paginaMovimientos(), this.tamanoPaginaMovimientos()),
+  );
+
   protected readonly columnasInsumos: readonly ColumnaTabla[] = [
     { titulo: 'Insumo' },
     { titulo: 'Unidad' },
-    { titulo: 'Stock actual', numerica: true },
-    { titulo: 'Estado' },
+    { titulo: 'Stock actual' },
+    { titulo: 'Estado', clase: 'sv-col-estado' },
     { titulo: 'Acciones', numerica: true },
   ];
 
@@ -201,6 +251,12 @@ export class SupervisionInventario {
   ];
 
   constructor() {
+    fromEvent(window, 'resize')
+      .pipe(debounceTime(80), takeUntilDestroyed())
+      .subscribe(() => {
+        this.ancho.set(window.innerWidth);
+        this.alto.set(window.innerHeight);
+      });
     this.recargarInsumos();
     this.movimientosApi.cargar().subscribe({ error: () => undefined });
     this.recetasApi.cargar().subscribe({ error: () => undefined });
@@ -209,13 +265,27 @@ export class SupervisionInventario {
 
   protected actualizarBusqueda(evento: Event): void {
     this.busqueda.set((evento.target as HTMLInputElement).value);
+    this.paginaInsumos.set(1);
     this.recargarInsumos();
   }
 
   protected cambiarFiltro(estado: FiltroEstadoInsumo): void {
     this.filtroEstado.set(estado);
+    this.paginaInsumos.set(1);
     this.error.set(null);
     this.recargarInsumos();
+  }
+
+  protected irPagina(lista: VistaInventario, pagina: number): void {
+    if (lista === 'insumos') {
+      this.paginaInsumos.set(pagina);
+    } else if (lista === 'recetas') {
+      this.paginaRecetas.set(pagina);
+    } else if (lista === 'combos') {
+      this.paginaCombos.set(pagina);
+    } else {
+      this.paginaMovimientos.set(pagina);
+    }
   }
 
   protected cambiarVista(vista: VistaInventario): void {
@@ -233,10 +303,12 @@ export class SupervisionInventario {
 
   protected actualizarBusquedaReceta(evento: Event): void {
     this.busquedaReceta.set((evento.target as HTMLInputElement).value);
+    this.paginaRecetas.set(1);
   }
 
   protected actualizarBusquedaCombo(evento: Event): void {
     this.busquedaCombo.set((evento.target as HTMLInputElement).value);
+    this.paginaCombos.set(1);
   }
 
   protected abrirInsumo(insumo?: InsumoDemo): void {
@@ -350,6 +422,11 @@ export class SupervisionInventario {
   }
 
   protected guardarReceta(): void {
+    if (this.enviando()) return;
+    let datosGuardados = false;
+    const editor = this.imagenEditor();
+    const errorImagen = editor?.comprobar();
+    if (errorImagen) { this.error.set(errorImagen); return; }
     const lineas = this.lineasReceta().filter((l) => l.insumoId);
     const ids = lineas.map((l) => l.insumoId);
     if (lineas.length === 0) {
@@ -378,6 +455,11 @@ export class SupervisionInventario {
           cantidad: Number(l.cantidad),
         })),
       })
+      .pipe(
+        tap(receta => { datosGuardados = true; this.recetaEditando.set(receta); }),
+        switchMap(receta => editor?.guardar(receta.id) ?? of(undefined)),
+        tap(() => this.recetasApi.cargar().subscribe({ error: () => undefined })),
+      )
       .subscribe({
         next: () => {
           this.enviando.set(false);
@@ -385,7 +467,7 @@ export class SupervisionInventario {
         },
         error: (error) => {
           this.enviando.set(false);
-          this.error.set(mensajeDeError(error, 'No se pudo guardar la receta.'));
+          this.error.set((datosGuardados ? 'La receta ya se guardó. Falta actualizar la foto: ' : '') + mensajeDeError(error, 'No se pudo guardar la receta.'));
         },
       });
   }
@@ -479,6 +561,11 @@ export class SupervisionInventario {
   }
 
   protected guardarCombo(): void {
+    if (this.enviando()) return;
+    let datosGuardados = false;
+    const editor = this.imagenEditor();
+    const errorImagen = editor?.comprobar();
+    if (errorImagen) { this.error.set(errorImagen); return; }
     const lineas = this.lineasCombo().filter((l) => l.productoId);
     const ids = lineas.map((l) => l.productoId);
     if (lineas.length < 2) {
@@ -504,7 +591,10 @@ export class SupervisionInventario {
     };
     const actual = this.comboEditando();
     const peticion = actual ? this.productosApi.actualizar(actual.id, datos) : this.productosApi.crear(datos);
-    peticion.subscribe({
+    peticion.pipe(
+      tap(combo => { datosGuardados = true; this.comboEditando.set(combo); }),
+      switchMap(combo => editor?.guardar(combo.id) ?? of(undefined)),
+    ).subscribe({
       next: () => {
         this.enviando.set(false);
         this.productosApi.cargar().subscribe({ error: () => undefined });
@@ -512,7 +602,7 @@ export class SupervisionInventario {
       },
       error: (error) => {
         this.enviando.set(false);
-        this.error.set(mensajeDeError(error, 'No se pudo guardar el combo.'));
+        this.error.set((datosGuardados ? 'El combo ya se guardó. Falta actualizar la foto: ' : '') + mensajeDeError(error, 'No se pudo guardar el combo.'));
       },
     });
   }
@@ -562,6 +652,7 @@ export class SupervisionInventario {
   }
 
   protected cerrar(): void {
+    if (this.enviando()) return;
     this.dialogo.set(null);
     this.editando.set(null);
     this.recetaEditando.set(null);

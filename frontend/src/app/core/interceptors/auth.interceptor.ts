@@ -8,7 +8,7 @@ const RUTA_LOGIN = `${environment.apiUrl}/auth/login`;
 
 /**
  * - Agrega `Authorization: Bearer <token>` a las llamadas dirigidas a la API.
- * - Si la API responde 401 fuera del login, el token ya no sirve (expiró o el
+ * - Si la API responde 401 fuera de los pasos de login/MFA, el token ya no sirve (expiró o el
  *   usuario fue desactivado): se cierra la sesión y se vuelve al login.
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
@@ -28,6 +28,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         error.status === 401 &&
         esLlamadaApi &&
         req.url !== RUTA_LOGIN &&
+        req.url !== environment.apiUrl + '/auth/mfa/verificar' &&
         auth.autenticado()
       ) {
         auth.logout('expirada');

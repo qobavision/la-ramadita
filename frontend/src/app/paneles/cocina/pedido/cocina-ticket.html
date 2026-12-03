@@ -1,0 +1,111 @@
+<article
+  class="kc-ticket"
+  [class.kc-ticket--nuevo]="!listo() && !enProceso()"
+  [class.kc-ticket--proceso]="enProceso()"
+  [class.kc-ticket--listo]="listo()"
+  [attr.aria-label]="nombre() + ', pedido ' + pedido().codigo"
+>
+  <header class="kc-ticket__cabecera">
+    <div class="kc-ticket__principal">
+      <h3>{{ pedido().mesa ? nombre() : 'Para llevar' }}</h3>
+      <span class="kc-ticket__tiempo" title="Desde el primer envío a cocina"
+        ><app-icono nombre="reloj" [tamano]="15" />{{ espera() }}</span
+      >
+    </div>
+    <div class="kc-ticket__meta">
+      <span>Mesero: {{ pedido().mesero }}</span>
+      <span class="kc-estado">{{
+        listo() ? 'Listo' : enProceso() ? 'En proceso' : 'Nuevo'
+      }}</span>
+    </div>
+    <div class="kc-ticket__referencia">
+      <span>Cocinero: {{ pedido().cocinero || '—' }}</span>
+      <span>Pedido {{ pedido().codigo }}</span>
+    </div>
+  </header>
+
+  @if (pedido().cambio) {
+    <p class="kc-ticket__cambio"><b>Nota:</b> {{ pedido().cambio }}</p>
+  }
+  <ul class="kc-ticket__platos" tabindex="0" [attr.aria-label]="'Platos de ' + nombre()">
+    @for (plato of platos(); track plato.id) {
+      <li>
+        <button
+          type="button"
+          class="kc-plato"
+          [class.kc-plato--cancelado]="plato.estadoItem === 'CANCELADO'"
+          [class.kc-plato--listo]="
+            plato.estadoItem === 'ACTIVO' && plato.estadoCocina === 'PREPARADO'
+          "
+          [disabled]="
+            ocupado() ||
+            !pedido().puedeOperar ||
+            !enPreparacion() ||
+            plato.estadoItem === 'CANCELADO' ||
+            plato.estadoCocina === 'PREPARADO'
+          "
+          [attr.aria-label]="
+            plato.estadoItem === 'CANCELADO'
+              ? plato.nombre + ', cancelado, no preparar'
+              : plato.estadoCocina === 'PREPARADO'
+                ? plato.nombre + ', listo'
+                : 'Marcar ' + plato.cantidad + ' ' + plato.nombre + ' como listo'
+          "
+          (click)="prepararPlato.emit(plato.id)"
+        >
+          @if (enPreparacion() || listo()) {
+            <span class="kc-plato__marca" aria-hidden="true">
+              @if (plato.estadoItem === 'CANCELADO') {
+                <app-icono nombre="cerrar" [tamano]="14" />
+              } @else if (plato.estadoCocina === 'PREPARADO') {
+                <app-icono nombre="listo" [tamano]="15" />
+              }
+            </span>
+          }
+          <span class="kc-plato__texto">
+            <strong
+              ><span class="kc-plato__cantidad">{{ plato.cantidad }}×</span>
+              {{ plato.nombre }}</strong
+            >
+            @if (plato.entrada) {
+              <small class="kc-plato__entrada">+ {{ plato.entrada }}</small>
+            }
+            @if (plato.estadoItem === 'CANCELADO') {
+              <small class="kc-plato__cancelacion">Cancelado · No preparar</small>
+            } @else {
+              @if (plato.cambio) {
+                <small class="kc-plato__reemplazo">{{ plato.cambio }}</small>
+              }
+              @if (plato.observacion) {
+                <span class="kc-plato__nota"><b>Nota:</b> {{ plato.observacion }}</span>
+              }
+            }
+          </span>
+        </button>
+      </li>
+    }
+  </ul>
+
+  <footer class="kc-ticket__pie">
+    @if (listo()) {
+      <div class="kc-ticket__recoger">
+        <app-icono nombre="listo" [tamano]="18" />Listo para recoger
+      </div>
+    } @else if (!pedido().puedeOperar) {
+      <span class="kc-ticket__asignado">En preparación por {{ pedido().cocinero }}</span>
+    } @else if (enPreparacion() || pendientes() > 0) {
+      <button
+        type="button"
+        class="kc-ticket__completar"
+        [disabled]="ocupado()"
+        (click)="enPreparacion() ? prepararPedido.emit() : iniciarPreparacion.emit()"
+      >
+        <app-icono nombre="listo" [tamano]="18" />{{
+          ocupado() ? 'Guardando…' : enPreparacion() ? 'Pedido terminado' : 'Iniciar preparación'
+        }}
+      </button>
+    } @else {
+      <span class="kc-ticket__cancelado">Pedido cancelado</span>
+    }
+  </footer>
+</article>

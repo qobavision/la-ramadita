@@ -1,0 +1,51 @@
+<div class="ms-salon">
+  <header class="ms-salon__tope">
+    <h1>Alertas</h1>
+    @if (sinLeer() > 0) {
+      <button type="button" class="ms-boton-tope" (click)="marcarTodas()">Marcar leídas</button>
+    }
+  </header>
+  <p class="ms-salon__local">
+    <span class="ms-punto-vivo" [class.ms-punto-vivo--off]="!turnoAbierto()" aria-hidden="true"></span>
+    La Ramadita · {{ unidad() }}
+  </p>
+
+  @if (filas().length === 0) {
+    <section class="ms-alerta-vacio">
+      <app-icono nombre="campana" [tamano]="28" />
+      <h2>Sin avisos</h2>
+      <p>Cuando cocina marque un plato, llega aquí.</p>
+    </section>
+  } @else {
+    <ul class="ms-pedidos">
+      @for (fila of filas(); track fila.alerta.id) {
+        <li>
+          <button
+            type="button"
+            class="ms-ficha ms-alerta"
+            [class.ms-alerta--leida]="fila.alerta.leida"
+            [class.ms-alerta--cocina]="fila.alerta.tipo === 'cocina'"
+            [class.ms-alerta--turno]="fila.alerta.tipo === 'turno'"
+            (click)="abrir(fila.alerta)"
+          >
+            <span class="ms-alerta__icono" [class.ms-alerta__icono--cocina]="fila.alerta.tipo === 'cocina'" [class.ms-alerta__icono--turno]="fila.alerta.tipo === 'turno'">
+              <app-icono [nombre]="fila.alerta.tipo === 'cocina' ? 'cocina' : 'reloj'" [tamano]="18" />
+            </span>
+            <span class="ms-alerta__cuerpo">
+              <span class="ms-ficha__tope">
+                <strong>{{ fila.alerta.titulo }}</strong>
+                <span>{{ fila.tiempo }}</span>
+              </span>
+              <span class="ms-ficha__cuerpo">
+                <p>{{ fila.alerta.detalle }}</p>
+                @if (!fila.alerta.leida) {
+                  <i class="ms-alerta__punto" aria-label="Sin leer"></i>
+                }
+              </span>
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</div>

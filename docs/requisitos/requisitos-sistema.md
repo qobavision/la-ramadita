@@ -1,5 +1,9 @@
 \# Requisitos del Sistema - La Ramadita
 
+Decisión actual M01: 2FA/MFA TOTP obligatorio para usuarios internos de los cinco roles. La propuesta de web pública, clientes, Google Sign-In, pedidos web y delivery queda descartada por ahora. No confundir Google Authenticator con iniciar sesión mediante una cuenta Google.
+
+RF-M01-2FA: contraseña correcta devuelve solo desafío temporal; configuración inicial por QR y confirmación TOTP; accesos posteriores por contraseña + TOTP; JWT/asistencia/último acceso únicamente tras ambos factores. Generar diez códigos de recuperación de un uso al activar, guardar solo hash y permitir restablecimiento por Administrador con estado Activo/Pendiente y revocación de sesiones/desafíos/códigos. Cifrar el secreto TOTP con clave externa independiente, limitar intentos y no registrar códigos/QR en logs. Los empleados sin usuario no requieren MFA. Contratos, límites y operación en docs/manuales/autenticacion-2fa.md.
+
 
 
 \## 1. Objetivo
@@ -244,6 +248,8 @@ El rol DUEÑO de los documentos originales equivale oficialmente a ADMINISTRADOR
 
 \- SUPERVISOR no puede asignar SUPERVISOR ni gestionar (asignar o expulsar) a un ADMINISTRADOR.
 
+\- En Turnos y personal, no se muestran acciones sobre la propia fila del usuario conectado. Tampoco puede cambiar su propia función temporal ni quitarse del turno mediante la API, incluido ADMINISTRADOR.
+
 \- La función temporal no cambia el rol permanente ni el JWT. `/auth/me` expone `funcionActual`. Esa función otorga el panel operativo correspondiente, además del panel del rol permanente.
 
 \- ADMINISTRADOR conserva acceso a todos los paneles aunque no tenga función temporal.
@@ -418,17 +424,19 @@ Indicadores que ya usan datos reales:
 
 
 
-Indicadores que permanecen vacíos hasta que existan sus módulos:
+El inicio operativo consulta `GET /api/v1/supervision/operacion` y muestra el turno en curso:
 
 
 
-\- Pedidos en curso y pedidos atendidos hoy;
+\- Pedidos en curso y pedidos atendidos;
 
 \- Ventas del día;
 
-\- Ocupación real de mesa, mesero, pedido, tiempo y total;
+\- Mesas, con su estado;
 
-\- Tablas de cajas y cocina.
+\- Cajas del turno y cocina.
+
+Si no hay movimiento, las listas quedan vacías. No se rellenan con ejemplos.
 
 
 
@@ -752,7 +760,7 @@ El sistema debe:
 
 
 
-Estados principales de mesa:
+Estados principales de mesa (SQL):
 
 
 
@@ -764,6 +772,10 @@ Estados principales de mesa:
 
 
 
+En el salón del Mesero se pintan además Esperando pedido (hay envíos sin Pedido terminado) y Por cobrar (cocina ya confirmó el conjunto).
+
+
+
 Una mesa Disponible cambia a Ocupada cuando se inicia una atención.
 
 
@@ -772,7 +784,9 @@ Una mesa ocupada no puede iniciar otra atención.
 
 
 
-Una mesa vuelve a Disponible únicamente después de completar el pago.
+Cuando Cocina confirma Pedido terminado de todos los envíos activos, mesa y atención pasan a Pendiente de pago (Por cobrar). Un adicional las devuelve a ocupación operativa / Esperando pedido hasta el siguiente Pedido terminado.
+
+Una mesa con algún envío a cocina vuelve a Disponible únicamente después de completar el pago. Si nunca hubo envíos y no quedan productos (incluidos borradores), se libera automáticamente al salir de la pantalla de pedido; si quedan productos en borrador, se conserva ocupada. Recargar, cerrar el navegador o perder conexión no libera la mesa. No se agrega un botón de liberación en esta etapa.
 
 
 
@@ -916,7 +930,7 @@ Estados principales de productos en Cocina:
 
 
 
-No es obligatorio utilizar el estado intermedio `En preparación`.
+Decisión actual: cocina agrupa todos los envíos de una atención en una tarjeta por mesa o para llevar. Flujo visible Nuevo → En proceso → Listo (botón Pedido terminado). Iniciar preparación registra responsable, toma solo envíos nuevos y bloquea anulación directa. Los checks opcionales notifican al mesero, incluido el último, sin cerrar la tarjeta. Se conserva trazabilidad. Platos iguales con la misma nota se agrupan. Los adicionales se agregan a la misma lista; en proceso conservan responsable y bloqueo; tras Listo vuelven a Nuevo. El tiempo comienza con el primer envío, compartido con Mesas. El cocinero elige zonas reales; un para llevar Nuevo se ve en todas hasta que alguien inicia preparación y lo afilia a su zona. No puede modificar una preparación tomada por otro cocinero. Un solo ítem de menú Cocina; no hay pestaña extra en esta etapa.
 
 
 
@@ -1265,6 +1279,30 @@ Cuando existan costos suficientes, también podrá calcularse:
 
 
 Los indicadores financieros deben construirse con información válida del sistema.
+
+
+
+## Estado actual de la pantalla
+
+
+
+Dashboard, Reportes / BI y Control de caja leen SQL en solo lectura. El periodo puede ser Hoy, Ayer, Esta semana, Este mes o un rango. La unidad puede ser Ambos, Restaurante o Pollería.
+
+
+
+Reportes abre en Productos. Después van Horarios de atención, Importes por día y Análisis inteligente. «Ver análisis» del Dashboard abre Importes por día. El análisis inteligente resume los cobros del filtro; no usa un servicio externo ni calcula ganancia.
+
+
+
+La hora pico muestra el horario en grande. En Ambos dice, por ejemplo, «Restaurante de 3 a 4 p. m.» y «Pollería de 11 a. m. a 12 p. m.». Con un solo negocio, solo el horario. Debajo: «Horario con más afluencia».
+
+
+
+Control de caja grafica «Cierres de caja»: lo que debía haber y lo que se contó. Un grupo con faltante y sobrante dice «Con diferencia».
+
+
+
+Siguen fuera de esta versión: consumo de insumos en el reporte, costo, rentabilidad, devoluciones y comprobantes con validez SUNAT.
 
 
 
@@ -1722,7 +1760,7 @@ No inventar requisitos para completar vacíos.
 
 
 
-Este apartado resume lo ya construido en el repositorio oficial para el informe del proyecto. No sustituye los requisitos de cada módulo. Lo que aún depende de pedidos, cocina, caja o ventas permanece pendiente a propósito.
+Este apartado resume lo ya construido en el repositorio oficial para el informe del proyecto. No sustituye los requisitos de cada módulo.
 
 
 
@@ -1746,7 +1784,7 @@ Implementado: horarios base por unidad (`America/Lima`), apertura automática, a
 
 
 
-Dashboard Inicio: personal activo, compras por recibir y alertas de stock son reales. Pedidos, ventas, ocupación de mesa, cajas y cocina esperan sus módulos.
+Dashboard Inicio: personal, compras por recibir, alertas de stock, ventas del turno, mesas, cajas y cocina salen de la operación real. Si el turno no tiene movimiento, se muestra vacío.
 
 
 
@@ -1754,7 +1792,7 @@ Dashboard Inicio: personal activo, compras por recibir y alertas de stock son re
 
 
 
-Implementado: proveedores (semilla inicial), archivado de proveedor, registro de compra con `Importe` de línea, estados Pendiente / Parcial / Recibida, recepción que sí incrementa stock y genera movimiento `ENTRADA`.
+Implementado: proveedores (semilla inicial), archivado de proveedor, registro de compra con `Importe` de línea, estados Pendiente / Parcial / Recibida, recepción que sí incrementa stock y genera movimiento `ENTRADA`. Compras, recepción y proveedores se buscan y se paginan para caber en la ventana.
 
 
 
@@ -1762,7 +1800,7 @@ Implementado: proveedores (semilla inicial), archivado de proveedor, registro de
 
 
 
-Implementado: insumos, stock mínimo, alertas, movimientos de entrada por recepción, armado de recetas y combos en Inventario. Pendiente: consumo automático al preparar pedidos.
+Implementado: insumos, stock mínimo, alertas, movimientos de entrada por recepción, armado de recetas y combos en Inventario. Insumos, movimientos, recetas y combos se buscan y se paginan. Pendiente: consumo automático al preparar pedidos.
 
 
 
@@ -1772,11 +1810,41 @@ Implementado: insumos, stock mínimo, alertas, movimientos de entrada por recepc
 
 Implementado: productos, categorías, carta por unidad, combos sin prefijo `Combo` en el nombre de carta, precio compartido del ejecutivo, consulta de carta con detalles únicos, tablas compactas en Pollería y marinos.
 
-
-
-\## M06 a M12
+RF-M05-IMAGEN: foto opcional del producto (plato, bebida o combo), con carga, vista previa, reemplazo y eliminación desde el flujo existente del Supervisor. Formatos WebP/JPG/JPEG/PNG, máximo 1 MiB y 1600 px por lado; recomendación visible de 800 × 800 px, 1:1. Validar contenido real y permisos en backend, optimizar antes de guardar, servir la foto real a Mesero con fallback y actualización WebSocket de catálogo. Guardar el binario fuera de SQL y la referencia en Producto. El almacenamiento debe tener un adaptador intercambiable. No añadir fotos a Cocina/Caja ni versionar archivos de usuarios.
 
 
 
-Mesas registradas y zonas existen. Atención, pedidos, cocina, caja, comprobantes, ventas y reportes operativos aún no alimentan Inicio ni el flujo de servicio.
+\## M06 Mesas y atención
+
+
+
+Implementado: zonas y mesas reales, abrir atención, estados Libre / Ocupada / Esperando pedido / Por cobrar, reloj desde el primer envío, salida sin consumo, visibilidad por rol, panel compacto (Mesas, Pedidos, Alertas vacías de demo).
+
+
+
+\## M07 Pedidos
+
+
+
+Implementado: borrador persistente en SQL, carta vigente, menú criollo y ejecutivo (precio de la fila de menú), observaciones, comensales, envío a cocina, anulación de pendiente, adicionales, para llevar, WebSocket hacia cocina y avisos de plato listo al mesero.
+
+
+
+\## M08 Cocina
+
+
+
+Implementado: tablero por atención, zonas en píldoras, combo Todos/Pendientes/Para llevar/Listos, Iniciar preparación, checks, Pedido terminado, afiliación de para llevar, agrupación de platos, notas, anulados al final, pantalla completa, Por cobrar al confirmar el conjunto, adicionales tras Listo.
+
+
+
+\## M09 a M12
+
+
+
+Implementado en Caja: cobro del saldo, excepción por productos, varios medios en un mismo cobro, precuenta sin pago, boleta simulada, sesión por cajero y cierre con motivo. Al saldar se cierra la atención y se libera la mesa. No hay SUNAT ni devoluciones.
+
+
+
+Implementado para el administrador: Dashboard, Reportes / BI y Control de caja sobre SQL. El detalle de cada cifra está en `docs/manuales/propuesta-panel-administrador.md`. Inicio del supervisor consume esas cajas, cobros y cocina del turno.
 

@@ -11,35 +11,48 @@
       <h1>La Ramadita</h1>
       <p>Pedidos claros. Cocina sincronizada. Caja bajo control.</p>
     </div>
-    <small>● Servicio local operativo</small>
+    <small class="login__estado"><span aria-hidden="true"></span> Sistema operativo en línea</small>
   </section>
 
   <section class="login__panel">
+    @if (!pasoMfa() && !codigosRecuperacion().length) {
     <form class="login__formulario" [formGroup]="formulario" (ngSubmit)="ingresar()" novalidate>
       <span class="eyebrow">Hola de nuevo</span>
       <h2>Inicia sesión</h2>
       <p class="login__ayuda">Ingresa con tu cuenta de colaborador.</p>
 
       @if (aviso()) {
-        <div class="alert alert-warning py-2 small" role="status">{{ aviso() }}</div>
+        <div class="login__aviso" role="status">{{ aviso() }}</div>
       }
 
       <label class="form-label" for="username">Usuario</label>
-      <input
-        id="username"
-        type="text"
-        class="form-control"
-        formControlName="username"
-        autocomplete="username"
-        autocapitalize="none"
-        spellcheck="false"
-        placeholder="Tu usuario"
-        [class.is-invalid]="campoInvalido('username')"
-      />
+      <div class="login__campo" [class.is-invalid]="campoInvalido('username')">
+        <span class="login__campo-icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
+          </svg>
+        </span>
+        <input
+          id="username"
+          type="text"
+          class="form-control"
+          formControlName="username"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          placeholder="Tu usuario"
+          [class.is-invalid]="campoInvalido('username')"
+        />
+      </div>
       <div class="invalid-feedback">Ingresa tu usuario.</div>
 
       <label class="form-label" for="password">Contraseña</label>
-      <div class="login__password" [class.is-invalid]="campoInvalido('password')">
+      <div class="login__campo login__password" [class.is-invalid]="campoInvalido('password')">
+        <span class="login__campo-icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+        </span>
         <input
           id="password"
           class="form-control"
@@ -70,7 +83,7 @@
       <div class="invalid-feedback">Ingresa tu contraseña.</div>
 
       @if (error()) {
-        <div class="alert alert-danger py-2 small mt-3 mb-0" role="alert">{{ error() }}</div>
+        <div class="login__error" role="alert">{{ error() }}</div>
       }
 
       <button class="btn btn-primary w-100 login__ingresar" type="submit" [disabled]="enviando()">
@@ -83,12 +96,260 @@
         }
       </button>
 
-      <small class="login__seguro">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" />
-        </svg>
-        Acceso protegido · Sesión del dispositivo
-      </small>
+      <div class="login__seguro">
+        <p>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+          Si olvidaste tu clave, solicítala al administrador
+        </p>
+      </div>
     </form>
+    }
+
+    @if (pasoMfa(); as paso) {
+      <form
+        class="login__formulario"
+        [class.login__formulario--mfa]="paso.estado === 'CONFIGURAR_2FA'"
+        [class.login__formulario--verificar]="paso.estado === 'VERIFICAR_2FA'"
+        (submit)="$event.preventDefault(); verificar()"
+        novalidate
+      >
+        <div class="login__mfa-cabecera">
+          <span class="eyebrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            </svg>
+            Acceso en dos pasos
+          </span>
+          @if (tiempoRestante()) {
+            <span class="login__vence" aria-live="polite">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
+              </svg>
+              Vence en: <strong>{{ tiempoRestante() }}</strong>
+            </span>
+          }
+        </div>
+
+        <h2>{{ paso.estado === 'CONFIGURAR_2FA' ? 'Configura tu autenticador' : 'Verifica tu acceso' }}</h2>
+
+        @if (paso.estado === 'CONFIGURAR_2FA') {
+          <p class="login__ayuda">
+            Abre <strong>Google Authenticator</strong>, <strong>Microsoft Authenticator</strong> o <strong>2FAS</strong>
+            y escanea este QR para agregar tu cuenta.
+          </p>
+
+          <div class="login__qr-caja">
+            @if (paso.qr) {
+              <div class="login__qr-marco">
+                <img class="login__qr" [src]="paso.qr" alt="QR para configurar el autenticador de La Ramadita" />
+              </div>
+            }
+
+            <button type="button" class="login__manual-toggle" [attr.aria-expanded]="mostrarClaveManual()" (click)="alternarClaveManual()">
+              <span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+                </svg>
+                ¿No puedes escanear el QR? Ver clave manual
+              </span>
+              <svg class="login__manual-flecha" [class.login__manual-flecha--abierta]="mostrarClaveManual()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+
+            @if (mostrarClaveManual()) {
+              <div class="login__manual-caja">
+                <div class="login__manual-titulo">
+                  <span>Clave de configuración manual</span>
+                  <span class="login__manual-tag">TOTP</span>
+                </div>
+                <div class="login__manual-clave">
+                  <code>{{ claveManualFormateada(paso.claveManual) }}</code>
+                  <button type="button" class="login__copiar" (click)="copiarClaveManual()">Copiar</button>
+                </div>
+                @if (claveCopiada()) {
+                  <p class="login__copiado" role="status">Clave copiada.</p>
+                }
+                <p class="login__manual-ayuda">
+                  En la app elige ingresar clave de configuración, tipo de cuenta basada en tiempo.
+                </p>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="login__ayuda">
+            {{
+              usarRecuperacion()
+                ? 'Ingresa uno de los códigos de respaldo de 16 caracteres que guardaste al configurar la autenticación 2FA.'
+                : 'Abre tu aplicación Authenticator (Google Authenticator o Microsoft) e ingresa el código de 6 dígitos para La Ramadita.'
+            }}
+          </p>
+          @if (usuarioIngresado(); as usuario) {
+            <div class="login__usuario-chip">
+              <span class="login__usuario-icono" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
+                </svg>
+              </span>
+              <span class="login__usuario-nombre">{{ usuario }}</span>
+              <svg class="login__usuario-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            </div>
+          }
+        }
+
+        @if (usarRecuperacion()) {
+          <div class="login__otp-cabecera">
+            <label class="form-label" id="etiqueta-rec">Código de recuperación</label>
+            <button type="button" class="login__pegar" [disabled]="enviando()" (click)="pegarCodigoRecuperacion()">
+              Pegar código
+            </button>
+          </div>
+          <div
+            class="login__recuperacion-bloques"
+            role="group"
+            aria-labelledby="etiqueta-rec"
+            (paste)="alPegarRecuperacion($event)"
+          >
+            @for (segmento of segmentosRecuperacion(); track $index) {
+              <input
+                class="login__recuperacion-casilla"
+                type="text"
+                inputmode="text"
+                maxlength="4"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                placeholder="XXXX"
+                [id]="'rec-' + $index"
+                [attr.aria-label]="'Bloque ' + ($index + 1) + ' de 4'"
+                [value]="segmento"
+                [attr.autofocus]="$index === 0 ? '' : null"
+                (input)="alEscribirSegmento($index, $event)"
+                (keydown)="alBorrarSegmento($index, $event)"
+              />
+            }
+          </div>
+          <p class="login__formato">Formato: 16 caracteres en 4 bloques (ej. 4B3Y-VSUR-C4DR-R657).</p>
+          <div class="login__nota-respaldo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+            </svg>
+            <p><strong>Recuerda:</strong> cada código de respaldo solo se puede usar una vez.</p>
+          </div>
+        } @else {
+          @if (paso.estado === 'CONFIGURAR_2FA') {
+            <div class="login__otp-cabecera">
+              <label class="form-label" id="etiqueta-otp">Código de 6 dígitos</label>
+              <span class="login__otp-pista">Generado en tu app</span>
+            </div>
+          } @else {
+            <span class="visually-hidden" id="etiqueta-otp">Código de 6 dígitos</span>
+          }
+          <div
+            class="login__otp"
+            [class.login__otp--verificar]="paso.estado === 'VERIFICAR_2FA'"
+            role="group"
+            aria-labelledby="etiqueta-otp"
+            (paste)="alPegarCodigo($event)"
+          >
+            @for (digito of digitosOtp(); track $index) {
+              <input
+                class="login__otp-casilla"
+                type="text"
+                inputmode="numeric"
+                maxlength="1"
+                pattern="[0-9]*"
+                autocomplete="one-time-code"
+                [id]="'otp-' + $index"
+                [attr.aria-label]="'Dígito ' + ($index + 1) + ' de 6'"
+                [value]="digito"
+                [attr.autofocus]="$index === 0 ? '' : null"
+                (input)="alEscribirDigito($index, $event)"
+                (keydown)="alBorrarDigito($index, $event)"
+              />
+              @if ($index === 2) {
+                <span class="login__otp-separador" aria-hidden="true"></span>
+              }
+            }
+          </div>
+        }
+
+        @if (error()) {
+          <div class="login__error" role="alert">{{ error() }}</div>
+        }
+
+        <button type="submit" class="btn btn-primary w-100 login__ingresar" [disabled]="enviando()">
+          @if (enviando()) {
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            Verificando…
+          } @else if (paso.estado === 'CONFIGURAR_2FA') {
+            Activar 2FA y continuar
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+          } @else {
+            Verificar e ingresar
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+          }
+        </button>
+
+        <div class="login__mfa-acciones">
+          @if (paso.estado === 'VERIFICAR_2FA') {
+            <button type="button" class="login__recuperar" [disabled]="enviando()" (click)="alternarRecuperacion()">
+              @if (usarRecuperacion()) {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="14" height="20" x="5" y="2" rx="2" ry="2" /><path d="M12 18h.01" />
+                </svg>
+                Usar mi aplicación Authenticator
+              } @else {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+                </svg>
+                Usar un código de respaldo o recuperación
+              }
+            </button>
+          }
+          <button type="button" class="login__volver" [disabled]="enviando()" (click)="volver()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+            Volver al usuario y contraseña
+          </button>
+        </div>
+      </form>
+    }
+    @if (codigosRecuperacion().length) {
+      <section class="login__formulario login__formulario--verificar" aria-label="Códigos de recuperación">
+        <span class="eyebrow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+          2FA activado
+        </span>
+        <h2>Guarda tus códigos</h2>
+        <p class="login__ayuda">
+          Te permitirán entrar si pierdes acceso al autenticador. Cada código funciona una sola vez y solo se muestran ahora.
+          Guárdalos en un lugar seguro.
+        </p>
+        <div class="login__recuperacion">
+          @for (codigo of codigosRecuperacion(); track codigo) {
+            <code>{{ codigo }}</code>
+          }
+        </div>
+        <div class="login__nota-respaldo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+          </svg>
+          <p><strong>Importante:</strong> no volverán a mostrarse. Descárgalos o anótalos antes de continuar.</p>
+        </div>
+        <button type="button" class="btn btn-outline-primary w-100 login__descargar" (click)="descargarCodigos()">Descargar códigos</button>
+        <button type="button" class="btn btn-primary w-100 login__ingresar" (click)="entrar()">
+          Ya los guardé, entrar
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+        </button>
+      </section>
+    }
   </section>
 </main>

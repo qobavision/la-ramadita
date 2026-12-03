@@ -1,4 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { urlImagenProducto } from './imagenes-producto.service';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
@@ -12,6 +13,11 @@ export class CartasService {
   private readonly base = `${environment.apiUrl}/cartas`;
 
   readonly lista = signal<CartaDia[]>([]);
+
+  vigente(unidad: UnidadNegocio): Observable<CartaDia> {
+    const params = new HttpParams().set('ambito', ambitoApi(unidad));
+    return this.http.get<CartaApi>(`${this.base}/vigente`, { params }).pipe(map((c) => mapearCarta(c, unidad)));
+  }
 
   cargar(unidad: UnidadNegocio): Observable<CartaDia[]> {
     const params = new HttpParams().set('ambito', ambitoApi(unidad));
@@ -72,6 +78,7 @@ function mapearCarta(api: CartaApi, unidad: UnidadNegocio): CartaDia {
 
 function mapearDetalle(api: CartaDetalleApi): DetalleCarta {
   return {
+    imagen: urlImagenProducto(api.imagenUrl),
     id: api.id,
     productoId: api.productoId,
     nombre: api.nombre,

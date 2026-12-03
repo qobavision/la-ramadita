@@ -134,6 +134,11 @@
     font-size: 14px;
     color: var(--lr-tinta);
     outline: none;
+
+    &::placeholder {
+      font-size: 12px;
+      font-weight: 400;
+    }
   }
 
   &:focus-within {
@@ -205,7 +210,7 @@
   height: 32px;
   border: 0;
   border-radius: 8px;
-  background: #f3efe9;
+  background: #f1f5f9;
   color: var(--lr-gris);
 
   &:hover {
@@ -218,36 +223,38 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #eee9e2;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #f1f5f9;
   font-size: 11px;
-  font-weight: 800;
-  color: var(--lr-gris);
+  font-weight: 700;
+  color: #64748b;
 
-  &--activo {
-    background: #e4f2ea;
-    color: var(--lr-verde);
-  }
-
-  &--inactivo {
-    background: #f1ece6;
-    color: #a1988c;
-  }
-
-  &--archivado {
-    background: #ece8e4;
-    color: #7a736b;
-  }
-
+  &--activo,
   &--abierta {
-    background: #fff0e4;
-    color: var(--lr-naranja);
+    background: #d1fae5;
+    color: #047857;
+  }
+
+  &--inactivo,
+  &--archivado {
+    background: #f1f5f9;
+    color: #64748b;
+  }
+
+  &--temporal {
+    background: #f3e8ff;
+    color: #7e22ce;
   }
 
   &--alerta {
-    background: #fbe8e5;
-    color: var(--lr-rojo);
+    background: #ffe4e6;
+    color: #be123c;
+  }
+
+  &--parcial {
+    background: #ffedd5;
+    color: #c2410c;
   }
 }
 
@@ -511,6 +518,32 @@
   }
 }
 
+.lr-aviso {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin-bottom: 16px;
+  padding: 12px 15px;
+  border: 1px solid #a7f3d0;
+  border-radius: 12px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 12px;
+  font-weight: 400;
+
+  .lr-accion {
+    margin-left: auto;
+    background: transparent;
+    color: inherit;
+  }
+}
+
+.lr-aviso--alerta {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+}
+
 // ---------- Diálogo / formulario superpuesto ----------
 .lr-dialogo {
   position: fixed;
@@ -536,13 +569,17 @@
   width: min(520px, 100%);
   max-height: min(92dvh, 820px);
   overflow: auto;
-  border-radius: 16px;
+  border-radius: 20px;
   background: var(--lr-papel);
-  box-shadow: 0 25px 80px #0004;
+  box-shadow: 0 25px 80px #0f172a33;
 }
 
 .lr-dialogo__panel--ancho {
   width: min(720px, 100%);
+}
+
+.lr-dialogo__panel:has(.lr-caja-detalle) {
+  width: min(620px, 100%);
 }
 
 .lr-dialogo__cabecera {

@@ -11,6 +11,7 @@ public record RecetaResponse(
 		String ambito,
 		BigDecimal precio,
 		boolean activo,
+		String imagenUrl,
 		List<RecetaInsumoResponse> insumos) {
 
 	public static RecetaResponse de(Producto producto) {
@@ -21,6 +22,7 @@ public record RecetaResponse(
 				producto.getAmbito().name(),
 				producto.getPrecio(),
 				producto.isActivo(),
+				producto.getImagenUrl(),
 				producto.getReceta().stream().map(RecetaInsumoResponse::de).toList());
 	}
 }

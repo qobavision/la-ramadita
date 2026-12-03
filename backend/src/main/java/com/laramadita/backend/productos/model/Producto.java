@@ -24,6 +24,7 @@ import org.hibernate.annotations.Nationalized;
 /** Producto vendible. Tabla {@code dbo.productos} de V1. */
 @Entity
 @Table(name = "productos")
+@org.hibernate.annotations.DynamicUpdate
 public class Producto {
 
 	@Id
@@ -50,6 +51,16 @@ public class Producto {
 
 	@Column(name = "activo", nullable = false)
 	private boolean activo = true;
+
+    @Nationalized
+    @Column(name = "imagen_clave", length = 100)
+    private String imagenClave;
+
+    public String getImagenClave() { return imagenClave; }
+    public void cambiarImagen(String clave) { this.imagenClave = clave; }
+    public String getImagenUrl() {
+        return imagenClave == null ? null : "/productos/imagenes/" + imagenClave;
+    }
 
 	@OneToMany(mappedBy = "producto", cascade = CascadeType.ALL, orphanRemoval = true)
 	private Set<RecetaDetalle> receta = new LinkedHashSet<>();

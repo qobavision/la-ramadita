@@ -36,27 +36,31 @@ class AuthServiceTest {
 	JwtService jwt;
 	@Mock
 	TurnoService turnos;
+    @Mock com.laramadita.backend.seguridad.mfa.MfaService mfa;
+    @Mock com.laramadita.backend.seguridad.mfa.LimitesLogin limites;
 
 	AuthService service;
 
 	@BeforeEach
 	void preparar() {
-		service = new AuthService(authenticationManager, usuarios, jwt, turnos);
+		service = new AuthService(authenticationManager, usuarios, mfa, turnos, limites);
 	}
 
 	@Test
-	void unLoginExitosoRegistraLaFechaDeUltimoAcceso() {
+	void passwordCorrectaNoRegistraAccesoNiEmiteJwt() {
 		Usuario cuenta = usuario(1, "admin", RolNombre.ADMINISTRADOR, true);
-		when(authenticationManager.authenticate(any())).thenReturn(mock(Authentication.class));
+        var autenticacion=mock(Authentication.class);
+        when(autenticacion.getPrincipal()).thenReturn(new UsuarioDetailsService.CuentaDetalles("admin","hash","ROLE_ADMINISTRADOR",true,false,0));
+		when(authenticationManager.authenticate(any())).thenReturn(autenticacion);
 		when(usuarios.findByUsername("admin")).thenReturn(Optional.of(cuenta));
-		when(jwt.emitir(cuenta)).thenReturn(new JwtService.Token("tok", Instant.now().plusSeconds(60)));
-		when(turnos.funcionActualDe(cuenta)).thenReturn("ADMINISTRADOR");
 
 		service.login(new LoginRequest("admin", "clave"));
 
-		assertThat(cuenta.getFechaUltimoAcceso()).isNotNull();
-		verify(usuarios).save(cuenta);
-		verify(turnos).registrarIngresoSiHayTurno(cuenta);
+		assertThat(cuenta.getFechaUltimoAcceso()).isNull();
+        verify(mfa).iniciar(1,0);
+		verify(usuarios,never()).save(cuenta);
+		verify(turnos,never()).registrarIngresoSiHayTurno(cuenta);
+        verify(jwt,never()).emitir(any());
 	}
 
 	@Test

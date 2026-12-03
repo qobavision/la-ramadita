@@ -1,4 +1,5 @@
 import { HttpClient } from '@angular/common/http';
+import { urlImagenProducto } from './imagenes-producto.service';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
@@ -48,7 +49,6 @@ export class RecetasService {
           }
           return lista.map((r, i) => (i === indice ? receta : r));
         });
-        this.cargar().subscribe({ error: () => undefined });
       }),
     );
   }
@@ -60,6 +60,7 @@ export class RecetasService {
 
 function mapearReceta(api: RecetaApi): RecetaDemo {
   return {
+    imagen: urlImagenProducto(api.imagenUrl),
     id: api.productoId,
     nombre: api.nombre,
     categoria: categoriaDesdeApi(api.categoria),

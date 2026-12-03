@@ -1,4 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { urlImagenProducto } from './imagenes-producto.service';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
@@ -100,6 +101,7 @@ function unicosPorId(productos: Producto[]): Producto[] {
 
 function mapearProducto(api: ProductoApi): Producto {
   return {
+    imagen: urlImagenProducto(api.imagenUrl),
     id: api.id,
     nombre: api.nombre,
     categoria: categoriaDesdeApi(api.categoria),

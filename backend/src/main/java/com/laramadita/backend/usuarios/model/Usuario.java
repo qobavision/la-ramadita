@@ -27,6 +27,7 @@ import org.hibernate.annotations.Nationalized;
  */
 @Entity
 @Table(name = "usuarios")
+@org.hibernate.annotations.DynamicUpdate
 public class Usuario {
 
 	@Id
@@ -70,6 +71,35 @@ public class Usuario {
 	@Column(name = "fecha_ultimo_acceso")
 	private LocalDateTime fechaUltimoAcceso;
 
+    @Column(name="mfa_activo",nullable=false) private boolean mfaActivo;
+    @Nationalized @Column(name="mfa_secreto_cifrado",length=512) private String mfaSecretoCifrado;
+    @Column(name="mfa_ultimo_paso",nullable=false) private long mfaUltimoPaso=-1;
+    @Column(name="mfa_version",nullable=false) private int mfaVersion;
+    @Column(name="mfa_fallos",nullable=false) private int mfaFallos;
+    @Column(name="mfa_bloqueado_hasta") private LocalDateTime mfaBloqueadoHasta;
+    @Column(name="mfa_restablecido_en") private LocalDateTime mfaRestablecidoEn;
+    @Column(name="mfa_restablecido_por") private Integer mfaRestablecidoPor;
+
+    public boolean isMfaActivo() { return mfaActivo; }
+    public String getMfaSecretoCifrado() { return mfaSecretoCifrado; }
+    public long getMfaUltimoPaso() { return mfaUltimoPaso; }
+    public int getMfaVersion() { return mfaVersion; }
+    public int getMfaFallos() { return mfaFallos; }
+    public LocalDateTime getMfaBloqueadoHasta() { return mfaBloqueadoHasta; }
+    public void prepararMfa(String secretoCifrado) { this.mfaSecretoCifrado=secretoCifrado; }
+    public void activarMfa(long paso) { mfaActivo=true; mfaUltimoPaso=paso; mfaVersion++; limpiarFallosMfa(); }
+    public void aceptarPasoMfa(long paso) { mfaUltimoPaso=paso; limpiarFallosMfa(); }
+    public void limpiarFallosMfa() { mfaFallos=0; mfaBloqueadoHasta=null; }
+    public void fallarMfa(LocalDateTime ahora) {
+        if(mfaBloqueadoHasta!=null && !mfaBloqueadoHasta.isAfter(ahora)) limpiarFallosMfa();
+        mfaFallos++;
+        if(mfaFallos>=8) mfaBloqueadoHasta=ahora.plusMinutes(15);
+    }
+    public void restablecerMfa(Integer actor,LocalDateTime ahora) {
+        mfaActivo=false; mfaSecretoCifrado=null; mfaUltimoPaso=-1; mfaVersion++;
+        limpiarFallosMfa(); mfaRestablecidoEn=ahora; mfaRestablecidoPor=actor;
+    }
+
 	@Column(name = "fecha_creacion", nullable = false, updatable = false)
 	private LocalDateTime fechaCreacion;
 
@@ -93,6 +123,7 @@ public class Usuario {
 	}
 
 	public void actualizarCuenta(String username, Rol rol) {
+        if(!java.util.Objects.equals(this.username,username) || this.rol.getNombre()!=rol.getNombre()) mfaVersion++;
 		this.username = username;
 		this.rol = rol;
 	}
@@ -106,6 +137,7 @@ public class Usuario {
 	}
 
 	public void cambiarPassword(String nuevoHash) {
+        mfaVersion++;
 		this.passwordHash = nuevoHash;
 	}
 
@@ -114,10 +146,12 @@ public class Usuario {
 	}
 
 	public void desactivar() {
+        mfaVersion++;
 		this.activo = false;
 	}
 
 	public void archivar() {
+        mfaVersion++;
 		this.activo = false;
 		this.archivado = true;
 		if (this.fechaArchivado == null) {

@@ -1,10 +1,11 @@
 import { Rol, ROL_ETIQUETA } from '../../../auth/auth.models';
+import { coincideBusqueda } from '../../../shared/texto/busqueda';
 
 export type UnidadNegocio = 'Restaurante' | 'Pollería';
 export type EstadoTurno = 'ACTIVO' | 'EN CIERRE' | 'CERRADO';
 export type EstadoCaja = 'Abierta' | 'Pendiente de cierre' | 'Cerrada';
 export type RolTemporal = 'SUPERVISOR' | 'MESERO' | 'COCINA' | 'CAJA';
-export type EstadoMesaOp = 'Libre' | 'Ocupada';
+export type EstadoMesaOp = 'Libre' | 'Ocupada' | 'Por cobrar';
 export type EstadoPedido = 'En curso' | 'Pendiente cocina' | 'Preparado' | 'Modificado' | 'Cancelado';
 export type EstadoCompra = 'Pendiente' | 'Parcial' | 'Recibida';
 export type EstadoItemCompra = 'Pendiente' | 'Parcial' | 'Recibido';
@@ -83,6 +84,7 @@ export interface MesaDemo {
   nombre: string;
   zonaId: number;
   zona: string;
+  numero?: string;
   activa: boolean;
   estadoOp: EstadoMesaOp;
   atencion: string | null;
@@ -158,6 +160,7 @@ export interface RecetaInsumo {
 }
 
 export interface RecetaDemo {
+  imagen?: string;
   id: number;
   nombre: string;
   categoria?: CategoriaProducto;
@@ -233,6 +236,7 @@ export interface ComponenteProducto {
  * sobreescribirlo con `DetalleCarta.precioDia`.
  */
 export interface Producto {
+  imagen?: string;
   id: number;
   nombre: string;
   categoria: CategoriaProducto;
@@ -262,6 +266,7 @@ export type EstadoProductoCarta = 'DISPONIBLE' | 'AGOTADO';
 
 /** dbo.carta_detalle */
 export interface DetalleCarta {
+  imagen?: string;
   id: number;
   productoId: number;
   nombre: string;
@@ -397,7 +402,7 @@ export function claseRolTemporal(persona: Pick<PersonalTurno, 'funcionActual' | 
   return persona.funcionActual.toUpperCase() === persona.rolPermanente ||
     funcionOperativaDe(persona) === persona.rolPermanente
     ? 'lr-estado--activo'
-    : 'lr-estado--abierta';
+    : 'lr-estado--temporal';
 }
 
 export function coincidePersonalTurno(
@@ -405,12 +410,9 @@ export function coincidePersonalTurno(
   busqueda: string,
   funcion: RolTemporal | '',
 ): boolean {
-  const texto = busqueda.trim().toLowerCase();
   const coincideTexto =
-    !texto ||
-    persona.empleado.toLowerCase().includes(texto) ||
-    persona.username.toLowerCase().includes(texto);
-  const rol = persona.funcionActual.toUpperCase();
+    coincideBusqueda(persona.empleado, busqueda) || coincideBusqueda(persona.username, busqueda);
+  const rol = funcionOperativaDe(persona);
   return coincideTexto && (!funcion || rol === funcion);
 }
 
@@ -433,7 +435,7 @@ export function claseEstadoStock(estado: EstadoStock): string {
     return 'lr-estado--activo';
   }
   if (estado === 'STOCK BAJO') {
-    return 'lr-estado--abierta';
+    return 'lr-estado--parcial';
   }
   return 'lr-estado--alerta';
 }
@@ -466,9 +468,9 @@ export function claseEstadoCompra(estado: EstadoCompra | EstadoItemCompra): stri
     return 'lr-estado--activo';
   }
   if (estado === 'Parcial') {
-    return 'lr-estado--abierta';
+    return 'lr-estado--parcial';
   }
-  return 'lr-estado';
+  return 'lr-estado--alerta';
 }
 
 export function totalCompraDe(compra: CompraDemo): number {

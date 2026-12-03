@@ -1,6 +1,4 @@
-<app-encabezado-pagina eyebrow="Configuración" titulo="Turnos" />
-
-@if (error() && !dialogo(); as texto) {
+@if (!dialogo() && error(); as texto) {
   <div class="alert alert-danger py-2 small" role="alert">{{ texto }}</div>
 }
 
@@ -74,7 +72,7 @@
 <div class="mt-4">
   <app-encabezado-pagina
     titulo="Personal"
-    descripcion="Quienes iniciaron sesión con el turno ya abierto. El rol permanente no cambia; la función actual sí puede ser temporal para este turno."
+    descripcion="En Acciones asignas una función temporal para este turno o quitas a la persona. El rol permanente no cambia."
   />
 </div>
 <div class="lr-herramientas" role="search">
@@ -162,18 +160,22 @@
 
 @if (dialogo() === 'horario' && horarioEditando(); as horario) {
   <app-dialogo eyebrow="Configuración" [titulo]="'Horario ' + horario.unidad" (cerrar)="cerrar()">
-    <div class="lr-formulario">
-      <div>
-        <label class="form-label" for="hora-inicio">Hora de inicio</label>
-        <input id="hora-inicio" class="form-control" type="time" [ngModel]="horaInicio()" (ngModelChange)="horaInicio.set($event)" />
-      </div>
-      <div>
-        <label class="form-label" for="hora-fin">Hora de fin</label>
-        <input id="hora-fin" class="form-control" type="time" [ngModel]="horaFin()" (ngModelChange)="horaFin.set($event)" />
-      </div>
+    <div class="lr-alta-ficha lr-receta-modal">
       @if (error(); as texto) {
-        <div class="alert alert-danger py-2 small" role="alert">{{ texto }}</div>
+        <div class="alert alert-danger py-2 small mb-0" role="alert">{{ texto }}</div>
       }
+      <section class="lr-receta-datos">
+        <div class="lr-formulario">
+          <div>
+            <label class="form-label" for="hora-inicio">Hora de inicio</label>
+            <input id="hora-inicio" class="form-control" type="time" [ngModel]="horaInicio()" (ngModelChange)="horaInicio.set($event)" />
+          </div>
+          <div>
+            <label class="form-label" for="hora-fin">Hora de fin</label>
+            <input id="hora-fin" class="form-control" type="time" [ngModel]="horaFin()" (ngModelChange)="horaFin.set($event)" />
+          </div>
+        </div>
+      </section>
       <div class="lr-formulario__pie">
         <button type="button" class="btn btn-outline-secondary" (click)="cerrar()">Cancelar</button>
         <button type="button" class="btn btn-primary" (click)="guardarHorario()" [disabled]="!horaInicio() || !horaFin()">Guardar</button>
@@ -184,45 +186,61 @@
 
 @if (dialogo() === 'finalizar') {
   <app-dialogo eyebrow="Configuración" titulo="Finalizar turno" (cerrar)="cerrar()">
-    <p class="mb-3">¿Seguro de finalizar el turno de {{ turno().unidad }}?</p>
-    @if (error(); as texto) {
-      <div class="alert alert-danger py-2 small" role="alert">{{ texto }}</div>
-    }
-    <div class="lr-formulario__pie">
-      <button type="button" class="btn btn-outline-secondary" (click)="cerrar()">Cancelar</button>
-      <button type="button" class="btn btn-primary" (click)="confirmarFinalizar()">Finalizar turno</button>
+    <div class="lr-alta-ficha lr-receta-modal">
+      <section class="lr-receta-datos">
+        @if (pendienteCierre()?.bloquea) {
+          <p class="mb-0">{{ textoImpedimento() }}</p>
+        } @else {
+          <p class="mb-0">¿Seguro de finalizar el turno de {{ turno().unidad }}?</p>
+        }
+      </section>
+      @if (error(); as texto) {
+        <div class="alert alert-danger py-2 small mb-0" role="alert">{{ texto }}</div>
+      }
+      <div class="lr-formulario__pie">
+        @if (pendienteCierre()?.bloquea) {
+          <button type="button" class="btn btn-primary" (click)="cerrar()">Entendido</button>
+        } @else {
+          <button type="button" class="btn btn-outline-secondary" (click)="cerrar()">Cancelar</button>
+          <button type="button" class="btn btn-primary" (click)="confirmarFinalizar()">Finalizar turno</button>
+        }
+      </div>
     </div>
   </app-dialogo>
 }
 
 @if (dialogo() === 'asignar' && seleccionado(); as persona) {
   <app-dialogo eyebrow="Turno" titulo="Función actual" (cerrar)="cerrar()">
-    <div class="lr-formulario" style="grid-template-columns: 1fr">
-      <div>
-        <span class="form-label">Empleado</span>
-        <p class="mb-0"><strong>{{ persona.empleado }}</strong></p>
-      </div>
-      <div>
-        <span class="form-label">Rol permanente</span>
-        <p class="mb-0">{{ etiquetaRol[persona.rolPermanente] }}</p>
-      </div>
-      <div>
-        <span class="form-label">Función actual</span>
-        <p class="mb-0">
-          <span class="lr-estado {{ claseTemporal(persona) }}">{{ etiquetaFuncion(persona) }}</span>
-        </p>
-      </div>
-      <div>
-        <label class="form-label" for="funcion-temp">Nueva función para este turno</label>
-        <select id="funcion-temp" class="form-select" [ngModel]="rolElegido()" (ngModelChange)="rolElegido.set($event)">
-          @for (r of opcionesTemporales(); track r) {
-            <option [ngValue]="r">{{ etiquetaRol[r] }}</option>
-          }
-        </select>
-      </div>
+    <div class="lr-alta-ficha lr-receta-modal">
       @if (error(); as texto) {
-        <div class="alert alert-danger py-2 small" role="alert">{{ texto }}</div>
+        <div class="alert alert-danger py-2 small mb-0" role="alert">{{ texto }}</div>
       }
+      <section class="lr-receta-datos">
+        <div class="lr-formulario">
+          <div>
+            <span class="form-label">Empleado</span>
+            <p class="mb-0"><strong>{{ persona.empleado }}</strong></p>
+          </div>
+          <div>
+            <span class="form-label">Rol permanente</span>
+            <p class="mb-0">{{ etiquetaRol[persona.rolPermanente] }}</p>
+          </div>
+          <div class="lr-campo--completo">
+            <span class="form-label">Función actual</span>
+            <p class="mb-0">
+              <span class="lr-estado {{ claseTemporal(persona) }}">{{ etiquetaFuncion(persona) }}</span>
+            </p>
+          </div>
+          <div class="lr-campo--completo">
+            <label class="form-label" for="funcion-temp">Nueva función para este turno</label>
+            <select id="funcion-temp" class="form-select" [ngModel]="rolElegido()" (ngModelChange)="rolElegido.set($event)">
+              @for (r of opcionesTemporales(); track r) {
+                <option [ngValue]="r">{{ etiquetaRol[r] }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      </section>
       <div class="lr-formulario__pie">
         <button type="button" class="btn btn-outline-secondary" (click)="cerrar()">Cancelar</button>
         @if (esTemporal(persona)) {
@@ -236,13 +254,17 @@
 
 @if (dialogo() === 'expulsar' && seleccionado(); as persona) {
   <app-dialogo eyebrow="Turno" titulo="Quitar del turno" (cerrar)="cerrar()">
-    <p class="mb-3">¿Quitar a {{ persona.empleado }} de este turno? Dejará de aparecer en el personal.</p>
-    @if (error(); as texto) {
-      <div class="alert alert-danger py-2 small" role="alert">{{ texto }}</div>
-    }
-    <div class="lr-formulario__pie">
-      <button type="button" class="btn btn-outline-secondary" (click)="cerrar()">Cancelar</button>
-      <button type="button" class="btn btn-primary" (click)="confirmarExpulsar()">Quitar</button>
+    <div class="lr-alta-ficha lr-receta-modal">
+      <section class="lr-receta-datos">
+        <p class="mb-0">¿Quitar a {{ persona.empleado }} de este turno? Dejará de aparecer en el personal.</p>
+      </section>
+      @if (error(); as texto) {
+        <div class="alert alert-danger py-2 small mb-0" role="alert">{{ texto }}</div>
+      }
+      <div class="lr-formulario__pie">
+        <button type="button" class="btn btn-outline-secondary" (click)="cerrar()">Cancelar</button>
+        <button type="button" class="btn btn-primary" (click)="confirmarExpulsar()">Quitar</button>
+      </div>
     </div>
   </app-dialogo>
 }

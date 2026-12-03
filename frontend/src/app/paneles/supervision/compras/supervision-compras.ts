@@ -1,15 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { debounceTime, fromEvent } from 'rxjs';
 import { mensajeDeError } from '../../../core/errores/api-error';
 import { ComprasService } from '../../../inventario/compras.service';
 import { InsumosService } from '../../../inventario/insumos.service';
 import { MovimientosService } from '../../../inventario/movimientos.service';
 import { ProveedoresService } from '../../../inventario/proveedores.service';
+import { coincideBusqueda } from '../../../shared/texto/busqueda';
 import { LONGITUD_CELULAR, longitudDocumento, recortarDigitos } from '../../../shared/texto/documento-peru';
 import { Dialogo } from '../../../shared/ui/dialogo/dialogo';
 import { EncabezadoPagina } from '../../../shared/ui/encabezado-pagina/encabezado-pagina';
 import { Icono } from '../../../shared/ui/icono/icono';
 import { OpcionSegmento, Segmento } from '../../../shared/ui/segmento/segmento';
+import { Paginacion, paginaValida, recortePagina, tamanoPaginaDe } from '../../../shared/ui/paginacion/paginacion';
 import { ColumnaTabla, TablaListado } from '../../../shared/ui/tabla-listado/tabla-listado';
 import {
   CompraDemo,
@@ -31,6 +35,46 @@ import {
 type VistaCompras = 'compras' | 'recepcion' | 'proveedores';
 type FiltroRecepcion = 'pendientes' | 'recibidas';
 
+function textoBusqueda(valor: string): string {
+  return valor.trim();
+}
+
+function contiene(campo: string | null | undefined, texto: string): boolean {
+  return coincideBusqueda(campo, texto);
+}
+
+function coincideCompra(compra: CompraDemo, texto: string): boolean {
+  const contenido = compra.lineas.map((linea) => linea.insumo).join(' ');
+  return (
+    contiene(compra.codigo, texto) ||
+    contiene(compra.proveedor, texto) ||
+    contiene(contenido, texto) ||
+    contiene(compra.fecha, texto) ||
+    contiene(estadoCompraDe(compra), texto)
+  );
+}
+
+function coincideRecepcion(compra: CompraDemo, texto: string, documentoProveedor: string): boolean {
+  const productos = compra.lineas.map((linea) => linea.insumo).join(' ');
+  return (
+    contiene(compra.proveedor, texto) ||
+    contiene(documentoProveedor, texto) ||
+    contiene(productos, texto) ||
+    contiene(compra.codigo, texto)
+  );
+}
+
+function coincideProveedor(proveedor: ProveedorDemo, texto: string): boolean {
+  return (
+    contiene(proveedor.nombre, texto) ||
+    contiene(proveedor.tipoDocumento, texto) ||
+    contiene(proveedor.documento, texto) ||
+    contiene(`${proveedor.tipoDocumento} ${proveedor.documento}`, texto) ||
+    contiene(proveedor.telefono, texto) ||
+    contiene(proveedor.contacto, texto)
+  );
+}
+
 interface LineaFormulario {
   clave: number;
   insumoId: number;
@@ -47,7 +91,7 @@ interface LineaRecepcionForm {
 @Component({
   selector: 'app-supervision-compras',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, EncabezadoPagina, Icono, Segmento, TablaListado, Dialogo],
+  imports: [FormsModule, EncabezadoPagina, Icono, Segmento, TablaListado, Dialogo, Paginacion],
   templateUrl: './supervision-compras.html',
 })
 export class SupervisionCompras {
@@ -57,8 +101,17 @@ export class SupervisionCompras {
   private readonly movimientosApi = inject(MovimientosService);
   private siguienteClave = 1;
 
+  private readonly ancho = signal(globalThis.innerWidth || 1280);
+  private readonly alto = signal(globalThis.innerHeight || 800);
+
   protected readonly vista = signal<VistaCompras>('compras');
   protected readonly filtroRecepcion = signal<FiltroRecepcion>('pendientes');
+  protected readonly busquedaCompra = signal('');
+  protected readonly busquedaRecepcion = signal('');
+  protected readonly busquedaProveedor = signal('');
+  protected readonly paginaCompras = signal(1);
+  protected readonly paginaRecepcion = signal(1);
+  protected readonly paginaProveedores = signal(1);
   protected readonly compras = this.comprasApi.lista;
   protected readonly proveedores = this.proveedoresApi.lista;
   protected readonly proveedoresActivos = this.proveedoresApi.activos;
@@ -89,6 +142,60 @@ export class SupervisionCompras {
   protected readonly recibidas = computed(() => this.compras().filter((c) => estadoCompraDe(c) === 'Recibida'));
   protected readonly listaRecepcion = computed(() =>
     this.filtroRecepcion() === 'recibidas' ? this.recibidas() : this.pendientes(),
+  );
+
+  protected readonly recepcionFiltrada = computed(() => {
+    const texto = textoBusqueda(this.busquedaRecepcion());
+    const base = this.listaRecepcion();
+    if (!texto) {
+      return base;
+    }
+    const documentos = new Map(this.proveedores().map((proveedor) => [proveedor.id, proveedor.documento]));
+    return base.filter((compra) => coincideRecepcion(compra, texto, documentos.get(compra.proveedorId) ?? ''));
+  });
+
+  protected readonly comprasFiltradas = computed(() => {
+    const texto = textoBusqueda(this.busquedaCompra());
+    const todas = this.compras();
+    return texto ? todas.filter((compra) => coincideCompra(compra, texto)) : todas;
+  });
+
+  protected readonly proveedoresFiltrados = computed(() => {
+    const texto = textoBusqueda(this.busquedaProveedor());
+    const todos = this.proveedores();
+    return texto ? todos.filter((proveedor) => coincideProveedor(proveedor, texto)) : todos;
+  });
+
+  protected readonly vacioCompraPorFiltro = computed(
+    () => this.compras().length > 0 && this.comprasFiltradas().length === 0,
+  );
+
+  protected readonly vacioRecepcionPorFiltro = computed(
+    () => this.listaRecepcion().length > 0 && this.recepcionFiltrada().length === 0,
+  );
+
+  protected readonly vacioProveedorPorFiltro = computed(
+    () => this.proveedores().length > 0 && this.proveedoresFiltrados().length === 0,
+  );
+
+  protected readonly tamanoPagina = computed(() => tamanoPaginaDe(this.ancho(), this.alto()));
+  protected readonly paginaComprasVisible = computed(() =>
+    paginaValida(this.paginaCompras(), this.comprasFiltradas().length, this.tamanoPagina()),
+  );
+  protected readonly paginaRecepcionVisible = computed(() =>
+    paginaValida(this.paginaRecepcion(), this.recepcionFiltrada().length, this.tamanoPagina()),
+  );
+  protected readonly paginaProveedoresVisible = computed(() =>
+    paginaValida(this.paginaProveedores(), this.proveedoresFiltrados().length, this.tamanoPagina()),
+  );
+  protected readonly comprasPagina = computed(() =>
+    recortePagina(this.comprasFiltradas(), this.paginaCompras(), this.tamanoPagina()),
+  );
+  protected readonly recepcionPagina = computed(() =>
+    recortePagina(this.recepcionFiltrada(), this.paginaRecepcion(), this.tamanoPagina()),
+  );
+  protected readonly proveedoresPagina = computed(() =>
+    recortePagina(this.proveedoresFiltrados(), this.paginaProveedores(), this.tamanoPagina()),
   );
 
   protected readonly dialogo = signal<'compra' | 'detalle' | 'proveedor' | 'recepcion' | 'eliminar-compra' | 'eliminar-proveedor' | null>(null);
@@ -130,7 +237,7 @@ export class SupervisionCompras {
     { titulo: 'Contenido' },
     { titulo: 'Fecha' },
     { titulo: 'Total', numerica: true },
-    { titulo: 'Estado' },
+    { titulo: 'Estado', clase: 'sv-col-estado' },
     { titulo: 'Acciones', numerica: true },
   ];
 
@@ -152,6 +259,12 @@ export class SupervisionCompras {
   ];
 
   constructor() {
+    fromEvent(window, 'resize')
+      .pipe(debounceTime(80), takeUntilDestroyed())
+      .subscribe(() => {
+        this.ancho.set(window.innerWidth);
+        this.alto.set(window.innerHeight);
+      });
     this.comprasApi.cargar().subscribe({ error: () => undefined });
     this.proveedoresApi.cargar().subscribe({ error: () => undefined });
     this.insumosApi.cargar().subscribe({ error: () => undefined });
@@ -167,6 +280,39 @@ export class SupervisionCompras {
 
   protected puedeEliminar(compra: CompraDemo): boolean {
     return this.puedeEditar(compra);
+  }
+
+  protected actualizarBusquedaCompra(evento: Event): void {
+    this.busquedaCompra.set((evento.target as HTMLInputElement).value);
+    this.paginaCompras.set(1);
+  }
+
+  protected actualizarBusquedaRecepcion(evento: Event): void {
+    this.busquedaRecepcion.set((evento.target as HTMLInputElement).value);
+    this.paginaRecepcion.set(1);
+  }
+
+  protected actualizarBusquedaProveedor(evento: Event): void {
+    this.busquedaProveedor.set((evento.target as HTMLInputElement).value);
+    this.paginaProveedores.set(1);
+  }
+
+  protected cambiarRecepcion(valor: FiltroRecepcion | undefined): void {
+    if (!valor || valor === this.filtroRecepcion()) {
+      return;
+    }
+    this.filtroRecepcion.set(valor);
+    this.paginaRecepcion.set(1);
+  }
+
+  protected irPagina(lista: VistaCompras, pagina: number): void {
+    if (lista === 'compras') {
+      this.paginaCompras.set(pagina);
+    } else if (lista === 'recepcion') {
+      this.paginaRecepcion.set(pagina);
+    } else {
+      this.paginaProveedores.set(pagina);
+    }
   }
 
   protected documentoDe(p: ProveedorDemo): string {

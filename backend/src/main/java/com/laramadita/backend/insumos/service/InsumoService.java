@@ -11,6 +11,7 @@ import com.laramadita.backend.insumos.repository.InsumoRepository;
 import com.laramadita.backend.shared.error.ConflictoException;
 import com.laramadita.backend.shared.error.RecursoNoEncontradoException;
 import com.laramadita.backend.shared.error.ReglaNegocioException;
+import com.laramadita.backend.shared.texto.TextoBusqueda;
 import com.laramadita.backend.shared.texto.TextoDescriptivo;
 import java.math.BigDecimal;
 import java.util.List;
@@ -31,19 +32,15 @@ public class InsumoService {
 	@Transactional(readOnly = true)
 	public List<InsumoResponse> listar(String busqueda, String estado) {
 		FiltroEstadoInsumo filtro = FiltroEstadoInsumo.desde(estado);
-		String texto = busqueda == null ? "" : busqueda.trim();
-		boolean conBusqueda = !texto.isBlank();
 		List<Insumo> lista = switch (filtro) {
-			case ACTIVOS -> conBusqueda
-					? insumos.findByActivoTrueAndNombreContainingIgnoreCaseOrderByNombreAsc(texto)
-					: insumos.findByActivoTrueOrderByNombreAsc();
-			case INACTIVOS -> conBusqueda
-					? insumos.findByActivoFalseAndNombreContainingIgnoreCaseOrderByNombreAsc(texto)
-					: insumos.findByActivoFalseOrderByNombreAsc();
-			case TODOS -> conBusqueda
-					? insumos.findByNombreContainingIgnoreCaseOrderByNombreAsc(texto)
-					: insumos.findAllByOrderByNombreAsc();
+			case ACTIVOS -> insumos.findByActivoTrueOrderByNombreAsc();
+			case INACTIVOS -> insumos.findByActivoFalseOrderByNombreAsc();
+			case TODOS -> insumos.findAllByOrderByNombreAsc();
 		};
+		String texto = TextoBusqueda.sinTilde(busqueda);
+		if (!texto.isEmpty()) {
+			lista = lista.stream().filter(insumo -> TextoBusqueda.sinTilde(insumo.getNombre()).contains(texto)).toList();
+		}
 		return lista.stream().map(InsumoResponse::de).toList();
 	}
 

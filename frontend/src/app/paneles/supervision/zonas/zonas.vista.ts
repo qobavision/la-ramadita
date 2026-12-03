@@ -19,7 +19,7 @@ export function detalleCapacidadZona(zona: Pick<ZonaDemo, 'mesas' | 'cajas' | 'c
 
 export function usoZona(zona: Pick<ZonaDemo, 'id'>, mesas: readonly MesaDemo[]): UsoZona {
   const deZona = mesas.filter((m) => m.zonaId === zona.id);
-  if (deZona.some((m) => m.activa && m.estadoOp === 'Ocupada')) {
+  if (deZona.some((m) => m.activa && (m.estadoOp === 'Ocupada' || m.estadoOp === 'Por cobrar'))) {
     return 'operacion-activa';
   }
   if (deZona.length > 0) {

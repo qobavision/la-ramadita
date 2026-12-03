@@ -1,4 +1,5 @@
 import { formatearFechaHora } from '../personal/personal.models';
+import { coincideBusqueda } from '../shared/texto/busqueda';
 import {
   CompraDemo,
   EstadoCompra,
@@ -171,9 +172,8 @@ export function coincideFiltroInsumo(
   filtro: FiltroEstadoInsumo,
   busqueda = '',
 ): boolean {
-  const texto = busqueda.trim().toLowerCase();
   const coincideTexto =
-    !texto || insumo.nombre.toLowerCase().includes(texto) || insumo.unidad.toLowerCase().includes(texto);
+    coincideBusqueda(insumo.nombre, busqueda) || coincideBusqueda(insumo.unidad, busqueda);
   if (filtro === 'ACTIVOS') {
     return coincideTexto && insumo.activo !== false;
   }

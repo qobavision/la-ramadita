@@ -366,7 +366,7 @@ Ejemplos:
 
 \- aviso al mesero;
 
-\- cambio de estado de mesa;
+\- cambio de estado de mesa (Ocupada, Esperando pedido, Por cobrar);
 
 \- actualización de pedidos pendientes de cobro.
 
@@ -857,4 +857,18 @@ La arquitectura debe mantenerse:
 
 
 No agregar complejidad técnica que no sea necesaria para los requisitos actuales del proyecto.
+
+## Autenticación interna con segundo factor (M01, V20)
+
+Se conserva Spring Security, usuarios internos, BCrypt y JWT HS256. AuthService verifica la contraseña y solicita a MfaService un desafío opaco almacenado solo como hash, de cinco minutos. El desafío no autentica peticiones de negocio. MfaService verifica TOTP o recuperación bajo bloqueo por usuario y, solo si ambos factores son válidos, SesionAutenticadaService registra acceso/asistencia y emite el JWT habitual.
+
+Los secretos TOTP se cifran mediante AES-256-GCM con una clave externa independiente y contexto de usuario. La recuperación se almacena como SHA-256 de códigos aleatorios de alta entropía y se consume de forma atómica. Los intentos fallidos persisten aunque la verificación termine en 401. JWT incluye marca MFA y versión; el filtro vuelve a comprobar cuenta/rol/estado/versión vigentes y rechaza tokens anteriores a MFA o a un restablecimiento. El QR se genera localmente con ZXing, sin Google Sign-In ni servicios externos.
+
+La propuesta de web pública/clientes/delivery no es parte del alcance actual. Contratos y operación: [manual de 2FA](../manuales/autenticacion-2fa.md).
+
+## Imágenes de productos (M04/M05, V19)
+
+Producto conserva solo `imagen_clave`; recetas, combos y cartas comparten esa referencia. El módulo `productos.imagenes` valida/normaliza archivos, coordina la referencia SQL con el commit/rollback y depende de `AlmacenImagenesProducto`. El adaptador local escribe bajo `CARTA_ARCHIVOS_DIR/productos`; otro adaptador puede usar almacenamiento cloud sin cambiar Producto ni los DTO/URLs del frontend.
+
+Las escrituras requieren Supervisor/Administrador. La lectura se limita a imágenes de catálogo por clave registrada, con caché HTTP y sin exponer el directorio. `CATALOGO_ACTUALIZADO` invalida solo la carta del Mesero, separado de las notificaciones operativas de cocina. No se agrega una dependencia de Internet para la operación local. Contrato, límites y cambio futuro a Supabase: [manual de imágenes](../manuales/imagenes-productos.md).
 

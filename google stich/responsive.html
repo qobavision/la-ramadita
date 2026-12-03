@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+
+<html lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>La Ramadita - Pollería &amp; Restaurante</title>
+<!-- Tailwind CSS v3 CDN with forms & container queries plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Configuration -->
+<script data-purpose="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              red: '#c62828',
+              redDark: '#991b1b',
+              yellow: '#f59e0b',
+              yellowHover: '#d97706',
+              bgWarm: '#fdfbf7',
+              darkBg: '#120d09',
+              cardDark: '#1c1613'
+            }
+          },
+          fontFamily: {
+            sans: ['system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+<!-- Phosphor Icons for iOS-style lightweight icons -->
+<script src="https://unpkg.com/@phosphor-icons/web"></script>
+<!-- Custom Styles for Mobile Optimization -->
+<style data-purpose="scrollbar-and-ios">
+    /* Hide scrollbars for clean native-app carousel feel */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Safe-area insets for notched iPhones */
+    .pt-safe-top {
+      padding-top: max(env(safe-area-inset-top), 12px);
+    }
+    .pb-safe-bottom {
+      padding-bottom: max(env(safe-area-inset-bottom), 16px);
+    }
+    /* Touch target smoothing */
+    button, a {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="bg-brand-bgWarm text-stone-900 font-sans antialiased min-h-screen pb-24">
+<!-- BEGIN: TopBarAndHeader -->
+<header class="bg-white border-b border-stone-200/80 sticky top-0 z-50 pt-safe-top shadow-xs">
+<!-- Top Utility Bar: Location Selector & Profile -->
+<div class="px-4 py-2 bg-stone-900 text-stone-300 flex items-center justify-between text-xs font-medium">
+<!-- Location Picker -->
+<button class="flex items-center gap-1.5 hover:text-white transition-colors" data-purpose="location-picker" type="button">
+<i class="ph-bold ph-map-pin text-brand-yellow text-sm"></i>
+<span>Lima, Perú</span>
+<i class="ph-bold ph-caret-down text-[10px] text-stone-400"></i>
+</button>
+<!-- Account CTA -->
+<div class="flex items-center gap-3">
+<button class="flex items-center gap-1 hover:text-white transition-colors" data-purpose="user-login" type="button">
+<i class="ph-bold ph-user-circle text-base"></i>
+<span>Iniciar sesión</span>
+</button>
+</div>
+</div>
+<!-- Main Navigation Header -->
+<div class="px-4 py-3 flex items-center justify-between bg-stone-950 text-white">
+<!-- Logo Container -->
+<a aria-label="La Ramadita - Inicio" class="flex items-center gap-2.5" href="#">
+<!-- Rooster Badge Icon -->
+<div class="w-10 h-10 rounded-full bg-white flex items-center justify-center p-1 shadow-sm shrink-0 border-2 border-brand-yellow">
+<!-- Stylized Rooster SVG Icon -->
+<svg class="w-7 h-7 text-brand-red" fill="none" viewbox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+<path d="M28 8C27.5 5 24 4 21 6C18 8 16 11 16 14C13 14 10 16 10 19C10 23 13 25 15 25C13 28 14 33 17 36C20 39 25 41 29 41C35 41 40 36 40 29C40 21 34 14 28 8Z" fill="#DC2626"></path>
+<path d="M20 18C20 18 24 16 26 19C28 22 26 26 26 26" stroke="#FEF08A" stroke-linecap="round" stroke-width="2.5"></path>
+<circle cx="21" cy="12" fill="#FEF08A" r="2.5"></circle>
+<path d="M12 21L6 23L12 26" fill="#F59E0B"></path>
+<path d="M21 27C21 27 20 32 16 33" stroke="#DC2626" stroke-linecap="round" stroke-width="3"></path>
+</svg>
+</div>
+<!-- Brand Name & Slogan -->
+<div class="flex flex-col">
+<span class="font-extrabold text-lg leading-tight tracking-tight text-white flex items-center gap-1">
+            La Ramadita
+          </span>
+<span class="text-[10px] uppercase font-semibold text-stone-300 tracking-wider">Pollería &amp; Restaurante</span>
+</div>
+</a>
+<!-- Right Header Actions (Cart & Hamburger) -->
+<div class="flex items-center gap-2">
+<!-- Cart Button with Badge -->
+<button aria-label="Carrito de compras" class="relative p-2.5 rounded-full bg-brand-yellow text-stone-950 font-bold hover:bg-yellow-400 transition-colors shadow-sm" type="button">
+<i class="ph-bold ph-shopping-cart-simple text-lg"></i>
+<!-- Counter Badge -->
+<span class="absolute -top-1.5 -right-1 bg-brand-red text-white text-[11px] font-black w-5 h-5 rounded-full flex items-center justify-center border-2 border-stone-950">
+            2
+          </span>
+</button>
+<!-- Menu Toggle Button -->
+<button aria-label="Abrir menú" class="p-2 text-stone-300 hover:text-white rounded-lg focus:outline-none" type="button">
+<i class="ph-bold ph-list text-2xl"></i>
+</button>
+</div>
+</div>
+</header>
+<!-- END: TopBarAndHeader -->
+<!-- BEGIN: HeroBannerSection -->
+<section class="relative bg-brand-darkBg text-white overflow-hidden" data-purpose="hero-promotional-banner">
+<!-- Background Food Visual / Ambient -->
+<div class="relative w-full h-72 sm:h-80 overflow-hidden">
+<!-- Main Featured Image from Source Data -->
+<img alt="Jugoso Pollo a la Brasa con papas fritas y ensalada fresca" class="w-full h-full object-cover object-center filter brightness-[0.88]" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCPxQNW6B6EEFn-QxhFigrsG74P1Jn9X7R637lH2BNoRAuBfQBWPAjrINWQseUp0d_iO46zih2W2IV0eN365pXzdieMZ9sOlooZ7bnQBmBSWSoEZnFjx5ZRVh72zs1PWLv3jbaz9okJNJuuIlz2dkUezhU7U8SXE8QrFRzZiQ-OGp_IPEJtA2s-4u3We0Pdwhpz8hwXJV7_SB0EpiZQy9ZIuJ2N43J59PXLrP8gFvgRtQNIFciQ8EFqYw"/>
+<!-- Gradient Overlay for Contrast and Readability -->
+<div class="absolute inset-0 bg-gradient-to-t from-brand-darkBg via-stone-950/60 to-transparent"></div>
+<!-- Subtle Pagination Dots (Hero Carousel indicator) -->
+<div aria-label="Indicador de carrusel" class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-10">
+<span class="w-6 h-1.5 rounded-full bg-brand-yellow"></span>
+<span class="w-1.5 h-1.5 rounded-full bg-white/50"></span>
+<span class="w-1.5 h-1.5 rounded-full bg-white/50"></span>
+</div>
+</div>
+<!-- Hero Content Description & CTAs -->
+<div class="px-5 pt-3 pb-7 relative z-10">
+<h1 class="text-2xl sm:text-3xl font-extrabold leading-tight text-white mb-2 tracking-tight">
+        El mejor <span class="font-black">pollo a la brasa</span> <br/>
+<span class="text-brand-yellow font-black">de la ciudad</span>
+</h1>
+<p class="text-xs sm:text-sm text-stone-300 font-normal leading-relaxed mb-5 max-w-sm">
+        Disfruta de nuestro pollo a la brasa, parrillas y platos criollos en un ambiente familiar con el sabor tradicional peruano.
+      </p>
+<!-- Action Buttons Grid -->
+<div class="flex flex-col sm:flex-row gap-2.5">
+<!-- Main Yellow CTA: Pedir Delivery -->
+<a class="flex items-center justify-center gap-2 w-full py-3.5 px-5 rounded-xl bg-brand-yellow hover:bg-brand-yellowHover text-stone-950 font-black text-sm tracking-wide shadow-lg shadow-amber-900/30 active:scale-[0.98] transition-transform" href="#pedir">
+<i class="ph-bold ph-moped text-lg"></i>
+<span>Pedir Delivery</span>
+</a>
+<!-- Secondary Action Buttons -->
+<div class="grid grid-cols-2 gap-2">
+<a class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl border border-stone-600 bg-stone-900/80 hover:bg-stone-800 text-stone-200 font-bold text-xs active:scale-[0.98] transition-colors" href="#llevar">
+<i class="ph-bold ph-bag text-base text-stone-300"></i>
+<span>Para Llevar</span>
+</a>
+<a class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl border border-stone-600 bg-stone-900/80 hover:bg-stone-800 text-stone-200 font-bold text-xs active:scale-[0.98] transition-colors" href="#reservar">
+<i class="ph-bold ph-chair text-base text-stone-300"></i>
+<span>Reservar Mesa</span>
+</a>
+</div>
+</div>
+</div>
+</section>
+<!-- END: HeroBannerSection -->
+<!-- BEGIN: ValuePropositions / Benefits -->
+<section class="px-4 py-4 -mt-3 relative z-20" data-purpose="benefits-bar">
+<div class="bg-white rounded-2xl shadow-md border border-stone-200/80 p-3.5">
+<!-- Horizontal Scrollable Container for Mobile -->
+<div class="flex items-center gap-3 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory">
+<!-- Benefit 1: Delivery rápido -->
+<div class="snap-start shrink-0 flex items-center gap-3 pr-3 border-r border-stone-200 min-w-[210px]" data-purpose="benefit-item">
+<div class="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center text-brand-red shrink-0">
+<i class="ph-bold ph-moped text-xl"></i>
+</div>
+<div class="leading-tight">
+<h4 class="font-bold text-xs text-stone-900">Delivery rápido</h4>
+<p class="text-[11px] text-stone-500">Llevamos tu pedido a casa</p>
+</div>
+</div>
+<!-- Benefit 2: Ingredientes de calidad -->
+<div class="snap-start shrink-0 flex items-center gap-3 pr-3 border-r border-stone-200 min-w-[220px]" data-purpose="benefit-item">
+<div class="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center text-brand-red shrink-0">
+<i class="ph-bold ph-medal text-xl"></i>
+</div>
+<div class="leading-tight">
+<h4 class="font-bold text-xs text-stone-900">Ingredientes de calidad</h4>
+<p class="text-[11px] text-stone-500">Pollo fresco y jugoso</p>
+</div>
+</div>
+<!-- Benefit 3: Ambiente familiar -->
+<div class="snap-start shrink-0 flex items-center gap-3 pr-3 border-r border-stone-200 min-w-[200px]" data-purpose="benefit-item">
+<div class="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center text-brand-red shrink-0">
+<i class="ph-bold ph-users-three text-xl"></i>
+</div>
+<div class="leading-tight">
+<h4 class="font-bold text-xs text-stone-900">Ambiente familiar</h4>
+<p class="text-[11px] text-stone-500">Ideal para compartir</p>
+</div>
+</div>
+<!-- Benefit 4: Pagos seguros -->
+<div class="snap-start shrink-0 flex items-center gap-3 min-w-[200px]" data-purpose="benefit-item">
+<div class="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center text-brand-red shrink-0">
+<i class="ph-bold ph-credit-card text-xl"></i>
+</div>
+<div class="leading-tight">
+<h4 class="font-bold text-xs text-stone-900">Pagos seguros</h4>
+<p class="text-[11px] text-stone-500">Tarjeta, Yape y Plin</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- END: ValuePropositions / Benefits -->
+<!-- BEGIN: CategoryNavigation -->
+<section class="mt-4 px-4" data-purpose="categories-section">
+<!-- Header with Action Link -->
+<div class="flex items-center justify-between mb-3">
+<div>
+<h2 class="text-xl font-extrabold text-stone-900 tracking-tight">Nuestro Menú</h2>
+<div class="w-10 h-1 bg-brand-yellow rounded-full mt-1"></div>
+</div>
+<a class="text-xs font-bold text-brand-red hover:underline flex items-center gap-1" href="#menu-completo">
+<span>Ver todo el menú</span>
+<i class="ph-bold ph-arrow-right text-xs"></i>
+</a>
+</div>
+<!-- Category Filter Tabs (Horizontal Scroll) -->
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+<!-- Category: Pollo a la Brasa (Active) -->
+<button class="shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-red text-white font-bold text-xs shadow-sm shadow-red-700/30" type="button">
+<i class="ph-bold ph-bird text-base"></i>
+<span>Pollo a la Brasa</span>
+</button>
+<!-- Category: Parrillas -->
+<button class="shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-stone-200 text-stone-700 font-bold text-xs hover:bg-stone-50" type="button">
+<i class="ph-bold ph-fire text-base text-stone-400"></i>
+<span>Parrillas</span>
+</button>
+<!-- Category: Platos Criollos -->
+<button class="shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-stone-200 text-stone-700 font-bold text-xs hover:bg-stone-50" type="button">
+<i class="ph-bold ph-cooking-pot text-base text-stone-400"></i>
+<span>Platos Criollos</span>
+</button>
+<!-- Category: Hamburguesas -->
+<button class="shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-stone-200 text-stone-700 font-bold text-xs hover:bg-stone-50" type="button">
+<i class="ph-bold ph-hamburger text-base text-stone-400"></i>
+<span>Hamburguesas</span>
+</button>
+<!-- Category: Bebidas -->
+<button class="shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-stone-200 text-stone-700 font-bold text-xs hover:bg-stone-50" type="button">
+<i class="ph-bold ph-brand-soda text-base text-stone-400"></i>
+<span>Bebidas</span>
+</button>
+<!-- Category: Postres -->
+<button class="shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-stone-200 text-stone-700 font-bold text-xs hover:bg-stone-50" type="button">
+<i class="ph-bold ph-cake text-base text-stone-400"></i>
+<span>Postres</span>
+</button>
+</div>
+</section>
+<!-- END: CategoryNavigation -->
+<!-- BEGIN: FeaturedPromotions -->
+<section class="mt-7 px-4" data-purpose="featured-combos">
+<!-- Section Title -->
+<div class="mb-3.5">
+<h3 class="text-xl font-extrabold text-stone-900 tracking-tight">Promociones destacadas</h3>
+<div class="w-10 h-1 bg-brand-yellow rounded-full mt-1"></div>
+</div>
+<!-- Product Cards Grid / Mobile Feed -->
+<div class="space-y-4">
+<!-- Promo Card 1: Combo Familiar -->
+<article class="bg-brand-cardDark rounded-2xl overflow-hidden border border-stone-800 shadow-md flex flex-col" data-purpose="product-card">
+<!-- Visual Presentation -->
+<div class="relative w-full h-44 overflow-hidden">
+<img alt="Combo Familiar 1 Pollo a la brasa + papas + ensalada + 1 gaseosa 1.5 L" class="w-full h-full object-cover object-center filter brightness-95 transform hover:scale-105 transition-transform duration-300" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCPxQNW6B6EEFn-QxhFigrsG74P1Jn9X7R637lH2BNoRAuBfQBWPAjrINWQseUp0d_iO46zih2W2IV0eN365pXzdieMZ9sOlooZ7bnQBmBSWSoEZnFjx5ZRVh72zs1PWLv3jbaz9okJNJuuIlz2dkUezhU7U8SXE8QrFRzZiQ-OGp_IPEJtA2s-4u3We0Pdwhpz8hwXJV7_SB0EpiZQy9ZIuJ2N43J59PXLrP8gFvgRtQNIFciQ8EFqYw"/>
+<div class="absolute inset-0 bg-gradient-to-t from-brand-cardDark via-transparent to-transparent"></div>
+<!-- Badge -->
+<div class="absolute top-3 left-3 bg-brand-red text-white text-[11px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider shadow">
+            Familiar
+          </div>
+</div>
+<!-- Details -->
+<div class="p-4 flex-1 flex flex-col justify-between">
+<div>
+<h4 class="text-lg font-black text-white leading-tight">Combo Familiar</h4>
+<p class="text-xs text-stone-300 mt-1 leading-normal font-normal">
+              1 Pollo a la brasa + papas fritas + ensalada fresca + 1 gaseosa 1.5 L.
+            </p>
+</div>
+<!-- Price & Action -->
+<div class="mt-4 pt-3 border-t border-stone-800 flex items-center justify-between">
+<div>
+<span class="text-[10px] text-stone-400 uppercase font-semibold block">Precio especial</span>
+<div class="inline-flex items-center px-3 py-1 rounded-lg bg-brand-yellow text-stone-950 font-black text-base shadow-sm">
+                S/ 69.90
+              </div>
+</div>
+<button aria-label="Agregar Combo Familiar" class="px-4 py-2.5 rounded-xl bg-brand-red hover:bg-brand-redDark text-white font-bold text-xs flex items-center gap-1.5 transition-colors shadow" type="button">
+<i class="ph-bold ph-plus text-sm"></i>
+<span>Agregar</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Promo Card 2: 1/2 Pollo a la Brasa -->
+<article class="bg-brand-cardDark rounded-2xl overflow-hidden border border-stone-800 shadow-md flex flex-col" data-purpose="product-card">
+<!-- Visual Presentation -->
+<div class="relative w-full h-44 overflow-hidden">
+<img alt="1/2 Pollo a la Brasa + papas + ensalada" class="w-full h-full object-cover object-right filter brightness-95 transform hover:scale-105 transition-transform duration-300" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCPxQNW6B6EEFn-QxhFigrsG74P1Jn9X7R637lH2BNoRAuBfQBWPAjrINWQseUp0d_iO46zih2W2IV0eN365pXzdieMZ9sOlooZ7bnQBmBSWSoEZnFjx5ZRVh72zs1PWLv3jbaz9okJNJuuIlz2dkUezhU7U8SXE8QrFRzZiQ-OGp_IPEJtA2s-4u3We0Pdwhpz8hwXJV7_SB0EpiZQy9ZIuJ2N43J59PXLrP8gFvgRtQNIFciQ8EFqYw"/>
+<div class="absolute inset-0 bg-gradient-to-t from-brand-cardDark via-transparent to-transparent"></div>
+<!-- Badge: Más vendido -->
+<div class="absolute top-3 left-3 bg-brand-red text-white text-[11px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider flex items-center gap-1 shadow">
+<i class="ph-fill ph-fire text-yellow-300"></i>
+<span>Más vendido</span>
+</div>
+</div>
+<!-- Details -->
+<div class="p-4 flex-1 flex flex-col justify-between">
+<div>
+<h4 class="text-lg font-black text-white leading-tight">1/2 Pollo a la Brasa</h4>
+<p class="text-xs text-stone-300 mt-1 leading-normal font-normal">
+              1/2 Pollo dorado y jugoso + papas crujientes + ensalada clásica.
+            </p>
+</div>
+<!-- Price & Action -->
+<div class="mt-4 pt-3 border-t border-stone-800 flex items-center justify-between">
+<div>
+<span class="text-[10px] text-stone-400 uppercase font-semibold block">Precio</span>
+<div class="inline-flex items-center px-3 py-1 rounded-lg bg-brand-yellow text-stone-950 font-black text-base shadow-sm">
+                S/ 39.90
+              </div>
+</div>
+<button aria-label="Agregar 1/2 Pollo a la Brasa" class="px-4 py-2.5 rounded-xl bg-brand-red hover:bg-brand-redDark text-white font-bold text-xs flex items-center gap-1.5 transition-colors shadow" type="button">
+<i class="ph-bold ph-plus text-sm"></i>
+<span>Agregar</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Promo Card 3: Combo Personal -->
+<article class="bg-brand-cardDark rounded-2xl overflow-hidden border border-stone-800 shadow-md flex flex-col" data-purpose="product-card">
+<!-- Visual Presentation -->
+<div class="relative w-full h-44 overflow-hidden">
+<img alt="Combo Personal 1/4 de pollo + papas + ensalada + bebida" class="w-full h-full object-cover object-center filter brightness-95 transform hover:scale-105 transition-transform duration-300" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCPxQNW6B6EEFn-QxhFigrsG74P1Jn9X7R637lH2BNoRAuBfQBWPAjrINWQseUp0d_iO46zih2W2IV0eN365pXzdieMZ9sOlooZ7bnQBmBSWSoEZnFjx5ZRVh72zs1PWLv3jbaz9okJNJuuIlz2dkUezhU7U8SXE8QrFRzZiQ-OGp_IPEJtA2s-4u3We0Pdwhpz8hwXJV7_SB0EpiZQy9ZIuJ2N43J59PXLrP8gFvgRtQNIFciQ8EFqYw"/>
+<div class="absolute inset-0 bg-gradient-to-t from-brand-cardDark via-transparent to-transparent"></div>
+<!-- Badge: Nuevo -->
+<div class="absolute top-3 left-3 bg-emerald-600 text-white text-[11px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider flex items-center gap-1 shadow">
+<i class="ph-bold ph-sparkle text-white"></i>
+<span>Nuevo</span>
+</div>
+</div>
+<!-- Details -->
+<div class="p-4 flex-1 flex flex-col justify-between">
+<div>
+<h4 class="text-lg font-black text-white leading-tight">Combo Personal</h4>
+<p class="text-xs text-stone-300 mt-1 leading-normal font-normal">
+              1/4 de pollo a la brasa + papas fritas + ensalada + bebida personal.
+            </p>
+</div>
+<!-- Price & Action -->
+<div class="mt-4 pt-3 border-t border-stone-800 flex items-center justify-between">
+<div>
+<span class="text-[10px] text-stone-400 uppercase font-semibold block">Precio</span>
+<div class="inline-flex items-center px-3 py-1 rounded-lg bg-brand-yellow text-stone-950 font-black text-base shadow-sm">
+                S/ 24.90
+              </div>
+</div>
+<button aria-label="Agregar Combo Personal" class="px-4 py-2.5 rounded-xl bg-brand-red hover:bg-brand-redDark text-white font-bold text-xs flex items-center gap-1.5 transition-colors shadow" type="button">
+<i class="ph-bold ph-plus text-sm"></i>
+<span>Agregar</span>
+</button>
+</div>
+</div>
+</article>
+</div>
+</section>
+<!-- END: FeaturedPromotions -->
+<!-- BEGIN: MobileBottomNavigation -->
+<!-- Native iOS app style fixed navigation footer -->
+<nav class="fixed bottom-0 left-0 right-0 bg-stone-950/95 backdrop-blur-md border-t border-stone-800 pb-safe-bottom z-50 px-4 py-2 flex items-center justify-around shadow-2xl" data-purpose="mobile-bottom-tabbar">
+<!-- Home Tab -->
+<a aria-label="Inicio" class="flex flex-col items-center gap-1 text-brand-yellow group" href="#">
+<i class="ph-fill ph-house text-xl"></i>
+<span class="text-[10px] font-bold">Inicio</span>
+</a>
+<!-- Menu Tab -->
+<a aria-label="Menú" class="flex flex-col items-center gap-1 text-stone-400 hover:text-white group" href="#menu">
+<i class="ph-bold ph-book-open text-xl"></i>
+<span class="text-[10px] font-medium">Menú</span>
+</a>
+<!-- Promos Tab -->
+<a aria-label="Promociones" class="flex flex-col items-center gap-1 text-stone-400 hover:text-white group" href="#promos">
+<i class="ph-bold ph-tag text-xl"></i>
+<span class="text-[10px] font-medium">Promos</span>
+</a>
+<!-- Restaurant Info Tab -->
+<a aria-label="Nuestra Pollería" class="flex flex-col items-center gap-1 text-stone-400 hover:text-white group" href="#polleria">
+<i class="ph-bold ph-storefront text-xl"></i>
+<span class="text-[10px] font-medium">Locales</span>
+</a>
+<!-- Cart Tab -->
+<a aria-label="Mi Pedido" class="flex flex-col items-center gap-1 text-stone-400 hover:text-white relative group" href="#carrito">
+<i class="ph-bold ph-shopping-bag text-xl"></i>
+<span class="text-[10px] font-medium">Pedido</span>
+<span class="absolute -top-1 right-1 w-2 h-2 rounded-full bg-brand-yellow"></span>
+</a>
+</nav>
+<!-- END: MobileBottomNavigation -->
+<!-- Simple script for interactive feedback -->
+<script data-purpose="cart-interactions">
+    document.querySelectorAll('[data-purpose="product-card"] button').forEach(button => {
+      button.addEventListener('click', function(e) {
+        e.preventDefault();
+        const currentText = this.innerHTML;
+        this.innerHTML = '<i class="ph-bold ph-check text-sm"></i><span>¡Listo!</span>';
+        this.classList.remove('bg-brand-red');
+        this.classList.add('bg-emerald-600');
+        
+        setTimeout(() => {
+          this.innerHTML = currentText;
+          this.classList.remove('bg-emerald-600');
+          this.classList.add('bg-brand-red');
+        }, 1200);
+      });
+    });
+  </script>
+</body></html>

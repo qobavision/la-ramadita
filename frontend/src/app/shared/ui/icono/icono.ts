@@ -5,12 +5,17 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
  * sin CDN y sin dependencias. Para agregar uno, añadir sus trazos al mapa.
  */
 const ICONOS = {
+  imprimir: ['M6 9V3h12v6', 'M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2', 'M6 14h12v8H6z', 'M18 12h.01'],
   inicio: ['M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'M9 22V12h6v10'],
   usuarios: [
     'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2',
     'M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
     'M22 21v-2a4 4 0 0 0-3-3.87',
     'M16 3.13a4 4 0 0 1 0 7.75',
+  ],
+  usuario: [
+    'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2',
+    'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8',
   ],
   productos: ['M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2', 'M7 2v20', 'M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7'],
   carta: ['M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z', 'M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z'],
@@ -77,6 +82,10 @@ const ICONOS = {
   filtro: ['M22 3H2l8 9.46V19l4 2v-8.54L22 3z'],
   tendencia: ['m22 7-8.5 8.5-5-5L2 17', 'M16 7h6v6'],
   alerta: ['m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z', 'M12 9v4', 'M12 17h.01'],
+  campana: [
+    'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9',
+    'M10.3 21a1.94 1.94 0 0 0 3.4 0',
+  ],
   calendario: ['M8 2v4', 'M16 2v4', 'M3 4h18v18H3z', 'M3 10h18'],
   dona: ['M21.21 15.89A10 10 0 1 1 8 2.83', 'M22 12A10 10 0 0 0 12 2v10z'],
   lista: ['M8 6h13', 'M8 12h13', 'M8 18h13', 'M3 6h.01', 'M3 12h.01', 'M3 18h.01'],
@@ -89,6 +98,11 @@ const ICONOS = {
     'M2 2l20 20',
   ],
   cerrar: ['M18 6 6 18', 'M6 6l12 12'],
+  listo: ['m5 12 4 4L19 6'],
+  ampliar: ['M8 3H3v5', 'M16 3h5v5', 'M21 16v5h-5', 'M8 21H3v-5'],
+  reducir: ['M3 8h5V3', 'M21 8h-5V3', 'M16 21v-5h5', 'M8 21v-5H3'],
+  sonido: ['m11 5-6 4H2v6h3l6 4V5Z', 'M15 8a6 6 0 0 1 0 8', 'M18 5a10 10 0 0 1 0 14'],
+  silencio: ['m11 5-6 4H2v6h3l6 4V5Z', 'm17 9 5 6', 'm22 9-5 6'],
   clave: ['M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4'],
   poder: ['M12 2v10', 'M18.4 6.6a9 9 0 1 1-12.8 0'],
   eliminar: ['M3 6h18', 'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6', 'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'],
