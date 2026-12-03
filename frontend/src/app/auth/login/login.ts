@@ -11,7 +11,7 @@ import { rutaInicioDe } from '../paneles';
   selector: 'app-login',
   imports: [ReactiveFormsModule],
   templateUrl: './login.html',
-  styleUrl: './login.scss',
+  styleUrls: ['./login-mfa.scss', './login.scss'],
 })
 export class Login {
   private readonly fb = inject(NonNullableFormBuilder);

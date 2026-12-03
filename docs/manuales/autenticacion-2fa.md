@@ -106,9 +106,15 @@ Respaldar la clave en un lugar seguro fuera del repositorio, además de SQL. Res
 
 Los códigos de recuperación guardados por el trabajador son distintos de esta clave del servidor. El Administrador no debe pedirle que comparta sus códigos.
 
-## Validación realizada
+## Validación inicial de 2FA
 
 Pasaron 298 pruebas backend y 190 frontend. Se verificaron vector RFC, cifrado/AAD, generación y lectura real del QR, contrato HTTP sin JWT en el primer factor, activación, código incorrecto/repetido, login activo, recuperación de un solo uso, desafío vencido, cambios de password/estado, límites y restablecimiento con revocación. Las pruebas de flujo usan SQL Server real y revierten sus datos; frontend cubre el recorrido y Administración.
 
 Angular compila, con advertencias de tamaño del bundle inicial y dos SCSS existentes. Flyway validó 20 migraciones y dbo en V20; JPA inició con ddl-auto=validate. No se modificaron migraciones anteriores. El agente no realizó commit, push ni cambio de rama; durante el trabajo el workspace cambió externamente de feature/dashboard-dueno a feature/panel-mesero.
+
+## Verificación de la entrega del 2 de diciembre de 2026
+
+Los estilos del segundo factor y recuperación están en `login-mfa.scss`; la estructura y el formulario de acceso permanecen en `login.scss`. El componente carga ambas hojas, con MFA primero, conservando las declaraciones y su cascada. Cada hoja queda por debajo del límite de error de 8 kB configurado en Angular: 6,73 kB y 5,70 kB, respectivamente. El tamaño total de estilos se conserva; esta separación organiza el código por responsabilidad.
+
+`npm.cmd run build` finaliza correctamente. Permanecen advertencias de tamaño del paquete inicial y de estilos, sin aumentar los límites de `angular.json`. `npm.cmd test -- --watch=false` pasa las 201 pruebas del frontend. En esta verificación no se ejecutaron migraciones ni pruebas sobre SQL Server.
 
